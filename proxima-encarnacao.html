@@ -6789,10 +6789,38 @@ async function admLoadOn() {
   } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
 }
 
+/* ---------------- separador: publicidade do mundo real ---------------- */
+function admTabAdsReal() { setTimeout(admLoadAdsReal, 30); return '<div id="admB"><p class="center" style="padding:30px">⏳ A carregar…</p></div>'; }
+async function admAcaoAdReal(op, id) {
+  try { await admApi('admin/anunciosreais', { op, id }); toast('✅ Feito.'); admLoadAdsReal(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+async function admLoadAdsReal() {
+  const el = document.getElementById('admB'); if (!el) return;
+  try {
+    const d = await admApi('admin/anunciosreais');
+    if (!d.ads.length) { el.innerHTML = '<p class="center" style="padding:30px">📢 Sem pedidos de publicidade real por agora.<br><small style="opacity:.6">Os pedidos feitos em /anunciar.html aparecem aqui.</small></p>'; return; }
+    const NOMES = { poster: '📌 Cartaz', placa: '🪧 Placa', led: '🖥️ LED', radio: '📻 Rádio', mega: '📺 Mega' };
+    const pend = d.ads.filter(a => a.pend), outros = d.ads.filter(a => !a.pend);
+    const row = a => {
+      const st = a.ativo ? '<b style="color:#0a6">🟢 NO AR</b>' : (a.rej ? '<b style="color:#c33">❌ REJEITADO</b>' : (a.aprov ? '⏹️ expirado' : ''));
+      const info = esc(a.s || '') + (a.url ? ' · 🔗 ' + esc(a.url) : '') + ' · ☎️ ' + esc(a.contacto || '—');
+      const btns = a.pend
+        ? `<button class="btn" style="padding:6px 10px;font-size:12px;background:#0a6" onclick="admAcaoAdReal('aprovar',${a.id})">✅ Publicar ${a.dias || 7}d</button>`
+          + `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('rejeitar',${a.id})">🚫 Rejeitar</button>`
+        : (a.ativo ? `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('remover',${a.id})">🗑️ Tirar do ar</button>` : '');
+      return _admRow('📢', esc(a.marca) + ' · ' + (NOMES[a.fmt] || a.fmt) + ' <small>· ' + _admDt(a.criado) + ' ' + st + '</small>', '<b>' + esc(a.t || '') + '</b> — ' + info, `<div style="display:flex;flex-direction:column;gap:4px">${btns}</div>`);
+    };
+    el.innerHTML = '<p style="opacity:.7;font-size:12px">Publicidade paga por pessoas/empresas reais via <b>/anunciar.html</b>. Só entra na cidade depois de aprovares.</p>'
+      + (pend.length ? `<h4 style="margin:8px 0 4px">⏳ A aguardar aprovação (${pend.length})</h4><div class="list">` + pend.map(row).join('') + '</div>' : '')
+      + (outros.length ? `<h4 style="margin:12px 0 4px">📁 Histórico</h4><div class="list">` + outros.map(row).join('') + '</div>' : '');
+  } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
+}
+
 /* ---------------- registar o painel ---------------- */
 if (typeof PANELS !== 'undefined') PANELS.admin = {
   ico: '🛡️', t: 'Administração', sub: 'Só para o dono do jogo',
-  tabs: [['vis', '📊 Visão geral', admTabVis], ['multi', '🕵️ Multicontas', admTabMulti], ['on', '🟢 Jogadores', admTabOn], ['den', '🚨 Denúncias', admTabDen], ['pz', '⚡ Poderes', admTabPoderes]],
+  tabs: [['vis', '📊 Visão geral', admTabVis], ['multi', '🕵️ Multicontas', admTabMulti], ['on', '🟢 Jogadores', admTabOn], ['den', '🚨 Denúncias', admTabDen], ['adsreal', '📢 Anúncios reais', admTabAdsReal], ['pz', '⚡ Poderes', admTabPoderes]],
 };
 </script>
 <script>/* =========================================================

@@ -61,6 +61,7 @@ DSEQ = [0]
 LASTDED = {}
 LASTAD = {}
 ADS_V = [1]          # versão dos anúncios (muda quando alguém publica)
+REALAD_RL = {}       # rate limit dos pedidos de publicidade real (hash do IP -> último pedido)
 # ----- mensagens de voz (só em memória, apagam-se sozinhas) -----
 from collections import OrderedDict
 import base64
@@ -1600,6 +1601,21 @@ class H(SimpleHTTPRequestHandler):
             except Exception:
                 linhas = []
             return self.send_json(200, {'ok': True, 'denuncias': den, 'log': linhas, 'no': NODE})
+        if self.path == '/api/admin/anunciosreais':
+            with db() as c:
+                u = self.user(c, 'u.id, u.nome, u.adm')
+                if not u or not u['adm']:
+                    return self.send_json(404, {'erro': 'Não encontrado'})
+                rs = c.execute('SELECT * FROM ads WHERE uid=? ORDER BY id DESC LIMIT 100', (0,)).fetchall()
+            now = time.time()
+            out = []
+            for r in rs:
+                a = json.loads(r['data'])
+                a.update({'id': r['id'], 'marca': r['nick'], 'criado': r['criado'], 'exp': r['exp'],
+                          'ativo': bool(a.get('aprov')) and r['exp'] > now})
+                out.append(a)
+            out.sort(key=lambda a: (not a.get('pend'), -a['criado']))
+            return self.send_json(200, {'ok': True, 'ads': out})
         if self.path == '/api/admin/contas':
             if not (ADMIN_KEY and self.headers.get('X-Admin-Key', '') == ADMIN_KEY):
                 with db() as c:
@@ -1626,7 +1642,7 @@ class H(SimpleHTTPRequestHandler):
         if self.path.startswith('/api/'):
             return self.send_json(404, {'erro': 'Rota desconhecida'})
         low = self.path.split('?')[0].lower()
-        if not (low in ('/', '') or low.startswith(('/3d/', '/img/')) or low == '/3d' or low in ('/index.html', '/proxima-encarnacao-standalone.html', '/proxima-encarnacao.html', '/proxima-encarnacao-3d-standalone.html', '/favicon.ico', '/favicon.svg', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest')) or '..' in low or '/.' in low:
+        if not (low in ('/', '') or low.startswith(('/3d/', '/img/')) or low == '/3d' or low in ('/index.html', '/proxima-encarnacao-standalone.html', '/proxima-encarnacao.html', '/proxima-encarnacao-3d-standalone.html', '/favicon.ico', '/favicon.svg', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/anunciar.html')) or '..' in low or '/.' in low:
             return self.send_json(404, {'erro': 'Não encontrado'})
         if self.path.split('?')[0] in ('/', ''):
             self.path = '/index.html'   # a página inicial é a landing (SEO); o jogo fica em /3d/
@@ -1641,6 +1657,41 @@ class H(SimpleHTTPRequestHandler):
             return self.send_json(400, {'erro': str(e) or 'JSON inválido'})
         p = self.path.split('?')[0]
         self.path = p
+        if p == '/api/anuncio-real':   # 📢 publicidade do MUNDO REAL: pedido público; entra no ar só depois de aprovado no painel admin
+            ip = _iph(self)
+            nowr = time.time()
+            if nowr - REALAD_RL.get(ip, 0) < 600:
+                return self.send_json(200, {'ok': False, 'erro': 'Já recebemos um pedido deste endereço há pouco. Tenta daqui a alguns minutos.'})
+            marca = str(d.get('marca') or '').strip()[:30]
+            tit = str(d.get('t') or '').strip()[:40]
+            txt = str(d.get('s') or '').strip()[:120]
+            cta = str(d.get('cta') or '').strip()[:24]
+            url = str(d.get('url') or '').strip()[:120]
+            contacto = str(d.get('contacto') or '').strip()[:60]
+            fmt = str(d.get('fmt') or 'placa')
+            if fmt not in AD_FMT:
+                fmt = 'placa'
+            dias = int(_num(d.get('dias') or 7, 1, 30))
+            if len(marca) < 2 or len(tit) < 4 or len(txt) < 10 or len(contacto) < 5:
+                return self.send_json(200, {'ok': False, 'erro': 'Preenche a marca, o título, o texto e o contacto (WhatsApp ou e-mail).'})
+            for campo in (marca, tit, txt, cta):
+                if not campo:
+                    continue
+                _l, _h, bloq, motivo = filtrar(campo)
+                if bloq:
+                    return self.send_json(200, {'ok': False, 'erro': 'O texto foi recusado pelo filtro (' + (motivo or 'conteúdo') + ').'})
+            if url and not re.match(r'^https?://[A-Za-z0-9.\-]+', url):
+                return self.send_json(200, {'ok': False, 'erro': 'O link tem de começar por http:// ou https://'})
+            cor = (re.sub(r'[^#0-9a-fA-F]', '', str(d.get('cor') or ''))[:7] or '#c8102e')
+            with db() as c:
+                pend = [r for r in c.execute('SELECT data FROM ads WHERE uid=? ORDER BY id DESC LIMIT 100', (0,)).fetchall()
+                        if json.loads(r['data']).get('pend')]
+                if len(pend) >= 30:
+                    return self.send_json(200, {'ok': False, 'erro': 'Temos muitos pedidos em fila de aprovação. Tenta amanhã, por favor.'})
+                c.execute('INSERT INTO ads(uid,nick,data,criado,exp) VALUES(?,?,?,?,?)',
+                          (0, marca, json.dumps({'real': 1, 'pend': 1, 'fmt': fmt, 'tpl': 'classico', 't': tit, 's': txt, 'cta': cta, 'url': url, 'contacto': contacto, 'cor': cor, 'ico': 'megaphone', 'cat': 'real', 'dias': dias}, separators=(',', ':')), nowr, 0))
+            REALAD_RL[ip] = nowr
+            return self.send_json(200, {'ok': True})
         if p in ('/api/mp', '/api/chat', '/api/ded', '/api/ads/new', '/api/crime', '/api/prender', '/api/fianca', '/api/amigos', '/api/grupo', '/api/pol', '/api/social', '/api/voz'):
             return self.mp(p, d)
         if p == '/api/save':   # o pedido mais frequente depois do /api/mp: sessão em cache, 1 só UPDATE
@@ -1748,6 +1799,35 @@ class H(SimpleHTTPRequestHandler):
                 ADMC.pop(u['id'], None)
                 _aud(u, 'ativou o modo administrador')
                 return self.send_json(200, {'ok': True, 'adm': True})
+            if p == '/api/admin/anunciosreais':
+                if not u['adm']:
+                    return self.send_json(404, {'erro': 'Não encontrado'})
+                aid = int(_num(d.get('id'), 0, 1e12))
+                op = str(d.get('op') or '')
+                with db() as c:
+                    r = c.execute('SELECT * FROM ads WHERE id=? AND uid=?', (aid, 0)).fetchone()
+                    if not r:
+                        return self.send_json(404, {'erro': 'Anúncio não encontrado.'})
+                    a = json.loads(r['data'])
+                    now2 = time.time()
+                    if op == 'aprovar':
+                        dias = int(_num(a.get('dias'), 30, 1)) or 7
+                        a['pend'] = 0; a['aprov'] = 1; a.pop('rej', None)
+                        c.execute('UPDATE ads SET data=?, exp=? WHERE id=?', (json.dumps(a, separators=(',', ':')), now2 + dias * 86400, aid))
+                        _sys('📢 Publicidade nova na cidade: <b>' + (r['nick'] or a.get('marca') or '') + '</b> — ' + (a.get('t') or ''))
+                        _aud(u, 'aprovou anúncio real #' + str(aid) + ' (' + (r['nick'] or '') + ')')
+                    elif op == 'rejeitar':
+                        a['pend'] = 0; a['aprov'] = 0; a['rej'] = 1
+                        c.execute('UPDATE ads SET data=?, exp=? WHERE id=?', (json.dumps(a, separators=(',', ':')), 0, aid))
+                        _aud(u, 'rejeitou anúncio real #' + str(aid))
+                    elif op == 'remover':
+                        c.execute('DELETE FROM ads WHERE id=?', (aid,))
+                        _aud(u, 'removeu anúncio real #' + str(aid))
+                    else:
+                        return self.send_json(400, {'erro': 'Operação inválida.'})
+                ADS_V[0] += 1
+                ADS_CACHE[1] = None
+                return self.send_json(200, {'ok': True})
             if p == '/api/admin/poderes':
                 if not u['adm']:
                     return self.send_json(404, {'erro': 'Não encontrado'})

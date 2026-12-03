@@ -564,6 +564,27 @@ def _build_mongo_handlers():
     def _(m, a):
         return _MCur([_Row(['COUNT(*)'], [_MDB.ads.count_documents({'uid': a[0], 'exp': {'$gt': a[1]}})])])
 
+    # anúncios do mundo real (uid 0): fila de aprovação do painel admin
+    @h(r"SELECT \* FROM ads WHERE uid=\? ORDER BY id DESC LIMIT 100")
+    def _(m, a):
+        docs = _MDB.ads.find({'uid': a[0]}).sort('_id', -1).limit(100)
+        return _MCur([_Row(TCOLS['ads'], [d.get(c) for c in TCOLS['ads']]) for d in docs])
+
+    @h(r"SELECT \* FROM ads WHERE id=\? AND uid=\?")
+    def _(m, a):
+        d = _MDB.ads.find_one({'_id': a[0], 'uid': a[1]})
+        return _MCur([_Row(TCOLS['ads'], [d.get(c) for c in TCOLS['ads']])] if d else [])
+
+    @h(r"UPDATE ads SET data=\?, exp=\? WHERE id=\?")
+    def _(m, a):
+        r = _MDB.ads.update_one({'_id': a[2]}, {'$set': {'data': a[0], 'exp': a[1]}})
+        return _MCur(rowcount=r.modified_count)
+
+    @h(r"DELETE FROM ads WHERE id=\?")
+    def _(m, a):
+        r = _MDB.ads.delete_one({'_id': a[0]})
+        return _MCur(rowcount=r.deleted_count)
+
     @h(r"SELECT MAX\(id\) FROM (ads|evq)")
     def _(m, a):
         d = _MDB[m.group(1)].find_one(sort=[('_id', -1)])

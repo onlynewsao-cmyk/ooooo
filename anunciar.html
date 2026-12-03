@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anuncia na Próxima Encarnação — Publicidade dentro do jogo</title>
+<meta name="description" content="Coloca a tua marca nas placas, LEDs, rádios e telejornal da cidade de Luanda dentro do jogo Próxima Encarnação. Publicidade real, jogadores reais.">
+<meta property="og:title" content="Anuncia na Próxima Encarnação">
+<meta property="og:description" content="A tua marca nas ruas, placas e rádios de uma Luanda virtual cheia de jogadores.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--ouro:#ffcb00;--vermelho:#c8102e;--fundo:#0c0c12;--cartao:#16161f;--borda:rgba(255,255,255,.09)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#1c1226,var(--fundo)) 60%;color:#eee;line-height:1.55}
+.wrap{max-width:920px;margin:0 auto;padding:24px 18px 80px}
+header{padding:52px 0 26px;text-align:center}
+header .tag{display:inline-block;background:var(--vermelho);color:#fff;font-size:12px;font-weight:700;letter-spacing:.14em;padding:6px 14px;border-radius:20px;text-transform:uppercase}
+h1{font-size:clamp(28px,5.5vw,46px);font-weight:900;margin:16px 0 10px;background:linear-gradient(90deg,#fff,var(--ouro));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{opacity:.8;font-size:17px;max-width:620px;margin:0 auto}
+a{color:var(--ouro)}
+h2{font-size:24px;margin:44px 0 6px}
+.p{opacity:.8;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{background:var(--cartao);border:1px solid var(--borda);border-radius:16px;padding:18px}
+.card h3{font-size:16px;margin-bottom:2px}
+.card small{opacity:.6;display:block;margin-bottom:8px}
+.card .d{font-size:13px;opacity:.75;margin-bottom:10px}
+.card .tags{font-size:11px}
+.card .tags b{background:rgba(255,203,0,.12);color:var(--ouro);border:1px solid rgba(255,203,0,.25);padding:2px 8px;border-radius:10px;margin-right:4px;font-weight:600}
+form{background:var(--cartao);border:1px solid var(--borda);border-radius:18px;padding:22px;margin-top:14px}
+label{display:block;font-size:13px;font-weight:700;margin:14px 0 5px}
+input,select,textarea{width:100%;background:#0d0d14;border:1px solid var(--borda);border-radius:10px;color:#eee;padding:11px 12px;font-size:15px;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ouro)}
+textarea{resize:vertical;min-height:74px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{display:inline-block;width:100%;margin-top:20px;background:linear-gradient(180deg,#ffd54a,var(--ouro));color:#111;font-weight:900;font-size:17px;padding:15px;border:0;border-radius:14px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+#prev{margin-top:16px;border:1px dashed var(--borda);border-radius:14px;padding:14px;min-height:120px;display:flex;align-items:center;justify-content:center}
+#prevCv{border-radius:10px;max-width:100%}
+#msg{text-align:center;font-weight:700;margin-top:14px}
+.ok2{color:#37d67a}.err{color:#ff6b6b}
+footer{margin-top:60px;text-align:center;opacity:.55;font-size:13px}
+.notas{font-size:13px;opacity:.65;margin-top:14px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tag">📢 Publicidade real</span>
+    <h1>A tua marca, dentro do jogo.</h1>
+    <p class="sub">A <b>Próxima Encarnação</b> é uma Luanda virtual online onde dezenas de jogadores passeiam todos os dias. Coloca a tua empresa, evento ou produto nas <b>placas das avenidas, nos LEDs do Mall e da Discoteca, nas 5 rádios da cidade e no Telejornal</b> — visível para todos, ao vivo.</p>
+  </header>
+
+  <h2>🪧 Onde a tua marca aparece</h2>
+  <p class="p">Escolhe o formato. Os preços são negociados diretamente connosco (WhatsApp ou e-mail) depois do pedido — sem burocracia.</p>
+  <div class="grid" id="fmts"></div>
+
+  <h2>✍️ Enviar pedido de anúncio</h2>
+  <p class="p">Preenche e envia. A equipa do jogo revê cada anúncio antes de entrar no ar e responde-te pelo contacto que deixares — normalmente em menos de 24 horas.</p>
+  <form id="f" novalidate>
+    <div class="row">
+      <div><label>Marca / empresa *</label><input id="marca" maxlength="30" placeholder="Ex: Sabores da Baía" required></div>
+      <div><label>Contacto (WhatsApp ou e-mail) *</label><input id="contacto" maxlength="60" placeholder="Ex: +244 9xx xxx xxx" required></div>
+    </div>
+    <label>Título do anúncio *</label><input id="t" maxlength="40" placeholder="Ex: SABORES DA BAÍA" required>
+    <label>Texto (o que os jogadores vão ler) *</label><textarea id="s" maxlength="120" placeholder="Ex: Muamba, mufete e funje com vista para a baía. Aberto todos os dias!" required></textarea>
+    <div class="row">
+      <div><label>Chamada à ação (opcional)</label><input id="cta" maxlength="24" placeholder="Ex: Visita-nos hoje!"></div>
+      <div><label>Link do teu site (opcional)</label><input id="url" maxlength="120" placeholder="https://…" type="url"></div>
+    </div>
+    <div class="row">
+      <div><label>Formato</label><select id="fmt"></select></div>
+      <div><label>Tempo no ar</label><select id="dias"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30" selected>30 dias</option></select></div>
+    </div>
+    <label>Cor principal</label><input id="cor" type="color" value="#c8102e" style="height:44px;padding:4px">
+    <p class="notas">Não aceitamos anúncios com conteúdo ofensivo, ilegal ou enganoso. O anúncio só entra na cidade depois de aprovado pela equipa.</p>
+    <div id="prev"><canvas id="prevCv" width="520" height="130"></canvas></div>
+    <button class="btn" type="submit">🚀 Enviar pedido de anúncio</button>
+    <p id="msg"></p>
+  </form>
+
+  <footer>Próxima Encarnação — Luanda virtual 🇦🇴 · <a href="/">Jogar agora</a></footer>
+</div>
+
+<script>
+const FMTS=[
+ ['poster','📌 Cartaz de rua','30 min em 10 paragens de autocarro','Barato e rápido — ideal para testar','entry|pop'],
+ ['placa','🪧 Placa de avenida','2 h em 14 placas nas ruas mais movimentadas','Visibilidade forte no centro','popular'],
+ ['led','🖥️ Painel LED','6 h no Mall, Discoteca, Agência e Avenida','Ecrãs gigantes animados','destaque'],
+ ['radio','📻 Spot de rádio','1 h de spots nas 5 rádios da cidade','A tua marca nos ouvidos de todos','audio'],
+ ['mega','📺 Mega campanha','24 h em TUDO: placas + LEDs + rodapé do Telejornal','Cobertura total da cidade','premium']
+];
+const $=id=>document.getElementById(id);
+$('fmts').innerHTML=FMTS.map(f=>`<div class="card"><h3>${f[1]}</h3><small>${f[2]}</small><div class="d">${f[3]}</div></div>`).join('');
+$('fmt').innerHTML=FMTS.map(f=>`<option value="${f[0]}"${f[0]==='placa'?' selected':''}>${f[1]}</option>`).join('');
+
+/* mini-prévia do anúncio, no mesmo espírito das placas do jogo */
+function drawPrev(){
+  const cv=$('prevCv'),x=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const cor=$('cor').value||'#c8102e';
+  x.clearRect(0,0,W,H);
+  const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,cor); g.addColorStop(1,'#101018');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=2;x.strokeRect(3,3,W-6,H-6);
+  x.fillStyle='rgba(255,255,255,.9)';x.font='700 13px system-ui';x.textAlign='left';
+  x.fillText('🏬 '+($('marca').value||'A tua marca').toUpperCase(),16,26);
+  x.fillStyle='#fff';x.font='900 26px system-ui';
+  x.fillText(($('t').value||'O TEU ANÚNCIO AQUI').toUpperCase(),16,62);
+  x.fillStyle='rgba(255,255,255,.85)';x.font='400 13px system-ui';
+  const s=$('s').value||'O texto do teu anúncio aparece aqui, tal como os jogadores o vão ler nas placas da cidade.';
+  x.fillText(s.slice(0,78),16,86); if(s.length>78)x.fillText(s.slice(78,150),16,102);
+  if($('cta').value){x.fillStyle='#ffcb00';x.font='800 14px system-ui';x.fillText('▶ '+$('cta').value,16,H-14);}
+  x.textAlign='right';x.fillStyle='rgba(255,255,255,.4)';x.font='11px system-ui';
+  x.fillText('prévia aproximada · '+({poster:'📌 Cartaz',placa:'🪧 Placa',led:'🖥️ LED',radio:'📻 Rádio',mega:'📺 Mega'})[$('fmt').value],W-12,H-14);
+}
+['marca','t','s','cta','cor','fmt'].forEach(id=>$(id).addEventListener('input',drawPrev));
+drawPrev();
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m=$('msg'); m.className=''; m.textContent='⏳ A enviar…';
+  try{
+    const r=await fetch('/api/anuncio-real',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({marca:$('marca').value,t:$('t').value,s:$('s').value,cta:$('cta').value,url:$('url').value,contacto:$('contacto').value,fmt:$('fmt').value,dias:$('dias').value,cor:$('cor').value})});
+    const d=await r.json();
+    if(d.ok){m.className='ok2';m.textContent='✅ Pedido recebido! Vamos analisar e responder pelo teu contacto. Obrigado! 🙏';$('f').reset();drawPrev();}
+    else{m.className='err';m.textContent='❌ '+(d.erro||'Erro. Tenta outra vez.');}
+  }catch(_){m.className='err';m.textContent='❌ Sem ligação. Verifica a internet e tenta de novo.';}
+});
+</script>
+</body>
+</html>
