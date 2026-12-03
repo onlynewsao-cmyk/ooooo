@@ -1805,6 +1805,35 @@ class H(SimpleHTTPRequestHandler):
                 aid = int(_num(d.get('id'), 0, 1e12))
                 op = str(d.get('op') or '')
                 with db() as c:
+                    if op == 'criar':   # o admin publica um anúncio real diretamente (parcerias, campanhas acordadas fora do portal)
+                        marca = str(d.get('marca') or '').strip()[:30]
+                        tit = str(d.get('t') or '').strip()[:40]
+                        txt = str(d.get('s') or '').strip()[:120]
+                        cta = str(d.get('cta') or '').strip()[:24]
+                        url = str(d.get('url') or '').strip()[:120]
+                        fmt = str(d.get('fmt') or 'placa')
+                        if fmt not in AD_FMT:
+                            fmt = 'placa'
+                        dias = int(_num(d.get('dias') or 7, 1, 90))
+                        if len(marca) < 2 or len(tit) < 4 or len(txt) < 10:
+                            return self.send_json(200, {'ok': False, 'erro': 'Preenche pelo menos a marca, o título e o texto.'})
+                        for campo in (marca, tit, txt, cta):
+                            if not campo:
+                                continue
+                            _l, _h, bloq, motivo = filtrar(campo)
+                            if bloq:
+                                return self.send_json(200, {'ok': False, 'erro': 'Texto recusado pelo filtro (' + (motivo or 'conteúdo') + ').'})
+                        if url and not re.match(r'^https?://[A-Za-z0-9.\-]+', url):
+                            return self.send_json(200, {'ok': False, 'erro': 'O link tem de começar por http:// ou https://'})
+                        cor = (re.sub(r'[^#0-9a-fA-F]', '', str(d.get('cor') or ''))[:7] or '#c8102e')
+                        parc = 1 if d.get('parc') else 0
+                        c.execute('INSERT INTO ads(uid,nick,data,criado,exp) VALUES(?,?,?,?,?)',
+                                  (0, marca, json.dumps({'real': 1, 'pend': 0, 'aprov': 1, 'parc': parc, 'fmt': fmt, 'tpl': 'classico', 't': tit, 's': txt, 'cta': cta, 'url': url, 'contacto': str(d.get('contacto') or '')[:60], 'cor': cor, 'ico': 'megaphone', 'cat': 'real', 'dias': dias}, separators=(',', ':')), time.time(), time.time() + dias * 86400))
+                        _sys(('🤝 Parceria oficial na cidade: ' if parc else '📢 Publicidade nova na cidade: ') + '<b>' + marca + '</b> — ' + tit)
+                        _aud(u, ('criou parceria ' if parc else 'criou anúncio real ') + '(' + marca + ', ' + fmt + ', ' + str(dias) + 'd)')
+                        ADS_V[0] += 1
+                        ADS_CACHE[1] = None
+                        return self.send_json(200, {'ok': True})
                     r = c.execute('SELECT * FROM ads WHERE id=? AND uid=?', (aid, 0)).fetchone()
                     if not r:
                         return self.send_json(404, {'erro': 'Anúncio não encontrado.'})

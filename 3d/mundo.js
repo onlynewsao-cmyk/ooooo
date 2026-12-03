@@ -560,3 +560,78 @@ async function muFetchAds() {
   const _hl = lvHeadlines; lvHeadlines = function () { const h = _hl.apply(this, arguments).slice(); muAdsAll().filter(a => a.fmt === 'mega').slice(0, 3).forEach(a => h.push('Publicidade: ' + a.t + (a.s ? ' — ' + a.s : ''))); return h; };
 })();
 setTimeout(muFetchAds, 2500);
+
+/* =========================================================
+   ANÚNCIOS NO TELEMÓVEL E NO PC — como na vida real, a
+   publicidade segue a personagem para todo o lado.
+   ========================================================= */
+function muAdFor(tipo) {   // escolhe um anúncio para um ecrã pessoal; anúncios reais e parcerias têm prioridade
+  const all = muAdsAll();
+  if (!all.length) return null;
+  const reais = all.filter(a => a.real), parc = reais.filter(a => a.parc);
+  const pool = tipo === 'real' ? (parc.length ? parc : reais) : all;
+  const src = pool.length ? pool : all;
+  return src[Math.floor(Math.random() * src.length)];
+}
+function muPhoneAdHTML() {   // banner no ecrã principal do DarkPhone
+  const a = muAdFor('real');
+  if (!a) return '';
+  const cor = a.cor || '#c8102e', selo = a.parc ? '🤝 Parceria oficial' : '📢 Publicidade';
+  return `<div onclick="muAdOpen(${JSON.stringify(a.id || 0)})" style="margin:10px 12px 2px;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(135deg,${cor},#14141d);border:1px solid rgba(255,255,255,.14)">
+    <div style="font-size:9px;letter-spacing:.12em;opacity:.65;padding:6px 10px 0">${selo}</div>
+    <div style="padding:2px 10px 8px"><b style="font-size:14px">${esc(a.t || '')}</b>
+    <div style="font-size:11px;opacity:.85;line-height:1.35">${esc((a.s || '').slice(0, 90))}</div>
+    <div style="font-size:10px;margin-top:3px;opacity:.8"><b>${esc(a.marca || a.nick || '')}</b>${a.cta ? ' · ' + esc(a.cta) : ''}</div></div>
+  </div>`;
+}
+function muAdOpen(id) {   // tocar no anúncio abre os detalhes
+  const a = muAdsAll().find(x => String(x.id) === String(id)) || muAdFor('real');
+  if (!a) return;
+  openModal(`<h2 style="margin:0 0 2px">${a.parc ? '🤝' : '📢'} ${esc(a.marca || a.nick || 'Publicidade')}</h2>
+    <p class="sub">${a.parc ? 'Parceria oficial com a Próxima Encarnação' : 'Publicidade'}</p>
+    <div style="border-radius:14px;overflow:hidden;margin:10px 0;background:linear-gradient(135deg,${a.cor || '#c8102e'},#14141d);padding:16px;border:1px solid rgba(255,255,255,.15)">
+      <b style="font-size:18px">${esc(a.t || '')}</b>
+      <p style="font-size:13px;margin:6px 0;opacity:.9">${esc(a.s || '')}</p>
+      ${a.cta ? `<span style="display:inline-block;background:rgba(255,255,255,.9);color:#111;font-weight:800;font-size:12px;padding:5px 12px;border-radius:12px">${esc(a.cta)}</span>` : ''}
+    </div>
+    ${a.url ? `<p style="font-size:12px;opacity:.75">🔗 <a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:#ffcb00">${esc(a.url)}</a> <i>(abre fora do jogo)</i></p>` : ''}
+    <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`);
+}
+/* injeta o banner no ecrã principal e no bloqueio do telemóvel */
+(function () {
+  if (typeof PHONE_VIEWS === 'undefined') return;
+  const _home = PHONE_VIEWS.home;
+  PHONE_VIEWS.home = function () { const h = _home.apply(this, arguments); const i = h.indexOf('<div class="phhome">'); return i < 0 ? h + muPhoneAdHTML() : h.slice(0, i) + muPhoneAdHTML() + h.slice(i); };
+  const _lock = PHONE_VIEWS.lock;
+  if (_lock) PHONE_VIEWS.lock = function () { const h = _lock.apply(this, arguments); return h.replace('<button class="unlock"', muPhoneAdHTML() + '<button class="unlock"'); };
+})();
+/* notificações push de publicidade (só quando há anúncios no ar) */
+setInterval(() => {
+  try {
+    if (!G || G.tel < 2 || phoneApp || (typeof panelId !== 'undefined' && panelId) || (typeof modalOpen !== 'undefined' && modalOpen) || (typeof mode !== 'undefined' && mode !== 'game')) return;
+    if (!chance(.4)) return;
+    const a = muAdFor('real');
+    if (a && typeof p2Banner === 'function') p2Banner(a.parc ? '🤝' : '📢', (a.parc ? 'Parceria' : 'Anúncio') + ' · ' + (a.marca || a.nick), a.t + (a.s ? ' — ' + a.s.slice(0, 60) : ''), () => muAdOpen(a.id));
+  } catch (e) { }
+}, 150000);
+/* PC da personagem: navegar na net = ver publicidade */
+function muPcAdsHTML() {
+  const ads = [];
+  const a1 = muAdFor('real'); if (a1) ads.push(a1);
+  const a2 = muAdFor('all'); if (a2 && a2 !== a1) ads.push(a2);
+  if (!ads.length) return '<p class="apnote" style="text-align:center">Sem anúncios no ar por agora.</p>';
+  return ads.map(a => `<div style="border-radius:12px;overflow:hidden;margin:8px 0;background:linear-gradient(135deg,${a.cor || '#c8102e'},#14141d);border:1px solid rgba(255,255,255,.14);padding:12px">
+      <div style="font-size:9px;letter-spacing:.12em;opacity:.6">${a.parc ? '🤝 PARCERIA OFICIAL' : '📢 PUBLICIDADE'}</div>
+      <b style="font-size:15px">${esc(a.t || '')}</b>
+      <div style="font-size:12px;opacity:.85;margin:3px 0">${esc((a.s || '').slice(0, 110))}</div>
+      <div style="font-size:11px;opacity:.8"><b>${esc(a.marca || a.nick || '')}</b>${a.cta ? ' · ' + esc(a.cta) : ''}</div>
+      ${a.url ? `<div style="font-size:11px;margin-top:4px">🔗 <a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:#ffcb00">${esc(a.url)}</a></div>` : ''}
+    </div>`).join('');
+}
+function muPcBrowse() {
+  playerEmote('think');
+  openModal(`<h2 style="margin:0 0 2px">🖥️ Internet</h2><p class="sub">Navegaste um bocado na web do jogo</p>
+    <div style="background:rgba(255,255,255,.05);border-radius:12px;padding:10px;font-size:13px;margin:8px 0">🔎 Pesquisaste "oportunidades em Luanda" e leste as notícias do dia.</div>
+    ${muPcAdsHTML()}
+    <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`);
+}

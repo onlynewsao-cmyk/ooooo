@@ -740,11 +740,11 @@ function v2PropAct(st) {
     }
     case 'pc': {
       const v = v2G(), e = G.estudo;
-      if (v.pcAno === G.ano) return toast('🖥️ Já usaste o computador a sério este ano. Volta no próximo ano.');
+      if (v.pcAno === G.ano) { toast('🖥️ Já usaste o computador a sério este ano. Volta no próximo ano.'); if (typeof muPcBrowse === 'function') muPcBrowse(); return; }
       v.pcAno = G.ano; playerEmote('think');
       if (e && e.esf < 3) { e.esf++; toast('🖥️ Fizeste trabalhos e pesquisa online: conta como esforço nos estudos deste ano.'); }
       else { G.cunha = Math.min(1, (G.cunha || 0) + .1); toast('🖥️ Atualizaste o teu CV online: próxima candidatura com mais hipóteses.'); }
-      save(); refresh(); return;
+      save(); refresh(); if (typeof muPcBrowse === 'function') muPcBrowse(); return;
     }
     case 'roupa': return openPanel('casa', 'roupa');
     case 'talk': return v2Talk(st.npc);

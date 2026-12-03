@@ -49,7 +49,7 @@ footer{margin-top:60px;text-align:center;opacity:.55;font-size:13px}
   <header>
     <span class="tag">📢 Publicidade real</span>
     <h1>A tua marca, dentro do jogo.</h1>
-    <p class="sub">A <b>Próxima Encarnação</b> é uma Luanda virtual online onde dezenas de jogadores passeiam todos os dias. Coloca a tua empresa, evento ou produto nas <b>placas das avenidas, nos LEDs do Mall e da Discoteca, nas 5 rádios da cidade e no Telejornal</b> — visível para todos, ao vivo.</p>
+    <p class="sub">A <b>Próxima Encarnação</b> é uma Luanda virtual online onde dezenas de jogadores passeiam todos os dias. Coloca a tua empresa, evento ou produto nas <b>placas das avenidas, cartazes das paragens, LEDs do Mall e da Discoteca, nas 5 rádios da cidade, no Telejornal e até no telemóvel e no computador de cada personagem</b> — visível para todos, ao vivo.</p>
   </header>
 
   <h2>🪧 Onde a tua marca aparece</h2>
@@ -69,6 +69,7 @@ footer{margin-top:60px;text-align:center;opacity:.55;font-size:13px}
       <div><label>Chamada à ação (opcional)</label><input id="cta" maxlength="24" placeholder="Ex: Visita-nos hoje!"></div>
       <div><label>Link do teu site (opcional)</label><input id="url" maxlength="120" placeholder="https://…" type="url"></div>
     </div>
+    <p class="notas" style="margin-top:14px">🤝 <b>Parcerias:</b> queres algo maior — a tua marca como patrocinadora de um evento da cidade, de um canal de TV/rádio ou de um concurso? Deixa o contacto e escreve "PARCERIA" no texto. A equipa prepara uma proposta especial contigo.</p>
     <div class="row">
       <div><label>Formato</label><select id="fmt"></select></div>
       <div><label>Tempo no ar</label><select id="dias"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30" selected>30 dias</option></select></div>
@@ -85,11 +86,11 @@ footer{margin-top:60px;text-align:center;opacity:.55;font-size:13px}
 
 <script>
 const FMTS=[
- ['poster','📌 Cartaz de rua','30 min em 10 paragens de autocarro','Barato e rápido — ideal para testar','entry|pop'],
+ ['poster','📌 Cartaz de rua','30 min em 10 paragens de candongueiro','Barato e rápido — ideal para testar','entry|pop'],
  ['placa','🪧 Placa de avenida','2 h em 14 placas nas ruas mais movimentadas','Visibilidade forte no centro','popular'],
  ['led','🖥️ Painel LED','6 h no Mall, Discoteca, Agência e Avenida','Ecrãs gigantes animados','destaque'],
  ['radio','📻 Spot de rádio','1 h de spots nas 5 rádios da cidade','A tua marca nos ouvidos de todos','audio'],
- ['mega','📺 Mega campanha','24 h em TUDO: placas + LEDs + rodapé do Telejornal','Cobertura total da cidade','premium']
+ ['mega','📺 Mega campanha','24 h em TUDO: placas + LEDs + rádios + rodapé do Telejornal + telemóvel e PC dos jogadores','Cobertura total da cidade','premium']
 ];
 const $=id=>document.getElementById(id);
 $('fmts').innerHTML=FMTS.map(f=>`<div class="card"><h3>${f[1]}</h3><small>${f[2]}</small><div class="d">${f[3]}</div></div>`).join('');

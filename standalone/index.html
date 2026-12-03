@@ -6795,24 +6795,56 @@ async function admAcaoAdReal(op, id) {
   try { await admApi('admin/anunciosreais', { op, id }); toast('✅ Feito.'); admLoadAdsReal(); }
   catch (e) { toast('❌ ' + e.message); }
 }
+async function admCriarAdReal() {
+  const v = id => (document.getElementById(id) || {}).value || '';
+  const body = { op: 'criar', marca: v('adNovoMarca'), t: v('adNovoT'), s: v('adNovoS'), cta: v('adNovoCta'), url: v('adNovoUrl'), contacto: v('adNovoCont'), fmt: v('adNovoFmt') || 'placa', dias: +(v('adNovoDias') || 7), cor: v('adNovoCor') || '#c8102e', parc: (document.getElementById('adNovoParc') || {}).checked ? 1 : 0 };
+  try { const d = await admApi('admin/anunciosreais', body); if (d.erro) return toast('❌ ' + d.erro); toast('✅ Publicado na cidade!'); admLoadAdsReal(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+function admFormAdReal() {
+  return `<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin-bottom:14px">
+    <b>🚀 Publicar um anúncio agora (parceria / campanha acordada fora do portal)</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <input id="adNovoMarca" maxlength="30" placeholder="Marca / empresa *" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+      <input id="adNovoCont" maxlength="60" placeholder="Contacto do anunciante" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    </div>
+    <input id="adNovoT" maxlength="40" placeholder="Título do anúncio *" style="width:100%;margin-top:8px;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    <textarea id="adNovoS" maxlength="120" placeholder="Texto que aparece nas placas, telemóvel, PC… *" style="width:100%;margin-top:8px;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px;min-height:52px"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <input id="adNovoCta" maxlength="24" placeholder="Chamada à ação (opcional)" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+      <input id="adNovoUrl" maxlength="120" placeholder="Link https://… (opcional)" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+      <select id="adNovoFmt" style="flex:1;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+        <option value="poster">📌 Cartaz (paragens)</option><option value="placa" selected>🪧 Placa (avenidas)</option><option value="led">🖥️ LED (Mall/Discoteca)</option><option value="radio">📻 Rádio (spots)</option><option value="mega">📺 Mega (tudo + TV)</option>
+      </select>
+      <select id="adNovoDias" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select>
+      <input id="adNovoCor" type="color" value="#c8102e" style="width:44px;height:36px;border:0;background:none;padding:0">
+    </div>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;opacity:.85"><input id="adNovoParc" type="checkbox"> 🤝 <b>Parceria oficial</b> — aparece com selo de parceria no telemóvel, PC, placas e TV</label>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="admCriarAdReal()">🚀 Publicar na cidade</button>
+  </div>`;
+}
 async function admLoadAdsReal() {
   const el = document.getElementById('admB'); if (!el) return;
   try {
     const d = await admApi('admin/anunciosreais');
-    if (!d.ads.length) { el.innerHTML = '<p class="center" style="padding:30px">📢 Sem pedidos de publicidade real por agora.<br><small style="opacity:.6">Os pedidos feitos em /anunciar.html aparecem aqui.</small></p>'; return; }
     const NOMES = { poster: '📌 Cartaz', placa: '🪧 Placa', led: '🖥️ LED', radio: '📻 Rádio', mega: '📺 Mega' };
     const pend = d.ads.filter(a => a.pend), outros = d.ads.filter(a => !a.pend);
     const row = a => {
       const st = a.ativo ? '<b style="color:#0a6">🟢 NO AR</b>' : (a.rej ? '<b style="color:#c33">❌ REJEITADO</b>' : (a.aprov ? '⏹️ expirado' : ''));
+      const selo = a.parc ? ' 🤝<small>parceria</small>' : '';
       const info = esc(a.s || '') + (a.url ? ' · 🔗 ' + esc(a.url) : '') + ' · ☎️ ' + esc(a.contacto || '—');
       const btns = a.pend
         ? `<button class="btn" style="padding:6px 10px;font-size:12px;background:#0a6" onclick="admAcaoAdReal('aprovar',${a.id})">✅ Publicar ${a.dias || 7}d</button>`
           + `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('rejeitar',${a.id})">🚫 Rejeitar</button>`
         : (a.ativo ? `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('remover',${a.id})">🗑️ Tirar do ar</button>` : '');
-      return _admRow('📢', esc(a.marca) + ' · ' + (NOMES[a.fmt] || a.fmt) + ' <small>· ' + _admDt(a.criado) + ' ' + st + '</small>', '<b>' + esc(a.t || '') + '</b> — ' + info, `<div style="display:flex;flex-direction:column;gap:4px">${btns}</div>`);
+      return _admRow('📢', esc(a.marca) + selo + ' · ' + (NOMES[a.fmt] || a.fmt) + ' <small>· ' + _admDt(a.criado) + ' ' + st + '</small>', '<b>' + esc(a.t || '') + '</b> — ' + info, `<div style="display:flex;flex-direction:column;gap:4px">${btns}</div>`);
     };
-    el.innerHTML = '<p style="opacity:.7;font-size:12px">Publicidade paga por pessoas/empresas reais via <b>/anunciar.html</b>. Só entra na cidade depois de aprovares.</p>'
+    el.innerHTML = admFormAdReal()
+      + '<p style="opacity:.7;font-size:12px">Pedidos vindos de <b>/anunciar.html</b> entram aqui e só vão para o ar depois de aprovares. Anúncios ativos aparecem nas placas, cartazes, LEDs, rádios, TV, telemóvel e PC dos jogadores.</p>'
       + (pend.length ? `<h4 style="margin:8px 0 4px">⏳ A aguardar aprovação (${pend.length})</h4><div class="list">` + pend.map(row).join('') + '</div>' : '')
+      + (!pend.length && !outros.length ? '<p class="center" style="padding:14px;opacity:.6">Sem pedidos por agora.</p>' : '')
       + (outros.length ? `<h4 style="margin:12px 0 4px">📁 Histórico</h4><div class="list">` + outros.map(row).join('') + '</div>' : '');
   } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
 }
@@ -11859,6 +11891,81 @@ async function muFetchAds() {
   const _hl = lvHeadlines; lvHeadlines = function () { const h = _hl.apply(this, arguments).slice(); muAdsAll().filter(a => a.fmt === 'mega').slice(0, 3).forEach(a => h.push('Publicidade: ' + a.t + (a.s ? ' — ' + a.s : ''))); return h; };
 })();
 setTimeout(muFetchAds, 2500);
+
+/* =========================================================
+   ANÚNCIOS NO TELEMÓVEL E NO PC — como na vida real, a
+   publicidade segue a personagem para todo o lado.
+   ========================================================= */
+function muAdFor(tipo) {   // escolhe um anúncio para um ecrã pessoal; anúncios reais e parcerias têm prioridade
+  const all = muAdsAll();
+  if (!all.length) return null;
+  const reais = all.filter(a => a.real), parc = reais.filter(a => a.parc);
+  const pool = tipo === 'real' ? (parc.length ? parc : reais) : all;
+  const src = pool.length ? pool : all;
+  return src[Math.floor(Math.random() * src.length)];
+}
+function muPhoneAdHTML() {   // banner no ecrã principal do DarkPhone
+  const a = muAdFor('real');
+  if (!a) return '';
+  const cor = a.cor || '#c8102e', selo = a.parc ? '🤝 Parceria oficial' : '📢 Publicidade';
+  return `<div onclick="muAdOpen(${JSON.stringify(a.id || 0)})" style="margin:10px 12px 2px;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(135deg,${cor},#14141d);border:1px solid rgba(255,255,255,.14)">
+    <div style="font-size:9px;letter-spacing:.12em;opacity:.65;padding:6px 10px 0">${selo}</div>
+    <div style="padding:2px 10px 8px"><b style="font-size:14px">${esc(a.t || '')}</b>
+    <div style="font-size:11px;opacity:.85;line-height:1.35">${esc((a.s || '').slice(0, 90))}</div>
+    <div style="font-size:10px;margin-top:3px;opacity:.8"><b>${esc(a.marca || a.nick || '')}</b>${a.cta ? ' · ' + esc(a.cta) : ''}</div></div>
+  </div>`;
+}
+function muAdOpen(id) {   // tocar no anúncio abre os detalhes
+  const a = muAdsAll().find(x => String(x.id) === String(id)) || muAdFor('real');
+  if (!a) return;
+  openModal(`<h2 style="margin:0 0 2px">${a.parc ? '🤝' : '📢'} ${esc(a.marca || a.nick || 'Publicidade')}</h2>
+    <p class="sub">${a.parc ? 'Parceria oficial com a Próxima Encarnação' : 'Publicidade'}</p>
+    <div style="border-radius:14px;overflow:hidden;margin:10px 0;background:linear-gradient(135deg,${a.cor || '#c8102e'},#14141d);padding:16px;border:1px solid rgba(255,255,255,.15)">
+      <b style="font-size:18px">${esc(a.t || '')}</b>
+      <p style="font-size:13px;margin:6px 0;opacity:.9">${esc(a.s || '')}</p>
+      ${a.cta ? `<span style="display:inline-block;background:rgba(255,255,255,.9);color:#111;font-weight:800;font-size:12px;padding:5px 12px;border-radius:12px">${esc(a.cta)}</span>` : ''}
+    </div>
+    ${a.url ? `<p style="font-size:12px;opacity:.75">🔗 <a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:#ffcb00">${esc(a.url)}</a> <i>(abre fora do jogo)</i></p>` : ''}
+    <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`);
+}
+/* injeta o banner no ecrã principal e no bloqueio do telemóvel */
+(function () {
+  if (typeof PHONE_VIEWS === 'undefined') return;
+  const _home = PHONE_VIEWS.home;
+  PHONE_VIEWS.home = function () { const h = _home.apply(this, arguments); const i = h.indexOf('<div class="phhome">'); return i < 0 ? h + muPhoneAdHTML() : h.slice(0, i) + muPhoneAdHTML() + h.slice(i); };
+  const _lock = PHONE_VIEWS.lock;
+  if (_lock) PHONE_VIEWS.lock = function () { const h = _lock.apply(this, arguments); return h.replace('<button class="unlock"', muPhoneAdHTML() + '<button class="unlock"'); };
+})();
+/* notificações push de publicidade (só quando há anúncios no ar) */
+setInterval(() => {
+  try {
+    if (!G || G.tel < 2 || phoneApp || (typeof panelId !== 'undefined' && panelId) || (typeof modalOpen !== 'undefined' && modalOpen) || (typeof mode !== 'undefined' && mode !== 'game')) return;
+    if (!chance(.4)) return;
+    const a = muAdFor('real');
+    if (a && typeof p2Banner === 'function') p2Banner(a.parc ? '🤝' : '📢', (a.parc ? 'Parceria' : 'Anúncio') + ' · ' + (a.marca || a.nick), a.t + (a.s ? ' — ' + a.s.slice(0, 60) : ''), () => muAdOpen(a.id));
+  } catch (e) { }
+}, 150000);
+/* PC da personagem: navegar na net = ver publicidade */
+function muPcAdsHTML() {
+  const ads = [];
+  const a1 = muAdFor('real'); if (a1) ads.push(a1);
+  const a2 = muAdFor('all'); if (a2 && a2 !== a1) ads.push(a2);
+  if (!ads.length) return '<p class="apnote" style="text-align:center">Sem anúncios no ar por agora.</p>';
+  return ads.map(a => `<div style="border-radius:12px;overflow:hidden;margin:8px 0;background:linear-gradient(135deg,${a.cor || '#c8102e'},#14141d);border:1px solid rgba(255,255,255,.14);padding:12px">
+      <div style="font-size:9px;letter-spacing:.12em;opacity:.6">${a.parc ? '🤝 PARCERIA OFICIAL' : '📢 PUBLICIDADE'}</div>
+      <b style="font-size:15px">${esc(a.t || '')}</b>
+      <div style="font-size:12px;opacity:.85;margin:3px 0">${esc((a.s || '').slice(0, 110))}</div>
+      <div style="font-size:11px;opacity:.8"><b>${esc(a.marca || a.nick || '')}</b>${a.cta ? ' · ' + esc(a.cta) : ''}</div>
+      ${a.url ? `<div style="font-size:11px;margin-top:4px">🔗 <a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:#ffcb00">${esc(a.url)}</a></div>` : ''}
+    </div>`).join('');
+}
+function muPcBrowse() {
+  playerEmote('think');
+  openModal(`<h2 style="margin:0 0 2px">🖥️ Internet</h2><p class="sub">Navegaste um bocado na web do jogo</p>
+    <div style="background:rgba(255,255,255,.05);border-radius:12px;padding:10px;font-size:13px;margin:8px 0">🔎 Pesquisaste "oportunidades em Luanda" e leste as notícias do dia.</div>
+    ${muPcAdsHTML()}
+    <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`);
+}
 </script>
 <script>/* =========================================================
    PRÓXIMA ENCARNAÇÃO — Veículos: Stand Auto Kianda, Moto Bwé,
@@ -15445,11 +15552,11 @@ function v2PropAct(st) {
     }
     case 'pc': {
       const v = v2G(), e = G.estudo;
-      if (v.pcAno === G.ano) return toast('🖥️ Já usaste o computador a sério este ano. Volta no próximo ano.');
+      if (v.pcAno === G.ano) { toast('🖥️ Já usaste o computador a sério este ano. Volta no próximo ano.'); if (typeof muPcBrowse === 'function') muPcBrowse(); return; }
       v.pcAno = G.ano; playerEmote('think');
       if (e && e.esf < 3) { e.esf++; toast('🖥️ Fizeste trabalhos e pesquisa online: conta como esforço nos estudos deste ano.'); }
       else { G.cunha = Math.min(1, (G.cunha || 0) + .1); toast('🖥️ Atualizaste o teu CV online: próxima candidatura com mais hipóteses.'); }
-      save(); refresh(); return;
+      save(); refresh(); if (typeof muPcBrowse === 'function') muPcBrowse(); return;
     }
     case 'roupa': return openPanel('casa', 'roupa');
     case 'talk': return v2Talk(st.npc);

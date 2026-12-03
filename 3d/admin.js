@@ -205,24 +205,56 @@ async function admAcaoAdReal(op, id) {
   try { await admApi('admin/anunciosreais', { op, id }); toast('✅ Feito.'); admLoadAdsReal(); }
   catch (e) { toast('❌ ' + e.message); }
 }
+async function admCriarAdReal() {
+  const v = id => (document.getElementById(id) || {}).value || '';
+  const body = { op: 'criar', marca: v('adNovoMarca'), t: v('adNovoT'), s: v('adNovoS'), cta: v('adNovoCta'), url: v('adNovoUrl'), contacto: v('adNovoCont'), fmt: v('adNovoFmt') || 'placa', dias: +(v('adNovoDias') || 7), cor: v('adNovoCor') || '#c8102e', parc: (document.getElementById('adNovoParc') || {}).checked ? 1 : 0 };
+  try { const d = await admApi('admin/anunciosreais', body); if (d.erro) return toast('❌ ' + d.erro); toast('✅ Publicado na cidade!'); admLoadAdsReal(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+function admFormAdReal() {
+  return `<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin-bottom:14px">
+    <b>🚀 Publicar um anúncio agora (parceria / campanha acordada fora do portal)</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <input id="adNovoMarca" maxlength="30" placeholder="Marca / empresa *" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+      <input id="adNovoCont" maxlength="60" placeholder="Contacto do anunciante" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    </div>
+    <input id="adNovoT" maxlength="40" placeholder="Título do anúncio *" style="width:100%;margin-top:8px;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    <textarea id="adNovoS" maxlength="120" placeholder="Texto que aparece nas placas, telemóvel, PC… *" style="width:100%;margin-top:8px;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px;min-height:52px"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <input id="adNovoCta" maxlength="24" placeholder="Chamada à ação (opcional)" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+      <input id="adNovoUrl" maxlength="120" placeholder="Link https://… (opcional)" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+      <select id="adNovoFmt" style="flex:1;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+        <option value="poster">📌 Cartaz (paragens)</option><option value="placa" selected>🪧 Placa (avenidas)</option><option value="led">🖥️ LED (Mall/Discoteca)</option><option value="radio">📻 Rádio (spots)</option><option value="mega">📺 Mega (tudo + TV)</option>
+      </select>
+      <select id="adNovoDias" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select>
+      <input id="adNovoCor" type="color" value="#c8102e" style="width:44px;height:36px;border:0;background:none;padding:0">
+    </div>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;opacity:.85"><input id="adNovoParc" type="checkbox"> 🤝 <b>Parceria oficial</b> — aparece com selo de parceria no telemóvel, PC, placas e TV</label>
+    <button class="btn" style="width:100%;margin-top:10px" onclick="admCriarAdReal()">🚀 Publicar na cidade</button>
+  </div>`;
+}
 async function admLoadAdsReal() {
   const el = document.getElementById('admB'); if (!el) return;
   try {
     const d = await admApi('admin/anunciosreais');
-    if (!d.ads.length) { el.innerHTML = '<p class="center" style="padding:30px">📢 Sem pedidos de publicidade real por agora.<br><small style="opacity:.6">Os pedidos feitos em /anunciar.html aparecem aqui.</small></p>'; return; }
     const NOMES = { poster: '📌 Cartaz', placa: '🪧 Placa', led: '🖥️ LED', radio: '📻 Rádio', mega: '📺 Mega' };
     const pend = d.ads.filter(a => a.pend), outros = d.ads.filter(a => !a.pend);
     const row = a => {
       const st = a.ativo ? '<b style="color:#0a6">🟢 NO AR</b>' : (a.rej ? '<b style="color:#c33">❌ REJEITADO</b>' : (a.aprov ? '⏹️ expirado' : ''));
+      const selo = a.parc ? ' 🤝<small>parceria</small>' : '';
       const info = esc(a.s || '') + (a.url ? ' · 🔗 ' + esc(a.url) : '') + ' · ☎️ ' + esc(a.contacto || '—');
       const btns = a.pend
         ? `<button class="btn" style="padding:6px 10px;font-size:12px;background:#0a6" onclick="admAcaoAdReal('aprovar',${a.id})">✅ Publicar ${a.dias || 7}d</button>`
           + `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('rejeitar',${a.id})">🚫 Rejeitar</button>`
         : (a.ativo ? `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('remover',${a.id})">🗑️ Tirar do ar</button>` : '');
-      return _admRow('📢', esc(a.marca) + ' · ' + (NOMES[a.fmt] || a.fmt) + ' <small>· ' + _admDt(a.criado) + ' ' + st + '</small>', '<b>' + esc(a.t || '') + '</b> — ' + info, `<div style="display:flex;flex-direction:column;gap:4px">${btns}</div>`);
+      return _admRow('📢', esc(a.marca) + selo + ' · ' + (NOMES[a.fmt] || a.fmt) + ' <small>· ' + _admDt(a.criado) + ' ' + st + '</small>', '<b>' + esc(a.t || '') + '</b> — ' + info, `<div style="display:flex;flex-direction:column;gap:4px">${btns}</div>`);
     };
-    el.innerHTML = '<p style="opacity:.7;font-size:12px">Publicidade paga por pessoas/empresas reais via <b>/anunciar.html</b>. Só entra na cidade depois de aprovares.</p>'
+    el.innerHTML = admFormAdReal()
+      + '<p style="opacity:.7;font-size:12px">Pedidos vindos de <b>/anunciar.html</b> entram aqui e só vão para o ar depois de aprovares. Anúncios ativos aparecem nas placas, cartazes, LEDs, rádios, TV, telemóvel e PC dos jogadores.</p>'
       + (pend.length ? `<h4 style="margin:8px 0 4px">⏳ A aguardar aprovação (${pend.length})</h4><div class="list">` + pend.map(row).join('') + '</div>' : '')
+      + (!pend.length && !outros.length ? '<p class="center" style="padding:14px;opacity:.6">Sem pedidos por agora.</p>' : '')
       + (outros.length ? `<h4 style="margin:12px 0 4px">📁 Histórico</h4><div class="list">` + outros.map(row).join('') + '</div>' : '');
   } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
 }
