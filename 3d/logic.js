@@ -1519,7 +1519,7 @@ function ageUpLogic() {
   // empréstimo
   if (G.emprestimo) { const e = G.emprestimo; const v = Math.min(e.prest, e.divida); G.dinheiro -= v; e.divida -= v; addLog(`🏦 Prestação do empréstimo: -${kzShort(v)}.`); if (e.divida <= 0) { G.emprestimo = null; addLog('🏦 Empréstimo pago!', 'good'); } }
   // poupança
-  if (G.poupanca > 0) { const j = Math.round(G.poupanca * .07); G.poupanca += j; addLog(`🏦 Juros da poupança: +${kzShort(j)}.`); }
+  if (G.poupanca > 0) { const p = G.poupanca, taxa = p <= 100e6 ? .07 : p <= 500e6 ? .07 * (100e6 / p) + .03 * ((p - 100e6) / p) : .07 * (100e6 / p) + .03 * (400e6 / p) + .01 * ((p - 500e6) / p); const j = Math.round(p * taxa); G.poupanca += j; addLog(`🏦 Juros da poupança: +${kzShort(j)}${p > 100e6 ? ' <small>(taxa escalonada para grandes fortunas)</small>' : ''}.`); }
   // investimentos
   G.inv = G.inv || { bodiva: 0, cripto: 0, dolar: 0 };
   G.mercado = { bodiva: R(-10, 22) / 100, cripto: R(-65, 140) / 100, dolar: R(-3, 18) / 100 };
