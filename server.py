@@ -572,15 +572,59 @@ def db():
     return pedb.connect(DB_PATH)
 
 
-pedb.init_schema(DB_PATH)
-with db() as c:
-    # esquema: pedb.SCHEMA_SQLITE / pedb.SCHEMA_PG (criado em pedb.init_schema)
-    _g = c.execute("SELECT v FROM kv WHERE k='gov'").fetchone()
-    if _g:
+# ---------- arranque resiliente ----------
+# Se a base de dados (PostgreSQL) ainda não estiver pronta no deploy — ou cair
+# a meio — o processo NÃO morre: fica a servir /api/ping e responde 503 JSON
+# nas outras rotas até a BD voltar (assim o router nunca vê 502 por backend morto).
+DB_OK = False
+
+
+def _db_boot_init():
+    """cria o esquema e lê o estado inicial; devolve True se correu bem"""
+    pedb.init_schema(DB_PATH)
+    with db() as c:
+        _g = c.execute("SELECT v FROM kv WHERE k='gov'").fetchone()
+        if _g:
+            try:
+                GOV[0] = json.loads(_g[0])
+            except Exception:
+                GOV[0] = None
+    return True
+
+
+def _db_watchdog():
+    """vigia eterno da BD: no arranque liga com espera progressiva; depois faz
+    SELECT 1 periódico — se a BD cair, o jogo passa a 503 controlado e volta sozinho"""
+    global DB_OK
+    espera = 2
+    while True:
         try:
-            GOV[0] = json.loads(_g[0])
-        except Exception:
-            GOV[0] = None
+            if not DB_OK:
+                _db_boot_init()
+                DB_OK = True
+                espera = 2
+                print('[bd] base de dados ligada — jogo online')
+            else:
+                with db() as c:
+                    c.execute('SELECT 1').fetchone()
+                time.sleep(15)
+        except Exception as e:
+            if DB_OK:
+                print(f'[bd] ligação perdida ({type(e).__name__}: {e}) — modo degradado até voltar')
+            DB_OK = False
+            print(f'[bd] nova tentativa em {espera}s')
+            time.sleep(espera)
+            espera = min(30, espera * 2)
+
+
+try:   # 1 tentativa direta; se falhar, o vigilante (fundo) trata — as portas abrem já
+    _db_boot_init()
+    DB_OK = True
+except Exception as e:
+    print(f'[bd] BD não respondeu no arranque: {type(e).__name__}: {e}')
+if not DB_OK:
+    print('[bd] AVISO: a arrancar em modo degradado — /api/ping responde, o resto espera pela BD')
+threading.Thread(target=_db_watchdog, daemon=True).start()
 
 
 def _ev(uid, e):
@@ -1559,10 +1603,13 @@ class H(SimpleHTTPRequestHandler):
 
     # ---------- rotas ----------
     def do_GET(self):
+        if self.path.startswith('/api/') and not DB_OK and self.path.split('?')[0] != '/api/ping':
+            return self.send_json(503, {'erro': 'O servidor está a ligar à base de dados. Tenta outra vez dentro de segundos.', 'degradado': True})
         if self.path.startswith('/api/') and '?' in self.path:
             self.path = self.path.split('?')[0]
         if self.path == '/api/ping':
-            return self.send_json(200, {'ok': True, 'jogo': 'Próxima Encarnação', 'no': NODE, 'save_s': SAVE_S, 'pm': POLL_MUL})
+            return self.send_json(200, {'ok': True, 'jogo': 'Próxima Encarnação', 'no': NODE, 'save_s': SAVE_S, 'pm': POLL_MUL,
+                                        'agora': time.time(), 'db': 'ok' if DB_OK else 'a_ligar'})
         if self.path == '/api/news':
             now = time.time()
             with MP_LOCK:
@@ -1715,6 +1762,8 @@ class H(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if self.path.startswith('/api/') and not DB_OK:
+            return self.send_json(503, {'erro': 'O servidor está a ligar à base de dados. Tenta outra vez dentro de segundos.', 'degradado': True})
         try:
             d = self.body()
         except Exception as e:

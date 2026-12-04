@@ -15,7 +15,14 @@ PG = URL.startswith(('postgres://', 'postgresql://'))
 POOL_MAX = max(1, int(os.environ.get('DB_POOL', 4)))
 
 if PG:
-    import psycopg2, psycopg2.extras, psycopg2.pool
+    try:
+        import psycopg2, psycopg2.extras, psycopg2.pool
+    except ImportError:
+        # sem o driver o jogo inteiro morria no arranque (502 em tudo):
+        # mais vale SQLite local do que um jogo offline
+        print('[pedb] AVISO: psycopg2 não está instalado — a cair para SQLite local (instala psycopg2-binary)')
+        PG = False
+if PG:
     IntegrityError = (sqlite3.IntegrityError, psycopg2.IntegrityError)
     DBError = (sqlite3.Error, psycopg2.Error)
 else:
@@ -236,7 +243,7 @@ def _pg_init():
             return
         kw = {'connect_timeout': 8, 'client_encoding': 'UTF8', 'keepalives': 1, 'keepalives_idle': 30, 'keepalives_interval': 10, 'keepalives_count': 3,
               'application_name': f"pe-no{os.environ.get('NODE', '1')}"}
-        for i in range(40):   # a base de dados pode ainda estar a arrancar (Northflank)
+        for i in range(3):   # tentativas rápidas; quem tenta para sempre é o vigilante do server.py
             try:
                 _POOL = psycopg2.pool.ThreadedConnectionPool(1, POOL_MAX, URL, **kw)
                 break
@@ -244,7 +251,7 @@ def _pg_init():
                 print(f'[db] PostgreSQL ainda não responde ({e.__class__.__name__}); nova tentativa em 3 s...', flush=True)
                 time.sleep(3)
         else:
-            raise SystemExit('[db] não foi possível ligar ao PostgreSQL (DATABASE_URL)')
+            raise psycopg2.OperationalError('PostgreSQL indisponível — o vigilante continua a tentar')
         _SEM = threading.BoundedSemaphore(POOL_MAX)
 
 
@@ -318,8 +325,13 @@ MONGO = (not PG) and MONGO_URL.startswith(('mongodb://', 'mongodb+srv://'))
 MONGO_DB = (os.environ.get('MONGO_DB') or os.environ.get('MONGODB_DB') or '').strip()
 
 if MONGO:
-    import pymongo
-    from pymongo.errors import DuplicateKeyError, OperationFailure, PyMongoError
+    try:
+        import pymongo
+        from pymongo.errors import DuplicateKeyError, OperationFailure, PyMongoError
+    except ImportError:
+        print('[pedb] AVISO: pymongo não está instalado — a cair para SQLite local (instala pymongo dnspython)')
+        MONGO = False
+if MONGO:
     IntegrityError = (sqlite3.IntegrityError, DuplicateKeyError)
     DBError = (sqlite3.Error, PyMongoError)
 
@@ -874,7 +886,7 @@ def _mongo_init():
             mm = re.match(r'^mongodb(?:\+srv)?://[^/]+/([^?]+)', MONGO_URL)
             name = mm.group(1) if mm else 'proxima_encarnacao'
         cli = None
-        for i in range(40):   # a base de dados pode ainda estar a arrancar (Northflank)
+        for i in range(3):   # tentativas rápidas; quem tenta para sempre é o vigilante do server.py
             try:
                 cli = pymongo.MongoClient(MONGO_URL, appname=f"pe-no{os.environ.get('NODE', '1')}",
                                           serverSelectionTimeoutMS=8000, maxPoolSize=POOL_MAX * 4)
@@ -884,7 +896,7 @@ def _mongo_init():
                 print(f'[db] MongoDB ainda não responde ({e.__class__.__name__}); nova tentativa em 3 s...', flush=True)
                 time.sleep(3)
         else:
-            raise SystemExit('[db] não foi possível ligar ao MongoDB (MONGODB_URI)')
+            raise PyMongoError('MongoDB indisponível — o vigilante continua a tentar')
         _MCLI, _MDB = cli, cli[name]
         _MDB.users.create_index('email', unique=True)
         _MDB.users.create_index('nome')
