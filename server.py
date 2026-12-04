@@ -577,6 +577,7 @@ def db():
 # a meio — o processo NÃO morre: fica a servir /api/ping e responde 503 JSON
 # nas outras rotas até a BD voltar (assim o router nunca vê 502 por backend morto).
 DB_OK = False
+LAST_DB_ERR = ''   # último erro da BD — exposto em /api/ping para diagnosticar sem abrir logs
 
 
 def _db_boot_init():
@@ -595,13 +596,14 @@ def _db_boot_init():
 def _db_watchdog():
     """vigia eterno da BD: no arranque liga com espera progressiva; depois faz
     SELECT 1 periódico — se a BD cair, o jogo passa a 503 controlado e volta sozinho"""
-    global DB_OK
+    global DB_OK, LAST_DB_ERR
     espera = 2
     while True:
         try:
             if not DB_OK:
                 _db_boot_init()
                 DB_OK = True
+                LAST_DB_ERR = ''
                 espera = 2
                 print('[bd] base de dados ligada — jogo online')
             else:
@@ -612,6 +614,7 @@ def _db_watchdog():
             if DB_OK:
                 print(f'[bd] ligação perdida ({type(e).__name__}: {e}) — modo degradado até voltar')
             DB_OK = False
+            LAST_DB_ERR = f'{type(e).__name__}: {str(e)[:300]}'
             print(f'[bd] nova tentativa em {espera}s')
             time.sleep(espera)
             espera = min(30, espera * 2)
@@ -621,7 +624,8 @@ try:   # 1 tentativa direta; se falhar, o vigilante (fundo) trata — as portas 
     _db_boot_init()
     DB_OK = True
 except Exception as e:
-    print(f'[bd] BD não respondeu no arranque: {type(e).__name__}: {e}')
+    LAST_DB_ERR = f'{type(e).__name__}: {str(e)[:300]}'
+    print(f'[bd] BD não respondeu no arranque: {LAST_DB_ERR}')
 if not DB_OK:
     print('[bd] AVISO: a arrancar em modo degradado — /api/ping responde, o resto espera pela BD')
 threading.Thread(target=_db_watchdog, daemon=True).start()
@@ -1608,8 +1612,11 @@ class H(SimpleHTTPRequestHandler):
         if self.path.startswith('/api/') and '?' in self.path:
             self.path = self.path.split('?')[0]
         if self.path == '/api/ping':
-            return self.send_json(200, {'ok': True, 'jogo': 'Próxima Encarnação', 'no': NODE, 'save_s': SAVE_S, 'pm': POLL_MUL,
-                                        'agora': time.time(), 'db': 'ok' if DB_OK else 'a_ligar'})
+            pj = {'ok': True, 'jogo': 'Próxima Encarnação', 'no': NODE, 'save_s': SAVE_S, 'pm': POLL_MUL,
+                  'agora': time.time(), 'db': 'ok' if DB_OK else 'a_ligar'}
+            if not DB_OK and LAST_DB_ERR:
+                pj['db_erro'] = LAST_DB_ERR   # causa exata da falha (para diagnóstico rápido)
+            return self.send_json(200, pj)
         if self.path == '/api/news':
             now = time.time()
             with MP_LOCK:
