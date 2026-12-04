@@ -85,6 +85,8 @@ http {{
   server {{
     listen {PORT} reuseport backlog=8192;
     server_name _;
+    absolute_redirect off;
+    port_in_redirect off;
     root {APP};
 
     location = /healthz {{ return 200 "ok\\n"; default_type text/plain; }}
