@@ -1351,6 +1351,7 @@ setInterval(() => {
   try {
     if ((mode === 'title' || mode === 'select') && typeof updateShowroom === 'function') updateShowroom(1);
     else if (worldScene && typeof updateWorld === 'function') updateWorld(1);
+    globalThis.__bgWorld = Date.now();   // o Web Worker (sempre.js) respeita este carimbo
   } catch (e) { }
 }, 1000);
 function loop() {

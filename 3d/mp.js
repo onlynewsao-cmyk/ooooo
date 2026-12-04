@@ -259,6 +259,7 @@ function mpDeclutter() {
 /* ---------------- ligação ao servidor (presença a cada 0,3 s) ---------------- */
 async function mpTick() {
   let wait = MP_RATE;
+  MP.lastRun = Date.now();   // o Web Worker (sempre.js) usa isto para reanimar a presença em 2.º plano
   try {
     if (MP.offline) { wait = 60000; return; }
     if (!(Acc.online && Acc.token && G && player && mode === 'game')) { wait = 1000; return; }
@@ -320,7 +321,7 @@ async function mpTick() {
     }
     if (MP.pm > 1) wait = Math.round(wait * MP.pm);   // o servidor pede calma quando há muita gente (ex.: 10 000 online)
   } catch (e) { MP.busy = false; MP.err++; wait = 2000; }
-  finally { setTimeout(mpTick, wait); }
+  finally { const g = MP.gen || 0; setTimeout(() => { if ((MP.gen || 0) === g) mpTick(); }, wait); }   // se o sempre.js assumir a presença, esta cadeia morre
 }
 
 /* ---------------- perto e longe ---------------- */

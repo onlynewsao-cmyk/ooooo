@@ -67,7 +67,6 @@ const Acc = (() => {
             const r = await fetch('/api/ping', { signal: ctl.signal }); clearTimeout(t);
             const pj = r.ok ? await r.json() : {}; online = pj.ok === true;
             if (pj.save_s) saveMs = Math.max(10000, Math.min(120000, pj.save_s * 1000));   // o servidor decide o ritmo de gravação
-            if (pj.agora) { try { (typeof sempreAnchor === 'function' ? sempreAnchor : () => { })(pj.agora); } catch (e) { } }   // relógio do servidor: a vida continua offline
           } catch (e) { }
           if (!online && !i) await new Promise(res => setTimeout(res, 1200));
         }
