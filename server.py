@@ -450,6 +450,41 @@ def _iph(h):
     return hashlib.sha256((ip + IPSALT).encode()).hexdigest()[:16]
 
 
+def _stat(k, n=1, c=None):
+    """métricas diárias do jogo (kv stats:AAAA-MM-DD = JSON) — alimenta o separador 📈 do admin.
+    Passa o cursor aberto (c) quando já estás dentro de um `with db()` para não abrir outra ligação."""
+    try:
+        if c is None:
+            with db() as c2:
+                _stat(k, n, c2)
+            return
+        key = 'stats:' + time.strftime('%Y-%m-%d')
+        r = c.execute('SELECT v FROM kv WHERE k=?', (key,)).fetchone()
+        try:
+            st = json.loads(r[0]) if r else {}
+        except Exception:
+            st = {}
+        st[k] = int(st.get(k, 0)) + n
+        c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', (key, json.dumps(st, separators=(',', ':'))))
+    except Exception:
+        pass
+
+
+def _ban_info(c, uid):
+    """lê o ban de um jogador: None ou {'motivo':..., 'exp':...} — expira sozinho"""
+    r = c.execute('SELECT v FROM kv WHERE k=?', ('ban:' + str(uid),)).fetchone()
+    if not r:
+        return None
+    try:
+        b = json.loads(r[0])
+    except Exception:
+        b = {'ts': float(r[0] or 0), 'motivo': '', 'exp': 0}   # formato antigo: só timestamp
+    if b.get('exp') and time.time() > b['exp']:
+        c.execute('DELETE FROM kv WHERE k=?', ('ban:' + str(uid),))
+        return None
+    return b
+
+
 def _ident_get(c, uid):
     r = c.execute('SELECT v FROM kv WHERE k=?', (f'ident:{uid}',)).fetchone()
     try:
@@ -1554,10 +1589,14 @@ class H(SimpleHTTPRequestHandler):
                     return self.send_json(404, {'erro': 'Não encontrado'})
                 contas = c.execute('SELECT COUNT(*) AS n FROM users').fetchone()['n']
                 ultimos = [{'id': r['id'], 'nome': r['nome'], 'email': r['email'], 'criado': r['criado']} for r in c.execute('SELECT id, nome, email, criado FROM users ORDER BY id DESC LIMIT 12').fetchall()]
-                bans = []
-                for r in c.execute("SELECT k FROM kv WHERE k LIKE 'ban:%'").fetchall():
+                bans, binfo = [], {}
+                for r in c.execute("SELECT k, v FROM kv WHERE k LIKE 'ban:%'").fetchall():
                     try:
-                        bans.append(int(r[0][4:]))
+                        bid = int(r[0][4:])
+                        bi = _ban_info(c, bid)
+                        if bi:
+                            bans.append(bid)
+                            binfo[bid] = {'motivo': bi.get('motivo') or '', 'exp': bi.get('exp') or 0}
                     except Exception:
                         pass
                 ids = set(SUS.keys()) | set(bans) | {s2.get('id') for s2 in PLAYERS.values()}
@@ -1570,8 +1609,27 @@ class H(SimpleHTTPRequestHandler):
             online = [{'id': s2.get('id'), 'nome': nomes.get(s2.get('id'), '?'), 'kz': int(_num(s2.get('kz'), 0, 1e15)), 'sala': str(s2.get('room') or ''), 'sus': s2.get('id') in SUS,
                        'x': round(_num(s2.get('x'), 0, 1e5), 1), 'z': round(_num(s2.get('z'), 0, 1e5), 1), 'inv': 1 if s2.get('inv') else 0, 'cad': max(0, round(CRIM.get(s2.get('id'), {}).get('cad', 0) - now))} for s2 in list(PLAYERS.values())[:80]]
             return self.send_json(200, {'ok': True, 'contas': contas, 'online': online, 'sus': sus,
-                                        'banidos': [{'id': b, 'nome': nomes.get(b, '?')} for b in bans],
+                                        'banidos': [{'id': b, 'nome': nomes.get(b, '?'), 'motivo': binfo.get(b, {}).get('motivo', ''), 'exp': binfo.get(b, {}).get('exp', 0)} for b in bans],
                                         'ultimos': ultimos, 'no': NODE})
+        if self.path == '/api/admin/metricas':
+            now = time.time()
+            with db() as c:
+                u = self.user(c, 'u.id, u.nome, u.adm')
+                if not u or not u['adm']:
+                    return self.send_json(404, {'erro': 'Não encontrado'})
+                adms = [{'id': r['id'], 'nome': r['nome'], 'email': r['email'], 'dev': (r['email'] or '').lower() == DEV_EMAIL} for r in c.execute('SELECT id, nome, email FROM users WHERE adm=1').fetchall()]
+                dias = []
+                for r in c.execute("SELECT k, v FROM kv WHERE k LIKE 'stats:%'").fetchall():
+                    try:
+                        st = json.loads(r[1])
+                        st['dia'] = r[0][6:]
+                        dias.append(st)
+                    except Exception:
+                        pass
+                vidas = sum(1 for _ in c.execute('SELECT id FROM users WHERE save IS NOT NULL').fetchall())
+                ads_on = sum(1 for r in c.execute('SELECT exp FROM ads WHERE exp>?', (now,)).fetchall())
+            dias.sort(key=lambda x: x['dia'])
+            return self.send_json(200, {'ok': True, 'adms': adms, 'dias': dias[-14:], 'vidas': vidas, 'ads_on': ads_on, 'online': len(PLAYERS)})
         if self.path == '/api/admin/denuncias':
             with db() as c:
                 u = self.user(c, 'u.id, u.nome, u.adm')
@@ -1607,6 +1665,7 @@ class H(SimpleHTTPRequestHandler):
                 if not u or not u['adm']:
                     return self.send_json(404, {'erro': 'Não encontrado'})
                 rs = c.execute('SELECT * FROM ads WHERE uid=? ORDER BY id DESC LIMIT 100', (0,)).fetchall()
+                rj = c.execute('SELECT * FROM ads WHERE uid>? ORDER BY id DESC LIMIT 60', (0,)).fetchall()
             now = time.time()
             out = []
             for r in rs:
@@ -1615,7 +1674,12 @@ class H(SimpleHTTPRequestHandler):
                           'ativo': bool(a.get('aprov')) and r['exp'] > now})
                 out.append(a)
             out.sort(key=lambda a: (not a.get('pend'), -a['criado']))
-            return self.send_json(200, {'ok': True, 'ads': out})
+            jog = []
+            for r in rj:
+                a = json.loads(r['data'])
+                jog.append({'id': r['id'], 'uid': r['uid'], 'nick': r['nick'], 't': a.get('t'), 's': a.get('s'), 'marca': a.get('marca'),
+                            'fmt': a.get('fmt'), 'exp': r['exp'], 'criado': r['criado'], 'ativo': r['exp'] > now, 'imp': int(a.get('imp') or 0)})
+            return self.send_json(200, {'ok': True, 'ads': out, 'jog': jog})
         if self.path == '/api/admin/contas':
             if not (ADMIN_KEY and self.headers.get('X-Admin-Key', '') == ADMIN_KEY):
                 with db() as c:
@@ -1657,6 +1721,25 @@ class H(SimpleHTTPRequestHandler):
             return self.send_json(400, {'erro': str(e) or 'JSON inválido'})
         p = self.path.split('?')[0]
         self.path = p
+        if p == '/api/ads/view':   # 👁️ impressão de anúncio (placa/telemóvel/PC) — estatística para o anunciante
+            aid = int(_num(d.get('id'), 0, 1e12))
+            if not aid:
+                return self.send_json(200, {'ok': False})
+            key = _iph(self) + ':' + str(aid)
+            nowv = time.time()
+            if nowv - REALAD_RL.get('v' + key, 0) < 300:
+                return self.send_json(200, {'ok': True})   # já contada há pouco
+            REALAD_RL['v' + key] = nowv
+            try:
+                with db() as c:
+                    r = c.execute('SELECT * FROM ads WHERE id=?', (aid,)).fetchone()
+                    if r and r['exp'] > nowv:
+                        a = json.loads(r['data'])
+                        a['imp'] = int(a.get('imp') or 0) + 1
+                        c.execute('UPDATE ads SET data=?, exp=? WHERE id=?', (json.dumps(a, separators=(',', ':')), r['exp'], aid))
+            except Exception:
+                pass
+            return self.send_json(200, {'ok': True})
         if p == '/api/anuncio-real':   # 📢 publicidade do MUNDO REAL: pedido público; entra no ar só depois de aprovado no painel admin
             ip = _iph(self)
             nowr = time.time()
@@ -1769,14 +1852,21 @@ class H(SimpleHTTPRequestHandler):
                     c.execute('UPDATE users SET adm=1 WHERE id=?', (cur.lastrowid,))
                     ADMC.pop(cur.lastrowid, None)
                 u = c.execute('SELECT * FROM users WHERE id=?', (cur.lastrowid,)).fetchone()
+                _stat('reg', 1, c)
                 return self.send_json(200, {'token': tok, 'user': public(u), 'save': None, 'meta': None})
             if p == '/api/login':
                 email = str(d.get('email', '')).strip().lower()
                 u = c.execute('SELECT * FROM users WHERE email=?', (email,)).fetchone()
                 if not u or not hmac.compare_digest(u['hash'], hash_pw(str(d.get('senha', '')), u['salt'])):
                     return self.send_json(401, {'erro': 'E-mail ou senha incorretos.'})
-                if c.execute('SELECT v FROM kv WHERE k=?', ('ban:' + str(u['id']),)).fetchone():
-                    return self.send_json(403, {'erro': '🚫 Esta conta foi suspensa pela administração do jogo.'})
+                ban = _ban_info(c, u['id'])
+                if ban:
+                    falta = ''
+                    if ban.get('exp'):
+                        secs = ban['exp'] - time.time()
+                        falta = ' Podes voltar ' + (f'daqui a {round(secs/3600)} h.' if secs < 172800 else f'em {round(secs/86400)} dias.')
+                    mot = (' Motivo: <b>' + str(ban.get('motivo'))[:140] + '</b>.') if ban.get('motivo') else ''
+                    return self.send_json(403, {'erro': '🚫 Esta conta foi suspensa pela administração do jogo.' + mot + falta})
                 if (email in ADMIN_EMAILS or email == DEV_EMAIL) and not u['adm']:
                     c.execute('UPDATE users SET adm=1 WHERE id=?', (u['id'],))
                     ADMC.pop(u['id'], None)
@@ -1786,9 +1876,16 @@ class H(SimpleHTTPRequestHandler):
                 tok = secrets.token_urlsafe(32)
                 c.execute('INSERT INTO sessions VALUES(?,?,?)', (tok, u['id'], time.time()))
                 _ident_note(self, c, u['id'], str(d.get('dv') or '')[:32], time.time())
+                _stat('login', 1, c)
+                aviso = None
+                rav = c.execute('SELECT v FROM kv WHERE k=?', ('aviso:' + str(u['id']),)).fetchone()
+                if rav:
+                    aviso = str(rav[0])[:400]
+                    c.execute('DELETE FROM kv WHERE k=?', ('aviso:' + str(u['id']),))
                 return self.send_json(200, {'token': tok, 'user': public(u),
                                             'save': json.loads(u['save']) if u['save'] else None,
-                                            'meta': json.loads(u['meta']) if u['meta'] else None})
+                                            'meta': json.loads(u['meta']) if u['meta'] else None,
+                                            'aviso': aviso})
             u = self.user(c, 'u.id, u.nome, u.email, u.adulto, u.avatar, u.adm')
             if not u:
                 return self.send_json(401, {'erro': 'Sessão inválida. Entra outra vez.'})
@@ -1834,12 +1931,40 @@ class H(SimpleHTTPRequestHandler):
                         ADS_V[0] += 1
                         ADS_CACHE[1] = None
                         return self.send_json(200, {'ok': True})
-                    r = c.execute('SELECT * FROM ads WHERE id=? AND uid=?', (aid, 0)).fetchone()
+                    r = c.execute('SELECT * FROM ads WHERE id=?', (aid,)).fetchone()
                     if not r:
                         return self.send_json(404, {'erro': 'Anúncio não encontrado.'})
                     a = json.loads(r['data'])
                     now2 = time.time()
-                    if op == 'aprovar':
+                    if op == 'remover':   # 🗑️ remove QUALQUER anúncio (real ou de jogador)
+                        c.execute('DELETE FROM ads WHERE id=?', (aid,))
+                        _aud(u, 'removeu anúncio #' + str(aid) + ' (' + (r['nick'] or '') + ')')
+                        ADS_V[0] += 1
+                        ADS_CACHE[1] = None
+                        return self.send_json(200, {'ok': True})
+                    if r['uid'] != 0:
+                        return self.send_json(400, {'erro': 'Anúncios de jogadores só podem ser removidos.'})
+                    if op == 'editar':   # ✏️ corrigir texto de um anúncio real (pendente ou no ar)
+                        for k2, mx in (('t', 40), ('s', 120), ('cta', 24)):
+                            if d.get(k2) is not None:
+                                v2 = str(d.get(k2) or '').strip()[:mx]
+                                if v2:
+                                    _l, _h, bloq, motivo = filtrar(v2)
+                                    if bloq:
+                                        return self.send_json(200, {'ok': False, 'erro': 'Texto recusado pelo filtro (' + (motivo or 'conteúdo') + ').'})
+                                    a[k2] = v2
+                        if d.get('cor'):
+                            a['cor'] = re.sub(r'[^#0-9a-fA-F]', '', str(d.get('cor')))[:7] or a.get('cor')
+                        if d.get('fmt') in AD_FMT:
+                            a['fmt'] = d['fmt']
+                        if d.get('dias'):
+                            a['dias'] = int(_num(d.get('dias'), 1, 90))
+                        if a.get('aprov') and r['exp'] > now2:   # no ar: a nova duração conta de agora
+                            c.execute('UPDATE ads SET data=?, exp=? WHERE id=?', (json.dumps(a, separators=(',', ':')), now2 + int(a.get('dias') or 7) * 86400, aid))
+                        else:
+                            c.execute('UPDATE ads SET data=?, exp=? WHERE id=?', (json.dumps(a, separators=(',', ':')), r['exp'], aid))
+                        _aud(u, 'editou anúncio real #' + str(aid))
+                    elif op == 'aprovar':
                         dias = int(_num(a.get('dias'), 30, 1)) or 7
                         a['pend'] = 0; a['aprov'] = 1; a.pop('rej', None)
                         c.execute('UPDATE ads SET data=?, exp=? WHERE id=?', (json.dumps(a, separators=(',', ':')), now2 + dias * 86400, aid))
@@ -1849,20 +1974,48 @@ class H(SimpleHTTPRequestHandler):
                         a['pend'] = 0; a['aprov'] = 0; a['rej'] = 1
                         c.execute('UPDATE ads SET data=?, exp=? WHERE id=?', (json.dumps(a, separators=(',', ':')), 0, aid))
                         _aud(u, 'rejeitou anúncio real #' + str(aid))
-                    elif op == 'remover':
-                        c.execute('DELETE FROM ads WHERE id=?', (aid,))
-                        _aud(u, 'removeu anúncio real #' + str(aid))
                     else:
                         return self.send_json(400, {'erro': 'Operação inválida.'})
                 ADS_V[0] += 1
                 ADS_CACHE[1] = None
                 return self.send_json(200, {'ok': True})
+            if p == '/api/admin/busca':   # 🔎 pesquisar qualquer jogador por nome ou e-mail
+                if not u['adm']:
+                    return self.send_json(404, {'erro': 'Não encontrado'})
+                q = str(d.get('q') or '').strip()[:60]
+                if len(q) < 2:
+                    return self.send_json(200, {'ok': True, 'res': []})
+                res = []
+                for r in c.execute('SELECT id, nome, email, adm, criado, save FROM users WHERE nome LIKE ? OR email LIKE ? LIMIT 12', ('%' + q + '%', '%' + q + '%')).fetchall():
+                    kz = None
+                    if r['save']:
+                        try:
+                            kz = int(_num(json.loads(r['save']).get('dinheiro'), 0, 1e15))
+                        except Exception:
+                            pass
+                    res.append({'id': r['id'], 'nome': r['nome'], 'email': r['email'], 'adm': r['adm'], 'criado': r['criado'],
+                                'on': r['id'] in PLAYERS, 'ban': bool(_ban_info(c, r['id'])), 'sus': r['id'] in SUS, 'kz': kz, 'dev': (r['email'] or '').lower() == DEV_EMAIL})
+                return self.send_json(200, {'ok': True, 'res': res})
             if p == '/api/admin/poderes':
                 if not u['adm']:
                     return self.send_json(404, {'erro': 'Não encontrado'})
                 now = time.time()
                 op = str(d.get('op', ''))
                 aid = int(_num(d.get('uid'), 0, 1e12))
+                if op == 'aviso':   # 📨 mensagem privada da administração a um jogador (online ou no próximo login)
+                    txt = str(d.get('txt') or '')[:300].strip()
+                    if not txt or not aid:
+                        return self.send_json(400, {'erro': 'Escreve a mensagem e escolhe o jogador.'})
+                    limpo, hits, bloq, motivo = filtrar(txt)
+                    alvo = c.execute('SELECT id, nome FROM users WHERE id=?', (aid,)).fetchone()
+                    if not alvo:
+                        return self.send_json(400, {'erro': 'Conta não encontrada.'})
+                    if aid in PLAYERS or CLUSTER:
+                        _ev(aid, {'t': 'aviso', 'txt': limpo})          # online (ou noutro nó): entrega imediata
+                    else:
+                        c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', ('aviso:' + str(aid), limpo))   # offline: entrega no próximo login
+                    _aud(u, 'aviso -> ' + alvo['nome'] + ': ' + limpo)
+                    return self.send_json(200, {'ok': True})
                 if op == 'anuncio':
                     txt = str(d.get('txt') or '')[:140].strip()
                     if not txt:
@@ -1987,7 +2140,10 @@ class H(SimpleHTTPRequestHandler):
                 if alvo['id'] == u['id'] and op in ('banir', 'zerar'):
                     return self.send_json(400, {'erro': 'Não podes fazer isso à tua própria conta.'})
                 if op == 'banir':
-                    c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', ('ban:' + str(uid), str(time.time())))
+                    motivo = str(d.get('motivo') or '')[:140].strip()
+                    dias = int(_num(d.get('dias'), 0, 3650))   # 0 = permanente
+                    exp = time.time() + dias * 86400 if dias else 0
+                    c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', ('ban:' + str(uid), json.dumps({'ts': time.time(), 'motivo': motivo, 'exp': exp, 'por': u['nome']}, separators=(',', ':'))))
                     c.execute('DELETE FROM sessions WHERE user_id=?', (uid,))
                     PLAYERS.pop(uid, None)
                 elif op == 'desbanir':
@@ -1998,6 +2154,16 @@ class H(SimpleHTTPRequestHandler):
                     c.execute('UPDATE users SET save=NULL, meta=NULL WHERE id=?', (uid,))
                     c.execute('DELETE FROM sessions WHERE user_id=?', (uid,))
                     PLAYERS.pop(uid, None)
+                elif op == 'promover':
+                    c.execute('UPDATE users SET adm=1 WHERE id=?', (uid,))
+                    ADMC[uid] = 1
+                elif op == 'despromover':
+                    if (alvo['email'] or '').lower() == DEV_EMAIL:
+                        return self.send_json(400, {'erro': '👑 Não podes tirar o cargo ao Criador.'})
+                    if alvo['id'] == u['id']:
+                        return self.send_json(400, {'erro': 'Não podes despromover-te a ti próprio.'})
+                    c.execute('UPDATE users SET adm=0 WHERE id=?', (uid,))
+                    ADMC.pop(uid, None)
                 else:
                     return self.send_json(400, {'erro': 'Ação desconhecida.'})
                 _aud(u, op + ' -> ' + alvo['nome'] + ' (#' + str(uid) + ')')

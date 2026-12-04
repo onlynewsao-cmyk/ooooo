@@ -756,6 +756,13 @@ function v4Event(e) {
       return true;
     }
     case 'kz': { const v = Math.max(0, Math.min(5000000, +e.v || 0)); G.dinheiro += v; addLog(`💸 <b>${esc(e.de)}</b> enviou-te ${kzShort(v)} pelo DarkCell Money.`, 'gold'); ban('💸', e.de, `enviou-te ${kzShort(v).replace(/<[^>]+>/g, '')}`, e.id); try { SND.play('coin'); } catch (x) { } save(); refresh(); return true; }
+    case 'aviso': {   // 📨 mensagem privada da administração
+      const txt = String(e.txt || '').slice(0, 300);
+      addLog('📨 <b>Administração:</b> ' + esc(txt), 'gold');
+      try { SND.play('notif'); SND.vib([60, 50, 60]); } catch (x) { }
+      openModal(`<div class="mico">📨</div><h3 style="margin:0 0 4px">Mensagem da administração</h3><p class="center" style="line-height:1.5">${esc(txt)}</p><div class="choices"><button class="btn btn-yel" onclick="closeModal()">Entendido</button></div>`);
+      return true;
+    }
     case 'adm_kz': {   // 👑 o Criador dá (ou tira) kumbu
       const v = Math.max(-1e12, Math.min(1e12, +e.v || 0)); if (!v) return true;
       G.dinheiro = Math.max(0, G.dinheiro + v);

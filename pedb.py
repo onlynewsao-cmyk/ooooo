@@ -519,6 +519,27 @@ def _build_mongo_handlers():
         docs = _MDB.users.find().sort('_id', -1).limit(int(m.group(2)))
         return _MCur([_Row(*_sel('users', d, cols)) for d in docs])
 
+    # 🔎 pesquisa de jogadores no painel admin (nome ou e-mail, parcial, sem distinção de maiúsculas)
+    @h(r"SELECT id, nome, email, adm, criado, save FROM users WHERE nome LIKE \? OR email LIKE \? LIMIT 12")
+    def _(m, a):
+        def _rx(v):
+            s = str(v or '')
+            s = s[1:-1] if len(s) >= 2 and s[0] == '%' and s[-1] == '%' else s
+            return {'$regex': re.escape(s), '$options': 'i'}
+        docs = _MDB.users.find({'$or': [{'nome': _rx(a[0])}, {'email': _rx(a[1])}]}).limit(12)
+        cols = ['id', 'nome', 'email', 'adm', 'criado', 'save']
+        return _MCur([_Row(*_sel('users', d, cols)) for d in docs])
+
+    @h(r"SELECT id, nome, email FROM users WHERE adm=1")
+    def _(m, a):
+        docs = _MDB.users.find({'adm': 1})
+        return _MCur([_Row(*_sel('users', d, ['id', 'nome', 'email'])) for d in docs])
+
+    @h(r"SELECT id FROM users WHERE save IS NOT NULL")
+    def _(m, a):
+        docs = _MDB.users.find({'save': {'$ne': None}}, {'_id': 1})
+        return _MCur([_Row(['id'], [d['_id']]) for d in docs])
+
     @h(r"UPDATE users SET (.+?) WHERE id=\?")
     def _(m, a):
         st, ai = {}, iter(a)
@@ -570,10 +591,21 @@ def _build_mongo_handlers():
         docs = _MDB.ads.find({'uid': a[0]}).sort('_id', -1).limit(100)
         return _MCur([_Row(TCOLS['ads'], [d.get(c) for c in TCOLS['ads']]) for d in docs])
 
-    @h(r"SELECT \* FROM ads WHERE id=\? AND uid=\?")
+    # anúncios dos jogadores (uid>0): moderação no painel admin
+    @h(r"SELECT \* FROM ads WHERE uid>\? ORDER BY id DESC LIMIT 60")
     def _(m, a):
-        d = _MDB.ads.find_one({'_id': a[0], 'uid': a[1]})
+        docs = _MDB.ads.find({'uid': {'$gt': a[0]}}).sort('_id', -1).limit(60)
+        return _MCur([_Row(TCOLS['ads'], [d.get(c) for c in TCOLS['ads']]) for d in docs])
+
+    @h(r"SELECT \* FROM ads WHERE id=\?")
+    def _(m, a):
+        d = _MDB.ads.find_one({'_id': a[0]})
         return _MCur([_Row(TCOLS['ads'], [d.get(c) for c in TCOLS['ads']])] if d else [])
+
+    @h(r"SELECT exp FROM ads WHERE exp>\?")
+    def _(m, a):
+        docs = _MDB.ads.find({'exp': {'$gt': a[0]}}, {'exp': 1})
+        return _MCur([_Row(['exp'], [d.get('exp')]) for d in docs])
 
     @h(r"UPDATE ads SET data=\?, exp=\? WHERE id=\?")
     def _(m, a):

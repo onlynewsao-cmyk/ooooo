@@ -24,10 +24,25 @@ async function admAbrir() {
   openPanel('admin');
 }
 async function admAcao(op, uid, nome) {
-  const msgs = { banir: `Banir ${nome}? A conta fica suspensa e é desligada já.`, zerar: `Apagar a vida de ${nome}? A conta recomeça do zero.`, perdoar: `Retirar a suspeita de ${nome}?`, desbanir: `Readmitir ${nome}? O banimento é retirado.` };
-  if (!confirm(msgs[op] || op)) return;
-  try { await admApi('admin/acao', { op, uid }); toast('✅ Feito.'); renderPanel(true); }
+  let body = { op, uid };
+  if (op === 'banir') {
+    const motivo = prompt(`🚫 Motivo do banimento de ${nome} (o jogador vai vê-lo no ecrã de entrada):`, 'Batota / comportamento tóxico');
+    if (motivo === null) return;
+    const dias = prompt('⏳ Duração em dias (0 = permanente, 1 = 24 h, 7 = uma semana):', '7');
+    if (dias === null) return;
+    body.motivo = motivo; body.dias = Math.max(0, Math.min(3650, parseInt(dias) || 0));
+    if (!confirm(`Banir ${nome}${body.dias ? ' por ' + body.dias + ' dia(s)' : ' PARA SEMPRE'}?\nMotivo: ${motivo || '—'}`)) return;
+  } else {
+    const msgs = { zerar: `Apagar a vida de ${nome}? A conta recomeça do zero.`, perdoar: `Retirar a suspeita de ${nome}?`, desbanir: `Readmitir ${nome}? O banimento é retirado.`, promover: `🛡️ Tornar ${nome} administrador? Passa a ter TODOS os poderes.`, despromover: `Tirar o cargo de administrador a ${nome}?` };
+    if (!confirm(msgs[op] || op)) return;
+  }
+  try { await admApi('admin/acao', body); toast('✅ Feito.'); renderPanel(true); }
   catch (e) { toast('❌ ' + esc(e.message)); }
+}
+function admAviso(uid, nome) {
+  const txt = prompt(`📨 Mensagem privada da administração para ${nome}:\n(chega já se estiver online, ou no próximo login)`, '⚠️ Aviso da administração: respeita as regras do jogo.');
+  if (!txt || !txt.trim()) return;
+  admPoder('aviso', { uid, txt: txt.trim() });
 }
 
 /* ---------------- separador: visão geral ---------------- */
@@ -193,9 +208,9 @@ async function admLoadOn() {
     const sala = s => s.split('@')[0] === 'rua' ? 'na rua' : s.split('@')[0].startsWith('iv:') ? '🚪 ' + s.split('@')[0].slice(3) : '🏠 casa';
     el.innerHTML = '<h4 style="margin:6px 0 4px">🟢 Online agora neste nó</h4>'
       + (d.online.length ? '<div class="list">' + d.online.map(o => _admRow(o.sus ? '⚠️' : o.inv ? '🔇' : '🟢', esc(o.nome) + ' <small>#' + o.id + '</small>', kzShort(o.kz) + ' · ' + sala(o.sala) + (o.cad ? ` · 🔒 preso ${o.cad}s` : ''),
-        `<span style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Ver a vida" onclick="admVerVida(${o.id})">👁️</button><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Dar/tirar Kz" onclick="admDarKz(${o.id},'${esc(o.nome).replace(/'/g, '')}')">💸</button>${o.cad ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Soltar" onclick="admSoltar(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🔓</button>` : ''}<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Silenciar 10 min" onclick="admMute(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🔇</button><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Expulsar da cidade 60 s" onclick="admKick(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🥾</button>${o.sus ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" onclick="admAcao('perdoar',${o.id},'${esc(o.nome).replace(/'/g, '')}')">🕊️</button>` : ''}<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('banir',${o.id},'${esc(o.nome).replace(/'/g, '')}')">🚫</button></span>`)).join('') + '</div>'
+        `<span style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Ver a vida" onclick="admVerVida(${o.id})">👁️</button><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Dar/tirar Kz" onclick="admDarKz(${o.id},'${esc(o.nome).replace(/'/g, '')}')">💸</button><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Mensagem privada" onclick="admAviso(${o.id},'${esc(o.nome).replace(/'/g, '')}')">📨</button>${o.cad ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Soltar" onclick="admSoltar(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🔓</button>` : ''}<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Silenciar 10 min" onclick="admMute(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🔇</button><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Expulsar da cidade 60 s" onclick="admKick(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🥾</button>${o.sus ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" onclick="admAcao('perdoar',${o.id},'${esc(o.nome).replace(/'/g, '')}')">🕊️</button>` : ''}<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('banir',${o.id},'${esc(o.nome).replace(/'/g, '')}')">🚫</button></span>`)).join('') + '</div>'
         : '<p class="center" style="padding:14px">Ninguém online neste nó agora.</p>')
-      + (d.banidos.length ? '<h4 style="margin:12px 0 4px">🚫 Contas suspensas</h4><div class="list">' + d.banidos.map(b => _admRow('🚫', esc(b.nome) + ' <small>#' + b.id + '</small>', 'suspensa', `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('desbanir',${b.id},'${esc(b.nome).replace(/'/g, '')}')">Readmitir</button>`)).join('') + '</div>' : '');
+      + (d.banidos.length ? '<h4 style="margin:12px 0 4px">🚫 Contas suspensas</h4><div class="list">' + d.banidos.map(b => _admRow('🚫', esc(b.nome) + ' <small>#' + b.id + '</small>', (b.motivo ? 'Motivo: ' + esc(b.motivo) + ' · ' : '') + (b.exp ? 'até ' + _admDt(b.exp) : 'permanente'), `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('desbanir',${b.id},'${esc(b.nome).replace(/'/g, '')}')">Readmitir</button>`)).join('') + '</div>' : '');
   } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
 }
 
@@ -205,11 +220,22 @@ async function admAcaoAdReal(op, id) {
   try { await admApi('admin/anunciosreais', { op, id }); toast('✅ Feito.'); admLoadAdsReal(); }
   catch (e) { toast('❌ ' + e.message); }
 }
+let _adEditId = 0, _admAdsCache = {};
 async function admCriarAdReal() {
   const v = id => (document.getElementById(id) || {}).value || '';
-  const body = { op: 'criar', marca: v('adNovoMarca'), t: v('adNovoT'), s: v('adNovoS'), cta: v('adNovoCta'), url: v('adNovoUrl'), contacto: v('adNovoCont'), fmt: v('adNovoFmt') || 'placa', dias: +(v('adNovoDias') || 7), cor: v('adNovoCor') || '#c8102e', parc: (document.getElementById('adNovoParc') || {}).checked ? 1 : 0 };
-  try { const d = await admApi('admin/anunciosreais', body); if (d.erro) return toast('❌ ' + d.erro); toast('✅ Publicado na cidade!'); admLoadAdsReal(); }
+  const body = { op: _adEditId ? 'editar' : 'criar', marca: v('adNovoMarca'), t: v('adNovoT'), s: v('adNovoS'), cta: v('adNovoCta'), url: v('adNovoUrl'), contacto: v('adNovoCont'), fmt: v('adNovoFmt') || 'placa', dias: +(v('adNovoDias') || 7), cor: v('adNovoCor') || '#c8102e', parc: (document.getElementById('adNovoParc') || {}).checked ? 1 : 0 };
+  if (_adEditId) body.id = _adEditId;
+  try { const d = await admApi('admin/anunciosreais', body); if (d.erro) return toast('❌ ' + d.erro); toast(_adEditId ? '✅ Anúncio atualizado!' : '✅ Publicado na cidade!'); _adEditId = 0; admLoadAdsReal(); }
   catch (e) { toast('❌ ' + e.message); }
+}
+function admEditarAdReal(id) {
+  const ad = _admAdsCache[id]; if (!ad) return;
+  _adEditId = ad.id;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+  set('adNovoMarca', ad.marca); set('adNovoT', ad.t); set('adNovoS', ad.s); set('adNovoCta', ad.cta); set('adNovoUrl', ad.url); set('adNovoCont', ad.contacto); set('adNovoFmt', ad.fmt); set('adNovoDias', ad.dias || 7); set('adNovoCor', ad.cor || '#c8102e');
+  const b = document.getElementById('adNovoBtn'); if (b) b.textContent = '✏️ Guardar alterações (anúncio #' + ad.id + ')';
+  toast('✏️ A editar o anúncio de ' + ad.marca + ' — corrige e clica em Guardar.');
+  const el = document.getElementById('adNovoMarca'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function admFormAdReal() {
   return `<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin-bottom:14px">
@@ -232,7 +258,7 @@ function admFormAdReal() {
       <input id="adNovoCor" type="color" value="#c8102e" style="width:44px;height:36px;border:0;background:none;padding:0">
     </div>
     <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;opacity:.85"><input id="adNovoParc" type="checkbox"> 🤝 <b>Parceria oficial</b> — aparece com selo de parceria no telemóvel, PC, placas e TV</label>
-    <button class="btn" style="width:100%;margin-top:10px" onclick="admCriarAdReal()">🚀 Publicar na cidade</button>
+    <button class="btn" id="adNovoBtn" style="width:100%;margin-top:10px" onclick="admCriarAdReal()">🚀 Publicar na cidade</button>
   </div>`;
 }
 async function admLoadAdsReal() {
@@ -240,27 +266,88 @@ async function admLoadAdsReal() {
   try {
     const d = await admApi('admin/anunciosreais');
     const NOMES = { poster: '📌 Cartaz', placa: '🪧 Placa', led: '🖥️ LED', radio: '📻 Rádio', mega: '📺 Mega' };
+    _admAdsCache = {}; d.ads.forEach(a => _admAdsCache[a.id] = a);
     const pend = d.ads.filter(a => a.pend), outros = d.ads.filter(a => !a.pend);
     const row = a => {
       const st = a.ativo ? '<b style="color:#0a6">🟢 NO AR</b>' : (a.rej ? '<b style="color:#c33">❌ REJEITADO</b>' : (a.aprov ? '⏹️ expirado' : ''));
       const selo = a.parc ? ' 🤝<small>parceria</small>' : '';
+      const imp = a.imp ? ` · 👁️ ${a.imp} vistas` : '';
       const info = esc(a.s || '') + (a.url ? ' · 🔗 ' + esc(a.url) : '') + ' · ☎️ ' + esc(a.contacto || '—');
       const btns = a.pend
         ? `<button class="btn" style="padding:6px 10px;font-size:12px;background:#0a6" onclick="admAcaoAdReal('aprovar',${a.id})">✅ Publicar ${a.dias || 7}d</button>`
+          + `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admEditarAdReal(${a.id})">✏️ Corrigir</button>`
           + `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('rejeitar',${a.id})">🚫 Rejeitar</button>`
-        : (a.ativo ? `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('remover',${a.id})">🗑️ Tirar do ar</button>` : '');
-      return _admRow('📢', esc(a.marca) + selo + ' · ' + (NOMES[a.fmt] || a.fmt) + ' <small>· ' + _admDt(a.criado) + ' ' + st + '</small>', '<b>' + esc(a.t || '') + '</b> — ' + info, `<div style="display:flex;flex-direction:column;gap:4px">${btns}</div>`);
+        : `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admEditarAdReal(${a.id})">✏️</button>`
+          + (a.ativo ? `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('remover',${a.id})">🗑️ Tirar do ar</button>` : '');
+      return _admRow('📢', esc(a.marca) + selo + ' · ' + (NOMES[a.fmt] || a.fmt) + ' <small>· ' + _admDt(a.criado) + ' ' + st + imp + '</small>', '<b>' + esc(a.t || '') + '</b> — ' + info, `<div style="display:flex;flex-direction:column;gap:4px">${btns}</div>`);
     };
+    const jog = d.jog || [];
+    const jrow = a => _admRow('🎮', esc(a.nick || '?') + ' · ' + (NOMES[a.fmt] || a.fmt || '?') + (a.ativo ? ' <b style="color:#0a6">🟢</b>' : ' ⏹️') + (a.imp ? ` <small>👁️ ${a.imp}</small>` : ''),
+      '<b>' + esc(a.t || '') + '</b> — ' + esc((a.s || '').slice(0, 80)),
+      `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('remover',${a.id})">🗑️ Apagar</button>`);
     el.innerHTML = admFormAdReal()
       + '<p style="opacity:.7;font-size:12px">Pedidos vindos de <b>/anunciar.html</b> entram aqui e só vão para o ar depois de aprovares. Anúncios ativos aparecem nas placas, cartazes, LEDs, rádios, TV, telemóvel e PC dos jogadores.</p>'
       + (pend.length ? `<h4 style="margin:8px 0 4px">⏳ A aguardar aprovação (${pend.length})</h4><div class="list">` + pend.map(row).join('') + '</div>' : '')
       + (!pend.length && !outros.length ? '<p class="center" style="padding:14px;opacity:.6">Sem pedidos por agora.</p>' : '')
-      + (outros.length ? `<h4 style="margin:12px 0 4px">📁 Histórico</h4><div class="list">` + outros.map(row).join('') + '</div>' : '');
+      + (outros.length ? `<h4 style="margin:12px 0 4px">📁 Histórico</h4><div class="list">` + outros.map(row).join('') + '</div>' : '')
+      + `<h4 style="margin:14px 0 4px">🎮 Anúncios dos jogadores (${jog.length})</h4><p class="fxs" style="opacity:.65">Anúncios pagos em kumbu dentro do jogo. Se algum for inapropriado, apaga-o aqui.</p>`
+      + (jog.length ? '<div class="list">' + jog.map(jrow).join('') + '</div>' : '<p style="opacity:.6;padding:6px">Nenhum anúncio de jogador por agora.</p>');
+  } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
+}
+
+/* ---------------- separador: pesquisa de jogadores ---------------- */
+function admTabBusca() {
+  return `<div id="admB"><div style="display:flex;gap:6px;margin:6px 0 10px">
+    <input id="admQ" placeholder="🔎 Nome ou e-mail do jogador…" style="flex:1;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#eee;padding:10px" onkeydown="if(event.key==='Enter')admBuscar()">
+    <button class="btn" style="padding:10px 14px" onclick="admBuscar()">Buscar</button></div>
+    <div id="admBuscaRes"><p class="center" style="padding:20px;opacity:.6">Escreve pelo menos 2 letras. Encontra qualquer conta, online ou não.</p></div></div>`;
+}
+function _admUserBtns(o) {
+  const n = esc(o.nome).replace(/'/g, '');
+  return `<span style="display:flex;gap:4px;flex-wrap:wrap">`
+    + `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Ver a vida" onclick="admVerVida(${o.id})">👁️</button>`
+    + `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Dar/tirar Kz" onclick="admDarKz(${o.id},'${n}')">💸</button>`
+    + `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Mensagem privada" onclick="admAviso(${o.id},'${n}')">📨</button>`
+    + (o.adm ? (o.dev ? '' : `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Tirar admin" onclick="admAcao('despromover',${o.id},'${n}')">🛡️➖</button>`)
+             : `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Tornar admin" onclick="admAcao('promover',${o.id},'${n}')">🛡️➕</button>`)
+    + (o.ban ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" onclick="admAcao('desbanir',${o.id},'${n}')">✅ Readmitir</button>`
+             : (o.dev ? '' : `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('banir',${o.id},'${n}')">🚫 Banir</button>`))
+    + `</span>`;
+}
+async function admBuscar() {
+  const q = (document.getElementById('admQ') || {}).value || '', el = document.getElementById('admBuscaRes');
+  if (!el) return;
+  if (q.trim().length < 2) { el.innerHTML = '<p class="center" style="padding:14px;opacity:.6">Escreve pelo menos 2 letras.</p>'; return; }
+  el.innerHTML = '<p class="center" style="padding:14px">⏳…</p>';
+  try {
+    const d = await admApi('admin/busca', { q: q.trim() });
+    el.innerHTML = d.res.length ? '<div class="list">' + d.res.map(o => _admRow(
+      o.dev ? '👑' : o.ban ? '🚫' : o.on ? '🟢' : '⚫',
+      (o.adm ? '🛡️ ' : '') + esc(o.nome) + ' <small>#' + o.id + '</small>',
+      esc(o.email) + ' · ' + (o.kz != null ? kzShort(o.kz) : 'sem vida') + ' · ' + (o.on ? 'online' : 'offline') + (o.sus ? ' · ⚠️ suspeito' : ''),
+      _admUserBtns(o))).join('') + '</div>' : '<p class="center" style="padding:14px;opacity:.6">Nenhuma conta encontrada.</p>';
+  } catch (e) { el.innerHTML = `<p class="center">❌ ${esc(e.message)}</p>`; }
+}
+
+/* ---------------- separador: métricas do jogo ---------------- */
+function admTabMet() { setTimeout(admLoadMet, 30); return '<div id="admB"><p class="center" style="padding:30px">⏳ A carregar…</p></div>'; }
+async function admLoadMet() {
+  const el = document.getElementById('admB'); if (!el) return;
+  try {
+    const d = await admApi('admin/metricas');
+    const dias = d.dias || [], mx = Math.max(1, ...dias.map(x => Math.max(x.reg || 0, x.login || 0)));
+    const bar = (v, cor) => `<div style="width:${Math.max(3, v / mx * 100)}%;background:${cor};border-radius:4px;height:8px;margin:2px 0" title="${v}"></div>`;
+    el.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px">${_admCard('🟢', d.online, 'online agora')}${_admCard('❤️', d.vidas, 'vidas criadas')}${_admCard('📢', d.ads_on, 'anúncios no ar')}${_admCard('🛡️', d.adms.length, 'admins')}</div>`
+      + '<h4 style="margin:8px 0 4px">📈 Últimos 14 dias</h4>'
+      + (dias.length ? '<div style="font-size:11px">' + dias.map(x => `<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:64px;opacity:.6">${x.dia.slice(5)}</span><span style="flex:1">${bar(x.reg || 0, '#37d67a')}${bar(x.login || 0, '#4cc9f0')}</span><span style="width:88px;text-align:right;opacity:.75">+${x.reg || 0} · ${x.login || 0}🔑</span></div>`).join('') + '</div><p class="fxs" style="opacity:.6;margin-top:4px">🟩 contas novas · 🟦 logins</p>' : '<p style="opacity:.6;padding:8px">Ainda sem dados — as métricas começam a contar a partir de agora.</p>')
+      + '<h4 style="margin:12px 0 4px">🛡️ Equipa de administração</h4><div class="list">'
+      + d.adms.map(a => _admRow(a.dev ? '👑' : '🛡️', esc(a.nome) + ' <small>#' + a.id + '</small>', esc(a.email || '') + (a.dev ? ' · Criador' : ''), '')).join('') + '</div>'
+      + '<p class="fxs" style="opacity:.6;margin-top:6px">Para promover/despromover alguém, procura a conta no separador 🔎 Buscar.</p>';
   } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
 }
 
 /* ---------------- registar o painel ---------------- */
 if (typeof PANELS !== 'undefined') PANELS.admin = {
   ico: '🛡️', t: 'Administração', sub: 'Só para o dono do jogo',
-  tabs: [['vis', '📊 Visão geral', admTabVis], ['multi', '🕵️ Multicontas', admTabMulti], ['on', '🟢 Jogadores', admTabOn], ['den', '🚨 Denúncias', admTabDen], ['adsreal', '📢 Anúncios reais', admTabAdsReal], ['pz', '⚡ Poderes', admTabPoderes]],
+  tabs: [['vis', '📊 Visão geral', admTabVis], ['busca', '🔎 Buscar', admTabBusca], ['multi', '🕵️ Multicontas', admTabMulti], ['on', '🟢 Jogadores', admTabOn], ['den', '🚨 Denúncias', admTabDen], ['adsreal', '📢 Anúncios reais', admTabAdsReal], ['met', '📈 Métricas', admTabMet], ['pz', '⚡ Poderes', admTabPoderes]],
 };

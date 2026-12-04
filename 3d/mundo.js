@@ -168,6 +168,17 @@ function muShelter(x, z, ry) { // paragem de candongueiro com poster retroilumin
   const c = Math.cos(ry), s = Math.sin(ry); addCol(x + c * 1.75, z - s * 1.75, .5, .5);
   return b;
 }
+/* ---------------- impressões de anúncios (estatística para anunciantes) ---------------- */
+const _muImpSent = {};
+function muAdView(ad) {   // conta 1 vista por anúncio a cada 60 s por jogador; o servidor limita por IP
+  try {
+    if (!ad || !ad.id || location.protocol === 'file:') return;
+    const now = performance.now() / 1000;
+    if (now - (_muImpSent[ad.id] || -1e9) < 60) return;
+    _muImpSent[ad.id] = now;
+    fetch('/api/ads/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ad.id }) }).catch(() => { });
+  } catch (e) { }
+}
 function muDrawBoard(b, t, force) {
   const pool = muPool(b.alc), ad = pool[(MU.rot + b.i * 5) % pool.length];
   if (!force && ad === b.cur && !b.led && !ad.live && ad.tpl !== 'festa') return;
@@ -175,6 +186,7 @@ function muDrawBoard(b, t, force) {
   try { muAdDraw(b.ctx, b.cv.width, b.cv.height, ad, t); } catch (e) { console.error(e); }
   if (b.led) { const x = b.ctx, W = b.cv.width, H = b.cv.height; x.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = 0; yy < H; yy += 3) x.fillRect(0, yy, W, 1); const sx = ((t * 160) % (W + 200)) - 100; const gg = x.createLinearGradient(sx - 60, 0, sx + 60, 0); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(.5, 'rgba(255,255,255,.18)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gg; x.fillRect(0, 0, W, H); }
   b.tex.needsUpdate = true;
+  if (ad.id && !ad.live && typeof playerPos !== 'undefined' && Math.hypot((b.x || 0) - playerPos.x, (b.z || 0) - playerPos.z) < 45) muAdView(ad);   // 👁️ jogador viu esta placa
 }
 
 /* ---------------- telões de TV ---------------- */
@@ -576,6 +588,7 @@ function muAdFor(tipo) {   // escolhe um anúncio para um ecrã pessoal; anúnci
 function muPhoneAdHTML() {   // banner no ecrã principal do DarkPhone
   const a = muAdFor('real');
   if (!a) return '';
+  muAdView(a);
   const cor = a.cor || '#c8102e', selo = a.parc ? '🤝 Parceria oficial' : '📢 Publicidade';
   return `<div onclick="muAdOpen(${JSON.stringify(a.id || 0)})" style="margin:10px 12px 2px;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(135deg,${cor},#14141d);border:1px solid rgba(255,255,255,.14)">
     <div style="font-size:9px;letter-spacing:.12em;opacity:.65;padding:6px 10px 0">${selo}</div>
@@ -617,8 +630,8 @@ setInterval(() => {
 /* PC da personagem: navegar na net = ver publicidade */
 function muPcAdsHTML() {
   const ads = [];
-  const a1 = muAdFor('real'); if (a1) ads.push(a1);
-  const a2 = muAdFor('all'); if (a2 && a2 !== a1) ads.push(a2);
+  const a1 = muAdFor('real'); if (a1) { ads.push(a1); muAdView(a1); }
+  const a2 = muAdFor('all'); if (a2 && a2 !== a1) { ads.push(a2); muAdView(a2); }
   if (!ads.length) return '<p class="apnote" style="text-align:center">Sem anúncios no ar por agora.</p>';
   return ads.map(a => `<div style="border-radius:12px;overflow:hidden;margin:8px 0;background:linear-gradient(135deg,${a.cor || '#c8102e'},#14141d);border:1px solid rgba(255,255,255,.14);padding:12px">
       <div style="font-size:9px;letter-spacing:.12em;opacity:.6">${a.parc ? '🤝 PARCERIA OFICIAL' : '📢 PUBLICIDADE'}</div>

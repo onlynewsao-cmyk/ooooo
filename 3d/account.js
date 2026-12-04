@@ -104,7 +104,7 @@ const Acc = (() => {
     },
     async login(email, senha) {
       if (!email || !senha) throw new Error('Preenche o e-mail e a senha.');
-      if (online) { const r = await api('login', { email, senha, dv: DEV_ID }); sess = { mode: 'online', token: r.token, user: r.user }; ls.set(SK, sess); return result(r.user, r.save, r.meta); }
+      if (online) { const r = await api('login', { email, senha, dv: DEV_ID }); sess = { mode: 'online', token: r.token, user: r.user }; ls.set(SK, sess); if (r.aviso) setTimeout(() => { try { openModal(`<div class="mico">📨</div><h3 style="margin:0 0 4px">Mensagem da administração</h3><p class="center" style="line-height:1.5">${esc(String(r.aviso).slice(0, 300))}</p><div class="choices"><button class="btn btn-yel" onclick="closeModal()">Entendido</button></div>`); } catch (e) { } }, 1500); return result(r.user, r.save, r.meta); }
       const users = ls.get(UK) || {}; const u = users[email.trim().toLowerCase()];
       if (!u || u.hash !== await hash(senha, u.salt)) throw new Error('E-mail ou senha incorretos.');
       sess = { mode: 'local', user: pub(u) }; ls.set(SK, sess); return result(pub(u));
