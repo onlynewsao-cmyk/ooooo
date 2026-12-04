@@ -886,6 +886,7 @@ def _mongo_init():
             mm = re.match(r'^mongodb(?:\+srv)?://[^/]+/([^?]+)', MONGO_URL)
             name = mm.group(1) if mm else 'proxima_encarnacao'
         cli = None
+        last = None
         for i in range(3):   # tentativas rápidas; quem tenta para sempre é o vigilante do server.py
             try:
                 cli = pymongo.MongoClient(MONGO_URL, appname=f"pe-no{os.environ.get('NODE', '1')}",
@@ -893,10 +894,12 @@ def _mongo_init():
                 cli.admin.command('ping')
                 break
             except PyMongoError as e:
+                last = e
                 print(f'[db] MongoDB ainda não responde ({e.__class__.__name__}); nova tentativa em 3 s...', flush=True)
                 time.sleep(3)
         else:
-            raise PyMongoError('MongoDB indisponível — o vigilante continua a tentar')
+            detalhe = f'{type(last).__name__}: {str(last)[:220]}' if last else 'sem detalhe'
+            raise PyMongoError(f'MongoDB indisponível — {detalhe}')
         _MCLI, _MDB = cli, cli[name]
         _MDB.users.create_index('email', unique=True)
         _MDB.users.create_index('nome')
