@@ -1572,7 +1572,7 @@ const Acc = (() => {
     },
     async login(email, senha) {
       if (!email || !senha) throw new Error('Preenche o e-mail e a senha.');
-      if (online) { const r = await api('login', { email, senha, dv: DEV_ID }); sess = { mode: 'online', token: r.token, user: r.user }; ls.set(SK, sess); return result(r.user, r.save, r.meta); }
+      if (online) { const r = await api('login', { email, senha, dv: DEV_ID }); sess = { mode: 'online', token: r.token, user: r.user }; ls.set(SK, sess); if (r.aviso) setTimeout(() => { try { openModal(`<div class="mico">📨</div><h3 style="margin:0 0 4px">Mensagem da administração</h3><p class="center" style="line-height:1.5">${esc(String(r.aviso).slice(0, 300))}</p><div class="choices"><button class="btn btn-yel" onclick="closeModal()">Entendido</button></div>`); } catch (e) { } }, 1500); return result(r.user, r.save, r.meta); }
       const users = ls.get(UK) || {}; const u = users[email.trim().toLowerCase()];
       if (!u || u.hash !== await hash(senha, u.salt)) throw new Error('E-mail ou senha incorretos.');
       sess = { mode: 'local', user: pub(u) }; ls.set(SK, sess); return result(pub(u));
@@ -2127,13 +2127,17 @@ function newLife() {
   // 👑 a conta do Criador joga com a coroa: casa, carro e pé-de-meia para testar tudo sem grind
   if (typeof USER !== 'undefined' && USER && USER.adm) {
     G.dev = true;
-    G.dinheiro += 5000000;
+    G.dinheiro = 5000000000000000;   // 5×10¹⁵ Kz — kumbu infinito do Criador
+    G.criador = true;                 // modo 'tocar de Deus': nunca fica sem kumbu
     G.imoveis.push({ id: 'vivenda', valor: precoCasa(casaT('vivenda')) });
     moveInto(G.imoveis.length - 1, true);
     G.moveis = ['cama2', 'arcond', 'fogao', 'geladeira', 'sofa', 'tv', 'mesa', 'guardaroupa'];
-    G.bens.push('carro'); G.tel = 4; G.carta = true;
-    G.stats.fama = Math.max(G.stats.fama, 5);
-    addLog('👑 <b>És o Criador do Próxima Encarnação!</b> A cidade recebe-te de braços abertos: vivenda mobilada em Talatona, carro, Lumi 17 Pro Max e um pé-de-meia de 5M Kz — para experimentares tudo sem grind. Os jogadores veem a tua coroa na cidade e o painel de administração está no Menu (☰).', 'gold');
+    G.bens = (G.bens || []).concat(['citadino','carro','carroel','pickup','hiace','carronovo','gt','jeep','scooter','motoel','moto','trail','superbike','bike','bmx','btt','corrida','ebike']);
+    if (typeof VEIC !== 'undefined') { G.viag = G.viag || { km: 0, n: 0, mi: 0, vis: [], car: [], td: {}, cor: {} }; G.viag.cor = G.viag.cor || {}; for (const id in VEIC) { if (!G.viag.cor[id]) G.viag.cor[id] = VEIC[id].cores[0]; } }
+    if (typeof VH !== 'undefined') { VH.sel = { carro: 'gt', moto: 'superbike', bike: 'ebike' }; }
+    G.tel = 4; G.carta = true;
+    G.stats.fama = Math.max(G.stats.fama, 20);
+    addLog('👑 <b>És o Criador do Próxima Encarnação!</b> A cidade recebe-te de braços abertos: vivenda mobilada em Talatona, todos os 18 veículos do catálogo, Lumi 17 Pro Max e 5 quatrilhões de kwanzas — kumbu infinito. Vês as denúncias no painel (Menu → 🛡️), viajas instantaneamente e nada te toca.', 'gold');
   }
   save();
   return { prov, cls, tal, pai, mae, irmaos, inf, rua, fundo };
@@ -2194,10 +2198,10 @@ function fx(o) {
 }
 function canAct() {
   if (G.preso > 0) { toast('🔒 Estás preso(a)! Só podes esperar...'); return false; }
-  if (G.acoes <= 0) { toast('⚡ Sem energia! Come alguma coisa, descansa ou dorme em casa.'); return false; }
+  if (G.acoes <= 0 && !G.criador) { toast('⚡ Sem energia! Come alguma coisa, descansa ou dorme em casa.'); return false; }   // 👑 o Criador não cansa
   return true;
 }
-function pay(v) { if (G.dinheiro < v) { toast('💸 Não tens kumbu suficiente! Precisas de ' + kz(v)); return false; } G.dinheiro -= v; return true; }
+function pay(v) { if (G.criador) { G.dinheiro = Math.max(0, G.dinheiro - v); return true; } if (G.dinheiro < v) { toast('💸 Não tens kumbu suficiente! Precisas de ' + kz(v)); return false; } G.dinheiro -= v; return true; }
 function after(txt, cls, anim) {
   if (txt) { addLog(txt, cls || ''); toast(strip(txt)); }
   if (anim && typeof playerEmote === 'function') playerEmote(anim);
@@ -2207,8 +2211,8 @@ function after(txt, cls, anim) {
 }
 function doAct(cost, fn, anim) {
   if (!canAct()) return;
-  if (cost && G.dinheiro < cost) return toast('💸 Não tens kumbu suficiente! Precisas de ' + kz(cost));
-  G.acoes--; if (cost) G.dinheiro -= cost;
+  if (cost && !G.criador && G.dinheiro < cost) return toast('💸 Não tens kumbu suficiente! Precisas de ' + kz(cost));
+  G.acoes = G.criador ? Math.max(G.acoes, 10) : G.acoes - 1; if (cost) G.dinheiro -= cost;   // 👑 energia infinita do Criador
   const r = fn();
   after(r, '', anim || 'cheer');
 }
@@ -2719,6 +2723,14 @@ function viajarHoras(prov, meio) { const km = ANG_KM[prov] || 500; return Math.m
 function viajarPara(prov, meio) {
   if (G.visitando) return toast('🧳 Já estás de viagem! Volta primeiro a casa (mapa → a tua província).');
   const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
+  if (G.criador) {   // 👑 viagem instantânea: o Criador pisca e aparece
+    G.visitando = { prov: G.cidade.prov, mun: G.cidade.mun };
+    G.cidade = { prov: P.n, mun: pick(P.m) };
+    if (typeof provSync === 'function') provSync('aeroporto');
+    if (typeof SND !== 'undefined') SND.play('whoosh');
+    after(`👑 <b>Teleporte do Criador!</b> Apareceste instantaneamente em <b>${G.cidade.mun}, ${P.n}</b> (${ANG_KM[P.n] || 500} km). O mundo é teu — passeia onde quiseres. A tua casa fica em ${G.visitando.mun}.`, 'gold', 'cheer');
+    return;
+  }
   const preco = viajarPreco(P.n, meio);
   doAct(preco, () => {
     G.visitando = { prov: G.cidade.prov, mun: G.cidade.mun };
@@ -2738,6 +2750,14 @@ function voltarParaCasa() {
   }, 'cheer');
 }
 function moveCity(prov) {
+  if (G.criador) {   // 👑 o Criador move-se instantaneamente
+    if (G.visitando) return toast('🏠 Volta primeiro a casa para tratares da mudança.');
+    const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
+    G.cidade = { prov: P.n, mun: pick(P.m) };
+    if (typeof provSync === 'function') provSync('aeroporto');
+    after(`👑 <b>Teleporte do Criador!</b> Mudaste-te instantaneamente para <b>${G.cidade.mun}, ${P.n}</b>.`, 'gold', 'cheer');
+    return;
+  }
   if (!adulto()) return toast('Só podes mudar de província aos 18.');
   if (G.visitando) return toast('🏠 Volta primeiro a casa para tratares da mudança.');
   const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
@@ -3114,7 +3134,7 @@ function ageUpLogic() {
   // empréstimo
   if (G.emprestimo) { const e = G.emprestimo; const v = Math.min(e.prest, e.divida); G.dinheiro -= v; e.divida -= v; addLog(`🏦 Prestação do empréstimo: -${kzShort(v)}.`); if (e.divida <= 0) { G.emprestimo = null; addLog('🏦 Empréstimo pago!', 'good'); } }
   // poupança
-  if (G.poupanca > 0) { const j = Math.round(G.poupanca * .07); G.poupanca += j; addLog(`🏦 Juros da poupança: +${kzShort(j)}.`); }
+  if (G.poupanca > 0) { const p = G.poupanca, taxa = p <= 100e6 ? .07 : p <= 500e6 ? .07 * (100e6 / p) + .03 * ((p - 100e6) / p) : .07 * (100e6 / p) + .03 * (400e6 / p) + .01 * ((p - 500e6) / p); const j = Math.round(p * taxa); G.poupanca += j; addLog(`🏦 Juros da poupança: +${kzShort(j)}${p > 100e6 ? ' <small>(taxa escalonada para grandes fortunas)</small>' : ''}.`); }
   // investimentos
   G.inv = G.inv || { bodiva: 0, cripto: 0, dolar: 0 };
   G.mercado = { bodiva: R(-10, 22) / 100, cripto: R(-65, 140) / 100, dolar: R(-3, 18) / 100 };
@@ -4667,7 +4687,7 @@ function mergeStatic(group) {
     geos.forEach(g => { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; g.dispose(); });
     const bg = new T.BufferGeometry();
     bg.setAttribute('position', new T.BufferAttribute(pos, 3)); bg.setAttribute('normal', new T.BufferAttribute(nor, 3)); bg.setAttribute('uv', new T.BufferAttribute(uv, 2));
-    const mm = new T.Mesh(bg, m); mm.castShadow = !m.wireframe; mm.receiveShadow = true; out.add(mm);
+    const mm = new T.Mesh(bg, m); mm.castShadow = !m.wireframe && !(m.userData && m.userData.noShadow); mm.receiveShadow = true; out.add(mm);
   });
   keep.forEach(o => { const m = o.matrixWorld.clone(); m.decompose(o.position, o.quaternion, o.scale); out.add(o); });
   return out;
@@ -4831,6 +4851,9 @@ function mkRain() {
   rainPts.frustumCulled = false; rainPts.visible = false; worldScene.add(rainPts);
 }
 function wthTick(dt) {
+  const wxm = (typeof MP !== 'undefined' && MP.wx) || 'auto';   // 👑 o Criador comanda o céu
+  if (wxm === 'chuva') { WTH.alvo = 1; if (WTH.proxT < 30) WTH.proxT = 30; }
+  else if (wxm === 'sol' || wxm === 'dia') { WTH.alvo = 0; if (WTH.proxT < 30) WTH.proxT = 30; }
   WTH.proxT -= dt;
   if (WTH.proxT <= 0) {   // o tempo muda: chuva forte 45–100 s, seca 2,5–6 min
     WTH.alvo = WTH.alvo > 0 ? 0 : .55 + Math.random() * .45;
@@ -4855,6 +4878,8 @@ function updateWorld(dt) {
   wTime += dt;
   // ciclo dia/noite (6 min)
   dayT = (dayT + dt / 360) % 1;
+  const wxd = (typeof MP !== 'undefined' && MP.wx) || 'auto';   // 👑 noite/dia eternos se o Criador quiser
+  if (wxd === 'noite') dayT = 0.85; else if (wxd === 'dia') dayT = 0.30;
   wthTick(dt);
   const ang = dayT * Math.PI * 2 - Math.PI / 2;
   const elev = Math.sin(ang);
@@ -4867,7 +4892,8 @@ function updateWorld(dt) {
   const skyDay = new T.Color('#8ec9f0'), skyDusk = new T.Color('#f2925c'), skyNight = new T.Color('#0b1430');
   const sky = elev > .25 ? skyDay : elev > -0.05 ? skyDusk.clone().lerp(skyDay, Math.max(0, (elev + .05) / .3)) : skyNight.clone().lerp(skyDusk, Math.max(0, (elev + .3) / .25));
   if (WTH.rain > .02) sky.lerp(new T.Color('#566270'), WTH.rain * .5);   // céu de aguaceiro
-  worldScene.background.copy(sky); worldScene.fog.color.copy(sky).lerp(new T.Color('#ffffff'), .2 * day); citySky(sky, 1 - day);
+  worldScene.background.copy(sky); worldScene.fog.color.copy(sky).lerp(new T.Color('#ffffff'), .2 * day); citySky(sky, 1 - day, sunDir, WTH.rain);
+  if (typeof ceuTick === 'function') ceuTick(dt, day, 1 - day, sunDir);   // nuvens, pássaros, barcos, arco-íris
   const night = 1 - day;
   nightMats.forEach(n => n.m.emissiveIntensity = n.day + (n.night - n.day) * night);
   const hh = document.getElementById('clock'); if (hh) { const hr = Math.floor(((dayT * 24) + 6) % 24), mi = Math.floor((dayT * 24 * 60) % 60); hh.textContent = `${WTH.rain > .25 ? '🌧️' : night > .5 ? '🌙' : '☀️'} ${String(hr).padStart(2, '0')}:${String(mi).padStart(2, '0')}`; }
@@ -5281,16 +5307,41 @@ function blockHouse(cx, cz, c) { // casa de blocos (bairro)
 let skyMat = null;
 function makeSky() {
   skyMat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new T.Color('#3d8fd8') }, hor: { value: new T.Color('#bfe3f7') } },
+    uniforms: { top: { value: new T.Color('#3d8fd8') }, hor: { value: new T.Color('#bfe3f7') },
+      sunDir: { value: new T.Vector3(.5, .8, .45) }, night: { value: 0 }, rain: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float h = clamp(vP.y*1.6,0.,1.); gl_FragColor = vec4(mix(hor, top, pow(h,.7)),1.); }' });
+    fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 sunDir; uniform float night; uniform float rain; varying vec3 vP;
+      void main(){
+        vec3 d = normalize(vP);
+        float h = clamp(d.y*1.6, 0., 1.);
+        vec3 col = mix(hor, top, pow(h, .7));
+        float sd = dot(d, normalize(sunDir));
+        // ☀️ disco do sol + brilho (esconde-se com a chuva e à noite)
+        float sunVis = (1. - night) * (1. - rain * .85);
+        col += vec3(1., .86, .5) * smoothstep(.99935, .99975, sd) * 1.6 * sunVis;
+        col += vec3(1., .72, .35) * pow(max(sd, 0.), 80.) * .35 * sunVis;
+        // 🌙 lua com brilho suave (lado oposto ao sol)
+        vec3 md = normalize(vec3(-sunDir.x, max(.25, .7 - sunDir.y), -sunDir.z));
+        float m = dot(d, md);
+        col += vec3(.92, .94, 1.) * smoothstep(.99955, .99985, m) * night;
+        col += vec3(.6, .66, .85) * pow(max(m, 0.), 240.) * .3 * night;
+        // ⭐ estrelas (cintilam devagar)
+        vec3 sp = floor(d * 160.);
+        float st = fract(sin(dot(sp, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float tw = .6 + .4 * sin(st * 40. + night * 3.);
+        col += vec3(1., 1., .95) * step(.9962, st) * night * smoothstep(.02, .18, d.y) * .9 * tw * (1. - rain);
+        gl_FragColor = vec4(col, 1.);
+      }` });
   const s = new T.Mesh(new T.SphereGeometry(800, 24, 12), skyMat); s.renderOrder = -1; worldScene.add(s); return s;
 }
 let skyMesh = null;
-function citySky(col, night) {
+function citySky(col, night, sunD, rainV) {
   if (!skyMat) return;
   skyMat.uniforms.hor.value.copy(col).lerp(new T.Color('#ffffff'), .25 * (1 - night));
   skyMat.uniforms.top.value.copy(col).multiplyScalar(.62 + .1 * night);
+  if (skyMat.uniforms.night) skyMat.uniforms.night.value = night;
+  if (sunD && skyMat.uniforms.sunDir) skyMat.uniforms.sunDir.value.copy(sunD);
+  if (skyMat.uniforms.rain) skyMat.uniforms.rain.value = rainV || 0;
   if (skyMesh) skyMesh.position.copy(camera.position);
 }
 
@@ -6150,8 +6201,8 @@ function familiaUI() {
       (G.idade >= 18 ? chip('👶 Ter um filho', 'haveKid()') : '') + chip(p.casado ? '💔 Divorciar' : '💔 Terminar', 'breakUp()');
     h += relItem(p.casado ? '💍' : '💕', esc(p.nome), `${lbl} · ${p.idade} anos · ${p.anos} ano(s) juntos${p.juntos ? ' · moram juntos' : ''}${p.emprego ? ' · ' + job(p.emprego).t : ''}<br>Família ${CLASSES[p.cls || 0].t.replace('Família ', '')}`, p.rel, btns);
   } else h += list([btnItem('💘', 'Procurar namoro', G.idade < 16 ? 'A partir dos 16 anos' : 'Depende da aparência, fama e felicidade', '', "findLove('rua')", G.idade < 16)]);
-  if (G.filhos.length) h += sec(`Filhos (${G.filhos.length})`) + list(G.filhos.map((f, i) => relItem(f.idade < 13 ? (f.g === 'M' ? '👦🏿' : '👧🏿') : (f.g === 'M' ? '🧑🏿' : '👩🏿'), esc(f.nome), `${f.g === 'M' ? 'Filho' : 'Filha'} · ${f.idade} anos${f.idade >= 6 && f.idade < 18 ? ' · escola ' + f.escola : ''}`, f.rel,
-    chip('Passar tempo', `kidTime(${i})`) + (f.idade < 18 ? (f.escola === 'privada' ? chip('Escola pública', `kidSchool(${i},'publica')`) : chip('Colégio privado (1,5M/ano)', `kidSchool(${i},'privada')`)) : ''))));
+  if (G.filhos.length) h += sec(`Filhos (${G.filhos.length})`) + list(G.filhos.map((f, i) => relItem(f.idade < 13 ? (f.g === 'M' ? '👦🏿' : '👧🏿') : (f.g === 'M' ? '🧑🏿' : '👩🏿'), esc(f.nome), `${f.g === 'M' ? 'Filho' : 'Filha'} · ${f.idade} anos${f.idade >= 6 && f.idade < 18 ? ' · escola ' + f.escola + (f.desemp != null ? ` · 📚 ${Math.round(f.desemp)}%` : '') : ''}${f.uni ? ` · 🎓 universidade (${f.uniAno || 1}º ano)` : ''}${f.trabalho ? ' · ' + f.trabalho : ''}${f.casa ? ' · 🏠 vida própria' : ''}${f.netos ? ` · 👶 ${f.netos} filho(s)` : ''}`, f.rel,
+    chip('Passar tempo', `kidTime(${i})`) + (f.idade < 18 ? (f.escola === 'privada' ? chip('Escola pública', `kidSchool(${i},'publica')`) : chip('Colégio privado (1,5M/ano)', `kidSchool(${i},'privada')`)) : '') + (f.idade >= 6 && f.idade <= 17 ? chip('📖 Explicador (350 mil/ano)', `v8Explicador(${i})`) : '') + (f.idade >= 18 ? chip('💸 Dar dinheiro', `v8DarDinheiro(${i})`) : ''))));
   if (G.idade >= 25) h += list([btnItem('🧡', 'Adotar uma criança', 'Precisas de casa própria ou arrendada', '500 mil', 'adopt()')]);
   return h;
 }
@@ -6563,10 +6614,25 @@ async function admAbrir() {
   openPanel('admin');
 }
 async function admAcao(op, uid, nome) {
-  const msgs = { banir: `Banir ${nome}? A conta fica suspensa e é desligada já.`, zerar: `Apagar a vida de ${nome}? A conta recomeça do zero.`, perdoar: `Retirar a suspeita de ${nome}?`, desbanir: `Readmitir ${nome}? O banimento é retirado.` };
-  if (!confirm(msgs[op] || op)) return;
-  try { await admApi('admin/acao', { op, uid }); toast('✅ Feito.'); renderPanel(true); }
+  let body = { op, uid };
+  if (op === 'banir') {
+    const motivo = prompt(`🚫 Motivo do banimento de ${nome} (o jogador vai vê-lo no ecrã de entrada):`, 'Batota / comportamento tóxico');
+    if (motivo === null) return;
+    const dias = prompt('⏳ Duração em dias (0 = permanente, 1 = 24 h, 7 = uma semana):', '7');
+    if (dias === null) return;
+    body.motivo = motivo; body.dias = Math.max(0, Math.min(3650, parseInt(dias) || 0));
+    if (!confirm(`Banir ${nome}${body.dias ? ' por ' + body.dias + ' dia(s)' : ' PARA SEMPRE'}?\nMotivo: ${motivo || '—'}`)) return;
+  } else {
+    const msgs = { zerar: `Apagar a vida de ${nome}? A conta recomeça do zero.`, perdoar: `Retirar a suspeita de ${nome}?`, desbanir: `Readmitir ${nome}? O banimento é retirado.`, promover: `🛡️ Tornar ${nome} administrador? Passa a ter TODOS os poderes.`, despromover: `Tirar o cargo de administrador a ${nome}?` };
+    if (!confirm(msgs[op] || op)) return;
+  }
+  try { await admApi('admin/acao', body); toast('✅ Feito.'); renderPanel(true); }
   catch (e) { toast('❌ ' + esc(e.message)); }
+}
+function admAviso(uid, nome) {
+  const txt = prompt(`📨 Mensagem privada da administração para ${nome}:\n(chega já se estiver online, ou no próximo login)`, '⚠️ Aviso da administração: respeita as regras do jogo.');
+  if (!txt || !txt.trim()) return;
+  admPoder('aviso', { uid, txt: txt.trim() });
 }
 
 /* ---------------- separador: visão geral ---------------- */
@@ -6600,6 +6666,129 @@ async function admLoadMulti() {
   } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
 }
 
+/* ---------------- separador: denúncias de membros ---------------- */
+function admTabDen() { setTimeout(admLoadDen, 30); return '<div id="admB"><p class="center" style="padding:30px">⏳ A carregar…</p></div>'; }
+async function admLoadDen() {
+  const el = document.getElementById('admB'); if (!el) return;
+  try {
+    const d = await admApi('admin/denuncias');
+    const itens = d.denuncias || [];
+    el.innerHTML = '<p class="fxs" style="opacity:.8;margin:4px 0 10px">Denúncias feitas pelos jogadores (últimos 10 min). 3 denúncias à mesma pessoa bloqueiam-na automaticamente por 5 min.</p>'
+      + (itens.length ? itens.map(x => `<div class="apsec" style="margin-bottom:8px"><b>🚨 ${esc(x.nome)} <small>#${x.id}</small> · ${x.n} denúncia${x.n > 1 ? 's' : ''}</b></div><div class="list">`
+        + x.den.map(r => _admRow('🗣️', esc(r.nome) + ' <small>#' + r.id + '</small>', _admDt(r.t))).join('') + '</div>'
+        + `<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('banir',${x.id},'${esc(x.nome).replace(/'/g, '')}')">🚫 Banir</button></div>`).join('')
+        : '<p class="center" style="padding:20px">✅ Nenhuma denúncia ativa agora.</p>')
+      + (d.log && d.log.length ? '<h4 style="margin:12px 0 4px">📜 Últimas denúncias registadas</h4><div class="list">' + d.log.map(l => { const p = l.split('\t'); return _admRow('📝', esc(p[3] || '?') + ' → ' + esc(p[4] || '?'), esc(p[0] || '') + (p[5] ? ' · ' + esc(p[5]) : '')); }).join('') + '</div>' : '');
+  } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
+}
+
+/* ---------------- separador: superpoderes do Criador ---------------- */
+function admTabPoderes() {
+  const criador = typeof G !== 'undefined' && G && G.criador;
+  return `<div id="admB">
+    <div class="apsec"><b>👑 Superpoderes do Criador</b></div>
+    <p class="fxs" style="opacity:.8;margin:2px 0 10px">Estes poderes afetam o jogo inteiro e ficam registados no diário de auditoria.</p>
+    <div class="apsec" style="margin-bottom:6px"><b>📢 Anúncio global</b></div>
+    <div style="display:flex;gap:6px;margin-bottom:12px"><input id="admAnuncio" maxlength="140" placeholder="Mensagem para todos os jogadores…" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit;font-size:13px"><button class="btn" style="padding:10px 14px;font-size:13px" onclick="admAnuncio()">Enviar</button></div>
+    <div class="apsec" style="margin-bottom:6px"><b>🌧️💸 Chuva de kumbu (para todos os online)</b></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${[10000, 100000, 1000000, 10000000].map(v => `<button class="btn btn-ghost" style="padding:8px 10px;font-size:12px" onclick="admChuva(${v})">${kzShort(v)}</button>`).join('')}</div>
+    <div class="apsec" style="margin-bottom:6px"><b>🌦️ Controlar o tempo (10 min)</b></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${[['auto', '🌦️ Normal'], ['sol', '☀️ Sol'], ['chuva', '🌧️ Chuva'], ['noite', '🌙 Noite'], ['dia', '🌅 Dia']].map(x => `<button class="btn btn-ghost" style="padding:8px 10px;font-size:12px" onclick="admTempo('${x[0]}')">${x[1]}</button>`).join('')}</div>
+    <div class="apsec" style="margin-bottom:6px"><b>🔇 Invisibilidade & limpeza</b></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn btn-ghost" style="padding:8px 10px;font-size:12px" onclick="admInvisivel()">${typeof MP !== 'undefined' && MP.inv ? '👁️ Voltar a ser visível' : '🔇 Ficar invisível na cidade'}</button>
+      <button class="btn btn-ghost" style="padding:8px 10px;font-size:12px" onclick="admPoder('limpar_chat')">🧹 Limpar o chat</button>
+    </div>
+    <div class="apsec" style="margin-bottom:6px"><b>📍 Teleporte para junto de um jogador</b></div>
+    <div style="margin-bottom:12px"><button class="btn btn-ghost" style="padding:8px 10px;font-size:12px" onclick="admTeleportes()">Carregar jogadores online</button><div id="admTp"></div></div>
+    <div class="apsec" style="margin-bottom:6px"><b>📊 Economia do jogo</b></div>
+    <div style="margin-bottom:12px"><button class="btn btn-ghost" style="padding:8px 10px;font-size:12px" onclick="admEco()">Ver estatísticas</button><div id="admEcoB"></div></div>
+    ${criador ? `<div class="apsec" style="margin-bottom:6px"><b>🎛️ Editor de vida (a tua personagem)</b></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+      <label class="fxs">Idade<input id="edIdade" type="number" min="0" max="120" value="${G.idade}" style="width:100%;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit"></label>
+      <label class="fxs">Dinheiro (Kz)<input id="edKz" type="number" min="0" value="${G.dinheiro}" style="width:100%;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit"></label>
+      ${['saude', 'felicidade', 'inteligencia', 'aparencia', 'fama', 'karma'].map(s => `<label class="fxs">${s[0].toUpperCase() + s.slice(1)}<input id="ed_${s}" type="number" min="0" max="100" value="${Math.round(G.stats[s] || 0)}" style="width:100%;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit"></label>`).join('')}
+    </div>
+    <button class="btn" style="width:100%;padding:10px;font-size:13px;margin-bottom:6px" onclick="admAplicarVida()">✨ Aplicar à minha vida</button>` : ''}
+  </div>`;
+}
+async function admPoder(op, extra) {
+  try { const d = await admApi('admin/poderes', Object.assign({ op }, extra || {})); toast('✅ Feito.' + (d.n !== undefined ? ` (${d.n} jogadores)` : '')); return d; }
+  catch (e) { toast('❌ ' + esc(e.message)); return null; }
+}
+function admAnuncio() { const el = document.getElementById('admAnuncio'); const txt = (el && el.value || '').trim(); if (!txt) return toast('Escreve o anúncio.'); admPoder('anuncio', { txt }).then(d => { if (d && d.ok && el) el.value = ''; }); }
+function admChuva(v) { if (!confirm(`Fazer chover ${kzShort(v)} para TODOS os jogadores online?`)) return; admPoder('chuva', { v }); }
+function admTempo(modo) { admPoder('tempo', { modo }); }
+function admInvisivel() { if (typeof MP === 'undefined') return; MP.inv = !MP.inv; toast(MP.inv ? '🔇 Estás invisível: ninguém te vê na cidade (só outros admins).' : '👁️ Voltaste a ser visível.'); renderPanel(true); }
+async function admTeleportes() {
+  const el = document.getElementById('admTp'); if (!el) return;
+  el.innerHTML = '<p class="center" style="padding:10px">⏳…</p>';
+  try {
+    const d = await admApi('admin/painel');
+    el.innerHTML = d.online.length ? '<div class="list" style="margin-top:8px">' + d.online.filter(o => o.sala.split('@')[0] === 'rua' || o.sala.split('@')[0].startsWith('iv:')).map(o => _admRow('📍', esc(o.nome) + ' <small>#' + o.id + '</small>', mpRoomName ? mpRoomName(o.sala) : o.sala, `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admIrPara(${o.id})">Ir</button>`)).join('') + '</div>' : '<p class="fxs" style="padding:8px">Ninguém online.</p>';
+  } catch (e) { el.innerHTML = `<p class="fxs">❌ ${esc(e.message)}</p>`; }
+}
+async function admIrPara(uid) {
+  try {
+    const d = await admApi('admin/painel');
+    const o = (d.online || []).find(x => x.id === uid);
+    if (!o) return toast('Essa pessoa já saiu.');
+    const sala = o.sala.split('@')[0], pv = o.sala.split('@')[1] || 'Luanda';
+    if (typeof G === 'undefined' || !G) return toast('Entra no jogo primeiro.');
+    if (pv !== G.cidade.prov) return toast(`🌍 ${o.nome} está em ${pv} — viaja primeiro para essa província (instantâneo para ti).`);
+    closePanel();
+    if (sala === 'rua') {
+      playerPos.set(o.x + 1.4, 0, o.z + 1.4);
+      toast(`📍 Apareceste ao lado de ${o.nome}!`);
+    } else if (sala.startsWith('iv:')) {
+      const loc = sala.slice(3);
+      if (typeof LOC_POS !== 'undefined' && LOC_POS[loc]) { playerPos.set(LOC_POS[loc].x, 0, LOC_POS[loc].z); tapEnter(loc); toast(`📍 Apareceste à porta de ${o.nome} em ${mpRoomName(o.sala)}.`); }
+      else toast('Não consegui encontrar esse sítio.');
+    }
+  } catch (e) { toast('❌ ' + esc(e.message)); }
+}
+async function admEco() {
+  const el = document.getElementById('admEcoB'); if (!el) return;
+  el.innerHTML = '<p class="center" style="padding:10px">⏳…</p>';
+  try {
+    const d = await admApi('admin/poderes', { op: 'economia' });
+    el.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${_admCard('👥', d.contas, 'contas')}${_admCard('❤️', d.vidas, 'vidas')}${_admCard('🟢', d.online, 'online')}${_admCard('💰', kzShort(d.total), 'em circulação')}${_admCard('🌆', kzShort(d.online_kz), 'bolsos online')}</div>`
+      + (d.top.length ? '<h4 style="margin:6px 0 4px">🏆 Os mais ricos (sem o Criador)</h4><div class="list">' + d.top.map((x, i) => _admRow(['🥇', '🥈', '🥉'][i] || '🏅', esc(x.n), kzShort(x.kz))).join('') + '</div>' : '');
+  } catch (e) { el.innerHTML = `<p class="fxs">❌ ${esc(e.message)}</p>`; }
+}
+function admAplicarVida() {
+  if (typeof G === 'undefined' || !G || !G.criador) return;
+  const num = id => { const el = document.getElementById(id); return el ? +el.value || 0 : 0; };
+  G.idade = Math.max(0, Math.min(120, Math.round(num('edIdade'))));
+  G.dinheiro = Math.max(0, num('edKz'));
+  for (const s of ['saude', 'felicidade', 'inteligencia', 'aparencia', 'fama', 'karma']) G.stats[s] = Math.max(0, Math.min(100, Math.round(num('ed_' + s))));
+  addLog('👑 <b>Poder do Criador:</b> reescreveste a tua própria vida.', 'gold');
+  save(); refresh(); toast('✨ Vida atualizada!');
+}
+async function admVerVida(uid) {
+  try {
+    const d = await admApi('admin/poderes', { op: 'ver', uid });
+    const v = d.vida;
+    const h = `<h3 style="margin:0 0 6px">👁️ ${esc(d.nome)}</h3><p class="fxs" style="opacity:.75">${esc(d.email)} · ${d.on ? '🟢 online agora' : '⚫ offline'} · conta de ${_admDt(d.criado)}</p>`
+      + (v ? `<div class="list" style="margin-top:8px">`
+        + _admRow('🎂', v.idade + ' anos', 'ano ' + v.ano)
+        + _admRow('📍', esc(v.mun || '?') + ', ' + esc(v.prov || '?'), v.casa === 'propria' ? '🏠 casa própria' : v.casa === 'arrendada' ? '🏠 arrendada' : '🏠 ' + (v.casa || '?'))
+        + _admRow('💰', kzShort(v.dinheiro), 'poupança: ' + kzShort(v.poupanca))
+        + _admRow('💼', esc(v.emprego || 'desempregado(a)'), v.bens + ' bens')
+        + _admRow('📊', '❤️' + Math.round(v.stats.saude || 0) + ' 😊' + Math.round(v.stats.felicidade || 0) + ' 🧠' + Math.round(v.stats.inteligencia || 0), '✨' + Math.round(v.stats.aparencia || 0) + ' 🌟' + Math.round(v.stats.fama || 0) + ' ☯️' + Math.round(v.stats.karma || 0))
+        + '</div>' : '<p style="padding:10px">Ainda não criou a vida desta encarnação.</p>');
+    if (typeof openModal === 'function') openModal(h); else toast('👁️ ' + d.nome + (v ? `: ${v.idade} anos, ${kzShort(v.dinheiro)}` : ' sem vida'));
+  } catch (e) { toast('❌ ' + esc(e.message)); }
+}
+function admDarKz(uid, nome) {
+  const v = +prompt(`💸 Quanto kumbu dar a ${nome}? (negativo para tirar)`, '1000000');
+  if (!v) return;
+  admPoder(v > 0 ? 'dar' : 'tirar', { uid, v: Math.abs(v) });
+}
+function admSoltar(uid, nome) { if (confirm(`🔓 Soltar ${nome} e limpar a ficha criminal?`)) admPoder('soltar', { uid }); }
+function admKick(uid, nome) { if (confirm(`🥾 Expulsar ${nome} da cidade por 60 segundos?`)) admPoder('kick', { uid }); }
+function admMute(uid, nome) { if (confirm(`🔇 Silenciar ${nome} no chat por 10 minutos?`)) admPoder('mute', { uid }); }
+
 /* ---------------- separador: jogadores online ---------------- */
 function admTabOn() { setTimeout(admLoadOn, 30); return '<div id="admB"><p class="center" style="padding:30px">⏳ A carregar…</p></div>'; }
 async function admLoadOn() {
@@ -6608,17 +6797,149 @@ async function admLoadOn() {
     const d = await admApi('admin/painel');
     const sala = s => s.split('@')[0] === 'rua' ? 'na rua' : s.split('@')[0].startsWith('iv:') ? '🚪 ' + s.split('@')[0].slice(3) : '🏠 casa';
     el.innerHTML = '<h4 style="margin:6px 0 4px">🟢 Online agora neste nó</h4>'
-      + (d.online.length ? '<div class="list">' + d.online.map(o => _admRow(o.sus ? '⚠️' : '🟢', esc(o.nome) + ' <small>#' + o.id + '</small>', kzShort(o.kz) + ' · ' + sala(o.sala),
-        `<span style="display:flex;gap:4px">${o.sus ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" onclick="admAcao('perdoar',${o.id},'${esc(o.nome).replace(/'/g, '')}')">🕊️</button>` : ''}<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('banir',${o.id},'${esc(o.nome).replace(/'/g, '')}')">🚫</button></span>`)).join('') + '</div>'
+      + (d.online.length ? '<div class="list">' + d.online.map(o => _admRow(o.sus ? '⚠️' : o.inv ? '🔇' : '🟢', esc(o.nome) + ' <small>#' + o.id + '</small>', kzShort(o.kz) + ' · ' + sala(o.sala) + (o.cad ? ` · 🔒 preso ${o.cad}s` : ''),
+        `<span style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Ver a vida" onclick="admVerVida(${o.id})">👁️</button><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Dar/tirar Kz" onclick="admDarKz(${o.id},'${esc(o.nome).replace(/'/g, '')}')">💸</button><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Mensagem privada" onclick="admAviso(${o.id},'${esc(o.nome).replace(/'/g, '')}')">📨</button>${o.cad ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Soltar" onclick="admSoltar(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🔓</button>` : ''}<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Silenciar 10 min" onclick="admMute(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🔇</button><button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Expulsar da cidade 60 s" onclick="admKick(${o.id},'${esc(o.nome).replace(/'/g, '')}')">🥾</button>${o.sus ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" onclick="admAcao('perdoar',${o.id},'${esc(o.nome).replace(/'/g, '')}')">🕊️</button>` : ''}<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('banir',${o.id},'${esc(o.nome).replace(/'/g, '')}')">🚫</button></span>`)).join('') + '</div>'
         : '<p class="center" style="padding:14px">Ninguém online neste nó agora.</p>')
-      + (d.banidos.length ? '<h4 style="margin:12px 0 4px">🚫 Contas suspensas</h4><div class="list">' + d.banidos.map(b => _admRow('🚫', esc(b.nome) + ' <small>#' + b.id + '</small>', 'suspensa', `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('desbanir',${b.id},'${esc(b.nome).replace(/'/g, '')}')">Readmitir</button>`)).join('') + '</div>' : '');
+      + (d.banidos.length ? '<h4 style="margin:12px 0 4px">🚫 Contas suspensas</h4><div class="list">' + d.banidos.map(b => _admRow('🚫', esc(b.nome) + ' <small>#' + b.id + '</small>', (b.motivo ? 'Motivo: ' + esc(b.motivo) + ' · ' : '') + (b.exp ? 'até ' + _admDt(b.exp) : 'permanente'), `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('desbanir',${b.id},'${esc(b.nome).replace(/'/g, '')}')">Readmitir</button>`)).join('') + '</div>' : '');
+  } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
+}
+
+/* ---------------- separador: publicidade do mundo real ---------------- */
+function admTabAdsReal() { setTimeout(admLoadAdsReal, 30); return '<div id="admB"><p class="center" style="padding:30px">⏳ A carregar…</p></div>'; }
+async function admAcaoAdReal(op, id) {
+  try { await admApi('admin/anunciosreais', { op, id }); toast('✅ Feito.'); admLoadAdsReal(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+let _adEditId = 0, _admAdsCache = {};
+async function admCriarAdReal() {
+  const v = id => (document.getElementById(id) || {}).value || '';
+  const body = { op: _adEditId ? 'editar' : 'criar', marca: v('adNovoMarca'), t: v('adNovoT'), s: v('adNovoS'), cta: v('adNovoCta'), url: v('adNovoUrl'), contacto: v('adNovoCont'), fmt: v('adNovoFmt') || 'placa', dias: +(v('adNovoDias') || 7), cor: v('adNovoCor') || '#c8102e', parc: (document.getElementById('adNovoParc') || {}).checked ? 1 : 0 };
+  if (_adEditId) body.id = _adEditId;
+  try { const d = await admApi('admin/anunciosreais', body); if (d.erro) return toast('❌ ' + d.erro); toast(_adEditId ? '✅ Anúncio atualizado!' : '✅ Publicado na cidade!'); _adEditId = 0; admLoadAdsReal(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+function admEditarAdReal(id) {
+  const ad = _admAdsCache[id]; if (!ad) return;
+  _adEditId = ad.id;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+  set('adNovoMarca', ad.marca); set('adNovoT', ad.t); set('adNovoS', ad.s); set('adNovoCta', ad.cta); set('adNovoUrl', ad.url); set('adNovoCont', ad.contacto); set('adNovoFmt', ad.fmt); set('adNovoDias', ad.dias || 7); set('adNovoCor', ad.cor || '#c8102e');
+  const b = document.getElementById('adNovoBtn'); if (b) b.textContent = '✏️ Guardar alterações (anúncio #' + ad.id + ')';
+  toast('✏️ A editar o anúncio de ' + ad.marca + ' — corrige e clica em Guardar.');
+  const el = document.getElementById('adNovoMarca'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function admFormAdReal() {
+  return `<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin-bottom:14px">
+    <b>🚀 Publicar um anúncio agora (parceria / campanha acordada fora do portal)</b>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <input id="adNovoMarca" maxlength="30" placeholder="Marca / empresa *" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+      <input id="adNovoCont" maxlength="60" placeholder="Contacto do anunciante" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    </div>
+    <input id="adNovoT" maxlength="40" placeholder="Título do anúncio *" style="width:100%;margin-top:8px;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    <textarea id="adNovoS" maxlength="120" placeholder="Texto que aparece nas placas, telemóvel, PC… *" style="width:100%;margin-top:8px;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px;min-height:52px"></textarea>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+      <input id="adNovoCta" maxlength="24" placeholder="Chamada à ação (opcional)" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+      <input id="adNovoUrl" maxlength="120" placeholder="Link https://… (opcional)" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+      <select id="adNovoFmt" style="flex:1;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px">
+        <option value="poster">📌 Cartaz (paragens)</option><option value="placa" selected>🪧 Placa (avenidas)</option><option value="led">🖥️ LED (Mall/Discoteca)</option><option value="radio">📻 Rádio (spots)</option><option value="mega">📺 Mega (tudo + TV)</option>
+      </select>
+      <select id="adNovoDias" style="background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:8px;color:#eee;padding:8px"><option value="7">7 dias</option><option value="14">14 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select>
+      <input id="adNovoCor" type="color" value="#c8102e" style="width:44px;height:36px;border:0;background:none;padding:0">
+    </div>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;opacity:.85"><input id="adNovoParc" type="checkbox"> 🤝 <b>Parceria oficial</b> — aparece com selo de parceria no telemóvel, PC, placas e TV</label>
+    <button class="btn" id="adNovoBtn" style="width:100%;margin-top:10px" onclick="admCriarAdReal()">🚀 Publicar na cidade</button>
+  </div>`;
+}
+async function admLoadAdsReal() {
+  const el = document.getElementById('admB'); if (!el) return;
+  try {
+    const d = await admApi('admin/anunciosreais');
+    const NOMES = { poster: '📌 Cartaz', placa: '🪧 Placa', led: '🖥️ LED', radio: '📻 Rádio', mega: '📺 Mega' };
+    _admAdsCache = {}; d.ads.forEach(a => _admAdsCache[a.id] = a);
+    const pend = d.ads.filter(a => a.pend), outros = d.ads.filter(a => !a.pend);
+    const row = a => {
+      const st = a.ativo ? '<b style="color:#0a6">🟢 NO AR</b>' : (a.rej ? '<b style="color:#c33">❌ REJEITADO</b>' : (a.aprov ? '⏹️ expirado' : ''));
+      const selo = a.parc ? ' 🤝<small>parceria</small>' : '';
+      const imp = a.imp ? ` · 👁️ ${a.imp} vistas` : '';
+      const info = esc(a.s || '') + (a.url ? ' · 🔗 ' + esc(a.url) : '') + ' · ☎️ ' + esc(a.contacto || '—');
+      const btns = a.pend
+        ? `<button class="btn" style="padding:6px 10px;font-size:12px;background:#0a6" onclick="admAcaoAdReal('aprovar',${a.id})">✅ Publicar ${a.dias || 7}d</button>`
+          + `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admEditarAdReal(${a.id})">✏️ Corrigir</button>`
+          + `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('rejeitar',${a.id})">🚫 Rejeitar</button>`
+        : `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admEditarAdReal(${a.id})">✏️</button>`
+          + (a.ativo ? `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('remover',${a.id})">🗑️ Tirar do ar</button>` : '');
+      return _admRow('📢', esc(a.marca) + selo + ' · ' + (NOMES[a.fmt] || a.fmt) + ' <small>· ' + _admDt(a.criado) + ' ' + st + imp + '</small>', '<b>' + esc(a.t || '') + '</b> — ' + info, `<div style="display:flex;flex-direction:column;gap:4px">${btns}</div>`);
+    };
+    const jog = d.jog || [];
+    const jrow = a => _admRow('🎮', esc(a.nick || '?') + ' · ' + (NOMES[a.fmt] || a.fmt || '?') + (a.ativo ? ' <b style="color:#0a6">🟢</b>' : ' ⏹️') + (a.imp ? ` <small>👁️ ${a.imp}</small>` : ''),
+      '<b>' + esc(a.t || '') + '</b> — ' + esc((a.s || '').slice(0, 80)),
+      `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcaoAdReal('remover',${a.id})">🗑️ Apagar</button>`);
+    el.innerHTML = admFormAdReal()
+      + '<p style="opacity:.7;font-size:12px">Pedidos vindos de <b>/anunciar.html</b> entram aqui e só vão para o ar depois de aprovares. Anúncios ativos aparecem nas placas, cartazes, LEDs, rádios, TV, telemóvel e PC dos jogadores.</p>'
+      + (pend.length ? `<h4 style="margin:8px 0 4px">⏳ A aguardar aprovação (${pend.length})</h4><div class="list">` + pend.map(row).join('') + '</div>' : '')
+      + (!pend.length && !outros.length ? '<p class="center" style="padding:14px;opacity:.6">Sem pedidos por agora.</p>' : '')
+      + (outros.length ? `<h4 style="margin:12px 0 4px">📁 Histórico</h4><div class="list">` + outros.map(row).join('') + '</div>' : '')
+      + `<h4 style="margin:14px 0 4px">🎮 Anúncios dos jogadores (${jog.length})</h4><p class="fxs" style="opacity:.65">Anúncios pagos em kumbu dentro do jogo. Se algum for inapropriado, apaga-o aqui.</p>`
+      + (jog.length ? '<div class="list">' + jog.map(jrow).join('') + '</div>' : '<p style="opacity:.6;padding:6px">Nenhum anúncio de jogador por agora.</p>');
+  } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
+}
+
+/* ---------------- separador: pesquisa de jogadores ---------------- */
+function admTabBusca() {
+  return `<div id="admB"><div style="display:flex;gap:6px;margin:6px 0 10px">
+    <input id="admQ" placeholder="🔎 Nome ou e-mail do jogador…" style="flex:1;background:#0d0d14;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#eee;padding:10px" onkeydown="if(event.key==='Enter')admBuscar()">
+    <button class="btn" style="padding:10px 14px" onclick="admBuscar()">Buscar</button></div>
+    <div id="admBuscaRes"><p class="center" style="padding:20px;opacity:.6">Escreve pelo menos 2 letras. Encontra qualquer conta, online ou não.</p></div></div>`;
+}
+function _admUserBtns(o) {
+  const n = esc(o.nome).replace(/'/g, '');
+  return `<span style="display:flex;gap:4px;flex-wrap:wrap">`
+    + `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Ver a vida" onclick="admVerVida(${o.id})">👁️</button>`
+    + `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Dar/tirar Kz" onclick="admDarKz(${o.id},'${n}')">💸</button>`
+    + `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Mensagem privada" onclick="admAviso(${o.id},'${n}')">📨</button>`
+    + (o.adm ? (o.dev ? '' : `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Tirar admin" onclick="admAcao('despromover',${o.id},'${n}')">🛡️➖</button>`)
+             : `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" title="Tornar admin" onclick="admAcao('promover',${o.id},'${n}')">🛡️➕</button>`)
+    + (o.ban ? `<button class="btn btn-ghost" style="padding:6px 8px;font-size:12px" onclick="admAcao('desbanir',${o.id},'${n}')">✅ Readmitir</button>`
+             : (o.dev ? '' : `<button class="btn btn-ghost" style="padding:6px 10px;font-size:12px" onclick="admAcao('banir',${o.id},'${n}')">🚫 Banir</button>`))
+    + `</span>`;
+}
+async function admBuscar() {
+  const q = (document.getElementById('admQ') || {}).value || '', el = document.getElementById('admBuscaRes');
+  if (!el) return;
+  if (q.trim().length < 2) { el.innerHTML = '<p class="center" style="padding:14px;opacity:.6">Escreve pelo menos 2 letras.</p>'; return; }
+  el.innerHTML = '<p class="center" style="padding:14px">⏳…</p>';
+  try {
+    const d = await admApi('admin/busca', { q: q.trim() });
+    el.innerHTML = d.res.length ? '<div class="list">' + d.res.map(o => _admRow(
+      o.dev ? '👑' : o.ban ? '🚫' : o.on ? '🟢' : '⚫',
+      (o.adm ? '🛡️ ' : '') + esc(o.nome) + ' <small>#' + o.id + '</small>',
+      esc(o.email) + ' · ' + (o.kz != null ? kzShort(o.kz) : 'sem vida') + ' · ' + (o.on ? 'online' : 'offline') + (o.sus ? ' · ⚠️ suspeito' : ''),
+      _admUserBtns(o))).join('') + '</div>' : '<p class="center" style="padding:14px;opacity:.6">Nenhuma conta encontrada.</p>';
+  } catch (e) { el.innerHTML = `<p class="center">❌ ${esc(e.message)}</p>`; }
+}
+
+/* ---------------- separador: métricas do jogo ---------------- */
+function admTabMet() { setTimeout(admLoadMet, 30); return '<div id="admB"><p class="center" style="padding:30px">⏳ A carregar…</p></div>'; }
+async function admLoadMet() {
+  const el = document.getElementById('admB'); if (!el) return;
+  try {
+    const d = await admApi('admin/metricas');
+    const dias = d.dias || [], mx = Math.max(1, ...dias.map(x => Math.max(x.reg || 0, x.login || 0)));
+    const bar = (v, cor) => `<div style="width:${Math.max(3, v / mx * 100)}%;background:${cor};border-radius:4px;height:8px;margin:2px 0" title="${v}"></div>`;
+    el.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px">${_admCard('🟢', d.online, 'online agora')}${_admCard('❤️', d.vidas, 'vidas criadas')}${_admCard('📢', d.ads_on, 'anúncios no ar')}${_admCard('🛡️', d.adms.length, 'admins')}</div>`
+      + '<h4 style="margin:8px 0 4px">📈 Últimos 14 dias</h4>'
+      + (dias.length ? '<div style="font-size:11px">' + dias.map(x => `<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:64px;opacity:.6">${x.dia.slice(5)}</span><span style="flex:1">${bar(x.reg || 0, '#37d67a')}${bar(x.login || 0, '#4cc9f0')}</span><span style="width:88px;text-align:right;opacity:.75">+${x.reg || 0} · ${x.login || 0}🔑</span></div>`).join('') + '</div><p class="fxs" style="opacity:.6;margin-top:4px">🟩 contas novas · 🟦 logins</p>' : '<p style="opacity:.6;padding:8px">Ainda sem dados — as métricas começam a contar a partir de agora.</p>')
+      + '<h4 style="margin:12px 0 4px">🛡️ Equipa de administração</h4><div class="list">'
+      + d.adms.map(a => _admRow(a.dev ? '👑' : '🛡️', esc(a.nome) + ' <small>#' + a.id + '</small>', esc(a.email || '') + (a.dev ? ' · Criador' : ''), '')).join('') + '</div>'
+      + '<p class="fxs" style="opacity:.6;margin-top:6px">Para promover/despromover alguém, procura a conta no separador 🔎 Buscar.</p>';
   } catch (e) { el.innerHTML = `<p class="center" style="padding:30px">❌ ${esc(e.message)}</p>`; }
 }
 
 /* ---------------- registar o painel ---------------- */
 if (typeof PANELS !== 'undefined') PANELS.admin = {
   ico: '🛡️', t: 'Administração', sub: 'Só para o dono do jogo',
-  tabs: [['vis', '📊 Visão geral', admTabVis], ['multi', '🕵️ Multicontas', admTabMulti], ['on', '🟢 Jogadores', admTabOn]],
+  tabs: [['vis', '📊 Visão geral', admTabVis], ['busca', '🔎 Buscar', admTabBusca], ['multi', '🕵️ Multicontas', admTabMulti], ['on', '🟢 Jogadores', admTabOn], ['den', '🚨 Denúncias', admTabDen], ['adsreal', '📢 Anúncios reais', admTabAdsReal], ['met', '📈 Métricas', admTabMet], ['pz', '⚡ Poderes', admTabPoderes]],
 };
 </script>
 <script>/* =========================================================
@@ -9486,6 +9807,17 @@ const MZ = (() => {
     { t: 'Festa no Kilamba', a: 'Os Kalumbas', g: 'kuduro' },
     { t: 'Mulemba Vibe', a: 'DJ Lobito', g: 'afrohouse' },
     { t: 'Amor de Candongueiro', a: 'Djeny Bwé', g: 'semba' },
+    /* --- leva Ondas 2026: novidades nas rádios, na TV e na discoteca --- */
+    { t: 'Casamento na Ilha', a: 'Nelo Kizomba', g: 'kizomba' },
+    { t: 'Zungueira de Ouro', a: 'Dona Rebita', g: 'semba' },
+    { t: 'Bwé na Discoteca', a: 'DJ Kalibre', g: 'kuduro' },
+    { t: 'Pôr do Sol no Mussulo', a: 'DJ Kalunga', g: 'afrohouse' },
+    { t: 'Dança da Chuva', a: 'Os Kalumbas', g: 'kuduro' },
+    { t: 'Carta de Cabinda', a: 'Edu Bem-Vindo', g: 'kizomba' },
+    { t: 'Kazukuta da Baía', a: 'Banda Maravilha do Bairro', g: 'semba' },
+    { t: 'Meia-Noite na Marginal', a: 'Afro Kianda Crew', g: 'afrohouse' },
+    { t: 'Tarraxinha do Zé', a: 'Mano Txova', g: 'kizomba' },
+    { t: 'Festa da Mulemba', a: 'Mestre Kituxi', g: 'semba' },
   ];
 
   /* estilos: andamento, escala, progressões (graus), forma, padrões de bateria */
@@ -10259,7 +10591,7 @@ function newsReal() {
    Carregado por último (depois de sound.js).
    ========================================================= */
 const MP = {
-  me: null, nick: '', since: 0, online: 1, others: new Map(), busy: false, room: 'rua', mute: 0,
+  me: null, nick: '', since: 0, online: 1, others: new Map(), busy: false, room: 'rua', mute: 0, wx: 'auto', inv: false,
   last: null, lastT: 0, cfgKey: '', ticks: 0, offline: false, myBub: null, err: 0, seen: new Set(),
   scope: localStorage.getItem('pe3d_scope') === 'perto' ? 'perto' : 'todos', heard: null, musT: 0, plOpen: false,
   cfgs: new Map(), need: [], sh: 0, shWant: +(localStorage.getItem('pe3d_sh') || 0) || 0, shards: [], shOn: 1, needCfg: false,
@@ -10522,6 +10854,7 @@ async function mpTick() {
     MP.last = { x: p.x, z: p.z }; MP.lastT = now;
     const cfg = playerCfg(), ck = JSON.stringify(cfg);
     const body = { room, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +playerYaw.toFixed(3), mv, em: player.emoteT > 0 ? player.emote : null, nick: G.nome, since: MP.since, mu: (typeof SND !== 'undefined') && SND.RADIO.on ? [SND.RADIO.idx, +SND.RADIO.pos().toFixed(1)] : null }; body.dv = typeof DEV_ID !== 'undefined' ? DEV_ID : '';
+    if (MP.inv) body.inv = 1;   // 👑 modo invisível do Criador
     if (typeof LIVE !== 'undefined') Object.assign(body, LIVE.mpBody());
     if (ck !== MP.cfgKey || MP.needCfg || MP.ticks % 200 === 0) { body.cfg = cfg; MP.cfgKey = ck; }
     body.cv = 1; if (MP.need.length) body.need = MP.need.slice(0, 10);
@@ -10532,10 +10865,15 @@ async function mpTick() {
     MP.busy = false;
     if (!r.ok) {   // servidor ocupado (429) ou nó em baixo (502/503): espera mais e, se persistir, pede outra cidade
       MP.err++; wait = Math.min(8000, 1500 * MP.err);
+      if (r.status === 403) {   // 👑 expulso da cidade pelo Criador
+        try { const ej = await r.clone().json(); if (ej.erro) { toast('🥾 ' + ej.erro); addLog('🥾 ' + esc(ej.erro), 'bad'); } } catch (e) { }
+        MP.err = 0; wait = 65000; return;
+      }
       if (MP.err >= 4 && r.status >= 500) { MP.sh = 0; MP.shWant = 0; MP.since = 0; }
       return;
     }
     const t0 = now; const d = await r.json(); MP.err = 0;
+    if (d.wx) MP.wx = d.wx;   // 👑 tempo comandado pelo Criador
     if (d.move) { MP.sh = 0; MP.shWant = d.move; MP.since = 0; wait = 60; return; }   // a cidade pedida está noutro servidor
     if (typeof LIVE !== 'undefined') try { LIVE.onMp(d, (performance.now() - t0) / 2000); } catch (e) { console.error(e); }
     MP.me = d.me; MP.nick = d.nick; MP.online = d.online; MP.needCfg = !!d.needCfg; MP.pm = +d.pm || 1;
@@ -10830,6 +11168,7 @@ const LV_TV = [
   { id: 'desp', n: 'Kalemba Desporto', s: 'Futebol em direto', c: '#2e7d32' },
   { id: 'nov', n: 'Kalemba Novelas', s: 'Amor na Banda', c: '#ad1457' },
   { id: 'mus', n: 'Kalemba Música', s: 'Clips 24 h', c: '#6a1b9a' },
+  { id: 'kids', n: 'Kalemba Kids', s: 'Desenhos animados', c: '#f59f00' },
 ];
 const LV_TEAMS = [['Petro de Luanda', 'PET', '#ffd400', '#00205b'], ['1º de Agosto', 'AGO', '#c8102e', '#111'], ['Sagrada Esperança', 'SAG', '#00843d', '#fff'], ['Interclube', 'INT', '#0047ab', '#fff'], ['Kabuscorp', 'KAB', '#8b0000', '#ffd700'], ['Desportivo da Huíla', 'HUI', '#1e88e5', '#fff'], ['Leões da Ilha', 'LEO', '#ff8f00', '#000'], ['Águias do Kilamba', 'AGK', '#6d4c41', '#fff']];
 const LV_MATCH = 720, LV_PLAY = 600;
@@ -10953,8 +11292,42 @@ function lvDrawTV(x, w, h, chId, t) {
       lvText(x, B[0], 310, 132, 200, 'italic 600 8.5px system-ui', 'rgba(255,255,255,.75)', 'right');
     }
     lvBug(x, ch, false);
+  } else if (chId === 'kids') {
+    /* Kalemba Kids: "As Aventuras do Puto Nzola" — desenho animado da banda */
+    const ep = Math.floor(T / 600), et = T - ep * 600;
+    const g = x.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#7ec8f7'); g.addColorStop(.72, '#bfe8ff'); g.addColorStop(.721, '#7cc24a'); g.addColorStop(1, '#57a337');
+    x.fillStyle = g; x.fillRect(0, 0, 320, 180);
+    // sol sorridente
+    x.fillStyle = '#ffd93b'; x.beginPath(); x.arc(278, 30, 15, 0, 7); x.fill();
+    x.fillStyle = '#8a5a00'; x.fillRect(272, 26, 3, 3); x.fillRect(283, 26, 3, 3);
+    x.strokeStyle = '#8a5a00'; x.lineWidth = 1.4; x.beginPath(); x.arc(278, 31, 7, .3, Math.PI - .3); x.stroke();
+    // nuvens a deslizar
+    x.fillStyle = 'rgba(255,255,255,.92)';
+    for (let i = 0; i < 3; i++) { const cx = ((T * 9 + i * 130) % 400) - 40; x.beginPath(); x.arc(cx, 30 + i * 12, 8, 0, 7); x.arc(cx + 9, 26 + i * 12, 10, 0, 7); x.arc(cx + 19, 31 + i * 12, 7, 0, 7); x.fill(); }
+    // mulemba (a árvore sagrada)
+    x.fillStyle = '#8a6a48'; x.fillRect(28, 96, 7, 42); x.fillStyle = '#3f7d2c'; x.beginPath(); x.arc(31, 88, 17, 0, 7); x.fill();
+    // Puto Nzola: cabeça grande, camisola amarela, salta de alegria
+    const salto = Math.abs(Math.sin(T * 3.1)) * 14, px = 120 + Math.sin(T * .6) * 55, py = 128 - salto;
+    x.fillStyle = '#3a2a1a'; x.fillRect(px - 6, py + 26, 5, 12); x.fillRect(px + 2, py + 26, 5, 12);   // perninhas
+    x.fillStyle = '#ffcb00'; x.fillRect(px - 8, py + 8, 14, 20);           // camisola
+    x.fillStyle = '#6b3f1f'; x.beginPath(); x.arc(px, py, 11, 0, 7); x.fill();  // cabeça
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(px - 4, py - 2, 2.4, 0, 7); x.arc(px + 4, py - 2, 2.4, 0, 7); x.fill();
+    x.fillStyle = '#111'; x.beginPath(); x.arc(px - 4, py - 2, 1.1, 0, 7); x.arc(px + 4, py - 2, 1.1, 0, 7); x.fill();
+    x.strokeStyle = '#2a1608'; x.lineWidth = 1.6; x.beginPath(); x.arc(px, py + 3, 5, .2, Math.PI - .2); x.stroke();  // sorriso
+    // o cãozinho Kilumba corre atrás dele
+    const dx = px - 34 - Math.sin(T * .6 + .7) * 18, dy = 136 - Math.abs(Math.sin(T * 4.4)) * 6;
+    x.fillStyle = '#8a6a48'; x.fillRect(dx, dy, 16, 8); x.fillRect(dx + 12, dy - 6, 8, 8);
+    x.fillStyle = '#5e4630'; x.fillRect(dx + 2, dy + 8, 3, 6); x.fillRect(dx + 11, dy + 8, 3, 6);
+    x.fillStyle = '#111'; x.fillRect(dx + 18, dy - 4, 2, 2);
+    // balão de fala rotativo
+    const FR = ['Bwé, mano!', 'Vamos brincar à apanhada!', 'A mulemba é sagrada!', 'Respeita os mais velhos!', 'Kamba é para sempre!', 'Quem ri por último ri melhor!'];
+    const fr = FR[(Math.floor(et / 7) + ep) % FR.length];
+    x.fillStyle = 'rgba(255,255,255,.94)'; x.beginPath(); x.arc(px + 2, py - 30, 30, 0, 7); x.fill();
+    x.fillStyle = '#222'; x.font = '700 8.5px system-ui'; x.textAlign = 'center'; x.fillText(fr, px + 2, py - 27);
+    // título de abertura do episódio
+    if (et < 6) { x.fillStyle = 'rgba(20,60,20,.88)'; x.fillRect(0, 0, 320, 180); lvText(x, 'AS AVENTURAS DO', 160, 70, 300, '900 13px system-ui', '#bfe8ff', 'center'); lvText(x, 'PUTO NZOLA', 160, 92, 300, '900 22px system-ui', '#ffd93b', 'center'); lvText(x, `Episódio ${ep % 240 + 1} · Kalemba Kids`, 160, 112, 300, '600 10px system-ui', '#fff', 'center'); }
+    lvBug(x, ch, false);
   } else {
-    const st = lvStation('mix'), g = lvSegAt(st, T), Tr = SND.RADIO.TRACKS;
     let lvl = .3; const an = SND.RADIO.analyser && SND.RADIO.analyser();
     if (an && SND.RADIO.on && lvAudioStation() === st) { const d = new Uint8Array(32); an.getByteFrequencyData(d); lvl = (d[1] + d[2] + d[3]) / 765; } else lvl = .3 + Math.max(0, Math.sin(T * 8.5)) * .4;
     const hue = (T * 20) % 360, gr = x.createRadialGradient(160, 90, 10, 160, 90, 200); gr.addColorStop(0, `hsl(${hue},90%,${40 + lvl * 25}%)`); gr.addColorStop(1, `hsl(${(hue + 120) % 360},80%,12%)`);
@@ -10992,6 +11365,7 @@ function lvTvInfo(chId) {
       + `<div class="apsec">Próximos jogos · Liga Mwangolé</div>${nx.map((M, i) => `<div class="tvepg"><span>+${lvMMSS(m.left + i * LV_MATCH)}</span><b>${M.A[0]} x ${M.B[0]}</b></div>`).join('')}`;
   } else if (ch.id === 'tj') info = `<div class="apsec">Manchetes</div>${lvHeadlines().slice(0, 6).map(t => `<div class="tvepg"><b>${esc(t)}</b></div>`).join('')}`;
   else if (ch.id === 'nov') { const ep = Math.floor(LIVE.now() / 600); info = `<div class="apsec">Amor na Banda · episódio ${ep % 300 + 1}</div><p class="apnote">Dona Fefa, Zeca, Kiesse e Tio Ngola: amor, kixikila, alambamento e segredos de família no Cazenga. Novo episódio a cada 10 minutos, para todos ao mesmo tempo.</p><div class="tvepg"><span>${lvMMSS(600 - (LIVE.now() - ep * 600))}</span><b>até ao próximo episódio</b></div>`; }
+  else if (ch.id === 'kids') { const ep = Math.floor(LIVE.now() / 600); info = `<div class="apsec">As Aventuras do Puto Nzola · episódio ${ep % 240 + 1}</div><p class="apnote">O Puto Nzola e o cãozinho Kilumba aprendem bwé de vida no bairro: respeito, amizade e muita brincadeira. Episódio novo a cada 10 minutos. Os miúdos adoram (e os graúdos também).</p><div class="tvepg"><span>${lvMMSS(600 - (LIVE.now() - ep * 600))}</span><b>até ao próximo episódio</b></div>`; }
   else { const st = lvStation('mix'), g = lvSegAt(st), T = SND.RADIO.TRACKS; const up = [g.s, g.next, g.next2].filter(s => s.k === 'song').map(s => T[s.i]); info = `<div class="apsec">Clips a passar</div>${up.map((t, i) => `<div class="tvepg"><span>${i ? 'a seguir' : 'agora'}</span><b>${esc(t.t)}</b> · ${esc(t.a)}</div>`).join('')}<p class="apnote">O som vem da rádio Mwangolé Mix ao vivo.</p>`; }
   return info;
 }
@@ -11212,6 +11586,17 @@ function muShelter(x, z, ry) { // paragem de candongueiro com poster retroilumin
   const c = Math.cos(ry), s = Math.sin(ry); addCol(x + c * 1.75, z - s * 1.75, .5, .5);
   return b;
 }
+/* ---------------- impressões de anúncios (estatística para anunciantes) ---------------- */
+const _muImpSent = {};
+function muAdView(ad) {   // conta 1 vista por anúncio a cada 60 s por jogador; o servidor limita por IP
+  try {
+    if (!ad || !ad.id || location.protocol === 'file:') return;
+    const now = performance.now() / 1000;
+    if (now - (_muImpSent[ad.id] || -1e9) < 60) return;
+    _muImpSent[ad.id] = now;
+    fetch('/api/ads/view', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ad.id }) }).catch(() => { });
+  } catch (e) { }
+}
 function muDrawBoard(b, t, force) {
   const pool = muPool(b.alc), ad = pool[(MU.rot + b.i * 5) % pool.length];
   if (!force && ad === b.cur && !b.led && !ad.live && ad.tpl !== 'festa') return;
@@ -11219,6 +11604,7 @@ function muDrawBoard(b, t, force) {
   try { muAdDraw(b.ctx, b.cv.width, b.cv.height, ad, t); } catch (e) { console.error(e); }
   if (b.led) { const x = b.ctx, W = b.cv.width, H = b.cv.height; x.fillStyle = 'rgba(0,0,0,.18)'; for (let yy = 0; yy < H; yy += 3) x.fillRect(0, yy, W, 1); const sx = ((t * 160) % (W + 200)) - 100; const gg = x.createLinearGradient(sx - 60, 0, sx + 60, 0); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(.5, 'rgba(255,255,255,.18)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gg; x.fillRect(0, 0, W, H); }
   b.tex.needsUpdate = true;
+  if (ad.id && !ad.live && typeof playerPos !== 'undefined' && Math.hypot((b.x || 0) - playerPos.x, (b.z || 0) - playerPos.z) < 45) muAdView(ad);   // 👁️ jogador viu esta placa
 }
 
 /* ---------------- telões de TV ---------------- */
@@ -11604,6 +11990,82 @@ async function muFetchAds() {
   const _hl = lvHeadlines; lvHeadlines = function () { const h = _hl.apply(this, arguments).slice(); muAdsAll().filter(a => a.fmt === 'mega').slice(0, 3).forEach(a => h.push('Publicidade: ' + a.t + (a.s ? ' — ' + a.s : ''))); return h; };
 })();
 setTimeout(muFetchAds, 2500);
+
+/* =========================================================
+   ANÚNCIOS NO TELEMÓVEL E NO PC — como na vida real, a
+   publicidade segue a personagem para todo o lado.
+   ========================================================= */
+function muAdFor(tipo) {   // escolhe um anúncio para um ecrã pessoal; anúncios reais e parcerias têm prioridade
+  const all = muAdsAll();
+  if (!all.length) return null;
+  const reais = all.filter(a => a.real), parc = reais.filter(a => a.parc);
+  const pool = tipo === 'real' ? (parc.length ? parc : reais) : all;
+  const src = pool.length ? pool : all;
+  return src[Math.floor(Math.random() * src.length)];
+}
+function muPhoneAdHTML() {   // banner no ecrã principal do DarkPhone
+  const a = muAdFor('real');
+  if (!a) return '';
+  muAdView(a);
+  const cor = a.cor || '#c8102e', selo = a.parc ? '🤝 Parceria oficial' : '📢 Publicidade';
+  return `<div onclick="muAdOpen(${JSON.stringify(a.id || 0)})" style="margin:10px 12px 2px;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(135deg,${cor},#14141d);border:1px solid rgba(255,255,255,.14)">
+    <div style="font-size:9px;letter-spacing:.12em;opacity:.65;padding:6px 10px 0">${selo}</div>
+    <div style="padding:2px 10px 8px"><b style="font-size:14px">${esc(a.t || '')}</b>
+    <div style="font-size:11px;opacity:.85;line-height:1.35">${esc((a.s || '').slice(0, 90))}</div>
+    <div style="font-size:10px;margin-top:3px;opacity:.8"><b>${esc(a.marca || a.nick || '')}</b>${a.cta ? ' · ' + esc(a.cta) : ''}</div></div>
+  </div>`;
+}
+function muAdOpen(id) {   // tocar no anúncio abre os detalhes
+  const a = muAdsAll().find(x => String(x.id) === String(id)) || muAdFor('real');
+  if (!a) return;
+  openModal(`<h2 style="margin:0 0 2px">${a.parc ? '🤝' : '📢'} ${esc(a.marca || a.nick || 'Publicidade')}</h2>
+    <p class="sub">${a.parc ? 'Parceria oficial com a Próxima Encarnação' : 'Publicidade'}</p>
+    <div style="border-radius:14px;overflow:hidden;margin:10px 0;background:linear-gradient(135deg,${a.cor || '#c8102e'},#14141d);padding:16px;border:1px solid rgba(255,255,255,.15)">
+      <b style="font-size:18px">${esc(a.t || '')}</b>
+      <p style="font-size:13px;margin:6px 0;opacity:.9">${esc(a.s || '')}</p>
+      ${a.cta ? `<span style="display:inline-block;background:rgba(255,255,255,.9);color:#111;font-weight:800;font-size:12px;padding:5px 12px;border-radius:12px">${esc(a.cta)}</span>` : ''}
+    </div>
+    ${a.url ? `<p style="font-size:12px;opacity:.75">🔗 <a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:#ffcb00">${esc(a.url)}</a> <i>(abre fora do jogo)</i></p>` : ''}
+    <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`);
+}
+/* injeta o banner no ecrã principal e no bloqueio do telemóvel */
+(function () {
+  if (typeof PHONE_VIEWS === 'undefined') return;
+  const _home = PHONE_VIEWS.home;
+  PHONE_VIEWS.home = function () { const h = _home.apply(this, arguments); const i = h.indexOf('<div class="phhome">'); return i < 0 ? h + muPhoneAdHTML() : h.slice(0, i) + muPhoneAdHTML() + h.slice(i); };
+  const _lock = PHONE_VIEWS.lock;
+  if (_lock) PHONE_VIEWS.lock = function () { const h = _lock.apply(this, arguments); return h.replace('<button class="unlock"', muPhoneAdHTML() + '<button class="unlock"'); };
+})();
+/* notificações push de publicidade (só quando há anúncios no ar) */
+setInterval(() => {
+  try {
+    if (!G || G.tel < 2 || phoneApp || (typeof panelId !== 'undefined' && panelId) || (typeof modalOpen !== 'undefined' && modalOpen) || (typeof mode !== 'undefined' && mode !== 'game')) return;
+    if (!chance(.4)) return;
+    const a = muAdFor('real');
+    if (a && typeof p2Banner === 'function') p2Banner(a.parc ? '🤝' : '📢', (a.parc ? 'Parceria' : 'Anúncio') + ' · ' + (a.marca || a.nick), a.t + (a.s ? ' — ' + a.s.slice(0, 60) : ''), () => muAdOpen(a.id));
+  } catch (e) { }
+}, 150000);
+/* PC da personagem: navegar na net = ver publicidade */
+function muPcAdsHTML() {
+  const ads = [];
+  const a1 = muAdFor('real'); if (a1) { ads.push(a1); muAdView(a1); }
+  const a2 = muAdFor('all'); if (a2 && a2 !== a1) { ads.push(a2); muAdView(a2); }
+  if (!ads.length) return '<p class="apnote" style="text-align:center">Sem anúncios no ar por agora.</p>';
+  return ads.map(a => `<div style="border-radius:12px;overflow:hidden;margin:8px 0;background:linear-gradient(135deg,${a.cor || '#c8102e'},#14141d);border:1px solid rgba(255,255,255,.14);padding:12px">
+      <div style="font-size:9px;letter-spacing:.12em;opacity:.6">${a.parc ? '🤝 PARCERIA OFICIAL' : '📢 PUBLICIDADE'}</div>
+      <b style="font-size:15px">${esc(a.t || '')}</b>
+      <div style="font-size:12px;opacity:.85;margin:3px 0">${esc((a.s || '').slice(0, 110))}</div>
+      <div style="font-size:11px;opacity:.8"><b>${esc(a.marca || a.nick || '')}</b>${a.cta ? ' · ' + esc(a.cta) : ''}</div>
+      ${a.url ? `<div style="font-size:11px;margin-top:4px">🔗 <a href="${esc(a.url)}" target="_blank" rel="noopener" style="color:#ffcb00">${esc(a.url)}</a></div>` : ''}
+    </div>`).join('');
+}
+function muPcBrowse() {
+  playerEmote('think');
+  openModal(`<h2 style="margin:0 0 2px">🖥️ Internet</h2><p class="sub">Navegaste um bocado na web do jogo</p>
+    <div style="background:rgba(255,255,255,.05);border-radius:12px;padding:10px;font-size:13px;margin:8px 0">🔎 Pesquisaste "oportunidades em Luanda" e leste as notícias do dia.</div>
+    ${muPcAdsHTML()}
+    <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`);
+}
 </script>
 <script>/* =========================================================
    PRÓXIMA ENCARNAÇÃO — Veículos: Stand Auto Kianda, Moto Bwé,
@@ -12316,13 +12778,23 @@ function vhSetCor(id, c) {
 }
 function vhBuy(id) {
   const V = VEIC[id]; if (vhIdade(V) > G.idade) return toast(`🧒 Só a partir dos ${vhIdade(V)} anos.`);
+  if (G.criador) {   // 👑 garagem do Criador: leva o modelo de graça
+    if (!G.bens.includes(id)) {
+      G.bens.push(id);
+      vhG().cor[id] = vhCor(id); VH.sel[V.cat] = id;
+      if (typeof SND !== 'undefined') SND.play(V.cat === 'bike' ? 'bell2' : 'car');
+      toast('👑 ' + V.t + ' adicionado à garagem do Criador!');
+      save();
+    }
+    renderPanel(true); return;
+  }
   buyBem(id); if (G.bens.includes(id)) { vhG().cor[id] = vhCor(id); VH.sel[V.cat] = id; if (typeof SND !== 'undefined') SND.play(V.cat === 'bike' ? 'bell2' : 'car'); save(); }
   renderPanel(true);
 }
 function vhSell(id) { sellBem(id); renderPanel(true); }
 function vhTest(id) {
-  const V = VEIC[id], v = vhG(); if (V.carta && !G.carta) return toast('🪪 Precisas de carta de condução para fazer o test-drive.'); if (vhIdade(V) > G.idade) return toast(`🧒 Só a partir dos ${vhIdade(V)} anos.`);
-  if (v.td[id] === G.ano) return toast('🔑 Já fizeste test-drive deste modelo este ano. O vendedor quer é que compres! 😅');
+  const V = VEIC[id], v = vhG();
+  if (!G.criador) { if (V.carta && !G.carta) return toast('🪪 Precisas de carta de condução para fazer o test-drive.'); if (vhIdade(V) > G.idade) return toast(`🧒 Só a partir dos ${vhIdade(V)} anos.`); if (v.td[id] === G.ano) return toast('🔑 Já fizeste test-drive deste modelo este ano. O vendedor quer é que compres! 😅'); }
   v.td[id] = G.ano;
   trStart({ kind: V.cat === 'carro' ? 'car' : V.cat, D: { id: 'test', n: 'Test-drive na Marginal', km: 6, bio: ['cidade', 'costa'], f: 2, ico: '🔑', d: `Deste uma volta no ${V.t}. O vendedor diz que "é teu por um precinho"…`, acts: [], noVis: 1 }, veh: id, mod: V.mod, col: vhCor(id), conf: 0, vehN: V.t, dur: 13, noEv: true });
 }
@@ -12358,7 +12830,7 @@ function vhRoadUI(cat) {
   if (cat === 'bike') h += noteBox('🚲 De bicicleta só dá para destinos até 60 km. Para mais longe, apanha o comboio ou um voo!');
   return h;
 }
-function vhEnergy(n) { if (!canAct()) return false; if (G.acoes < n) { toast(`⚡ Esta viagem gasta ${n * 10} de energia. Come ou descansa primeiro.`); return false; } return true; }
+function vhEnergy(n) { if (G.criador) return true; if (!canAct()) return false; if (G.acoes < n) { toast(`⚡ Esta viagem gasta ${n * 10} de energia. Come ou descansa primeiro.`); return false; } return true; }
 function vhGo(cat, did) {
   const d = TR_ROAD.find(x => x.id === did), sel = vhSel(cat), C = VH_CAT[cat], need = d.km > 800 ? 2 : 1;
   if (sel === 'rent') { const r = vhRentOk(cat); if (r) return toast('🔑 Para alugar precisas de: ' + r + '.'); }
@@ -12539,6 +13011,492 @@ Object.assign(PANELS, {
 })();
 /* quem está em viagem aparece assim para os outros jogadores */
 if (typeof LIVE !== 'undefined' && LIVE.mpBody) { const _mb = LIVE.mpBody.bind(LIVE); LIVE.mpBody = function () { return Object.assign(_mb(), { vh: TR ? TR.kind + ':' + String(TR.D.id).replace(/[^a-z0-9]/g, '') : '' }); }; }
+</script>
+<script>/* =========================================================
+   PRÓXIMA ENCARNAÇÃO — Céu vivo e detalhes: nuvens à deriva,
+   pássaros, barcos na baía, arco-íris depois da chuva, pools
+   de luz dos candeeiros à noite, cisternas e antenas nos
+   telhados, flamboyants e mulembas nas ruas.
+   Carregado depois de city.js / mundo.js.
+   ========================================================= */
+(function () {
+  if (typeof T === 'undefined') return;
+
+  /* ---------------- ☁️ nuvens ---------------- */
+  const CLOUDS = []; window._ceuClouds = CLOUDS;   // expostas para as sombras no chão (detalhes.js)
+  function cloudTex() {
+    return ctex(256, 128, x => {
+      x.clearRect(0, 0, 256, 128);
+      for (let i = 0; i < 14; i++) {
+        const cx = 30 + Math.random() * 196, cy = 45 + Math.random() * 42, r = 18 + Math.random() * 30;
+        const g = x.createRadialGradient(cx, cy, 2, cx, cy, r);
+        g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.7, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+      }
+    });
+  }
+  function mkClouds() {
+    const tex = cloudTex(), n = GFX_HD ? 14 : 9;
+    for (let i = 0; i < n; i++) {
+      const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, opacity: .55, depthWrite: false, fog: false }));
+      s.position.set(Math.random() * 900 - 450, 65 + Math.random() * 55, Math.random() * 760 - 400);
+      const w = 45 + Math.random() * 70;
+      s.scale.set(w, w * .32, 1);
+      s.userData.v = .5 + Math.random() * 1.1;
+      worldScene.add(s); CLOUDS.push(s);
+    }
+  }
+
+  /* ---------------- 🐦 pássaros ---------------- */
+  const FLOCKS = [];
+  function mkBird() {
+    const b = new T.Group();
+    const wm = new T.MeshBasicMaterial({ color: '#1c1c22', side: T.DoubleSide });
+    const w1 = new T.Mesh(new T.PlaneGeometry(.9, .3), wm), w2 = new T.Mesh(new T.PlaneGeometry(.9, .3), wm);
+    w1.position.x = -.45; w2.position.x = .45; b.add(w1, w2);
+    b.userData = { w1, w2, ph: Math.random() * 6 };
+    return b;
+  }
+  function mkBirds() {
+    for (let f = 0; f < (GFX_HD ? 3 : 2); f++) {
+      const g = new T.Group();
+      for (let i = 0; i < 5; i++) { const b = mkBird(); b.position.set((i % 2 ? -1 : 1) * Math.ceil(i / 2) * 1.6, -Math.ceil(i / 2) * .5, -Math.ceil(i / 2) * 2.2); g.add(b); }
+      g.userData = { cx: Math.random() * 200 - 100, cz: Math.random() * 200 - 60, r: 35 + Math.random() * 45, h: 26 + Math.random() * 22, a: Math.random() * 6.3, sp: .12 + Math.random() * .1 };
+      worldScene.add(g); FLOCKS.push(g);
+    }
+  }
+
+  /* ---------------- ⛵ barcos na baía ---------------- */
+  const BOATS = [];
+  function mkBoat(x, z, col) {
+    const g = new T.Group(); g.position.set(x, 0, z);
+    const hull = mat(col || pick(['#e8e2d4', '#c8102e', '#1f63c9', '#ffcb00']));
+    const casco = mesh(bx(3.4, .8, 1.4), hull, 0, .3, 0, g);
+    casco.scale.z = 1; mesh(bx(2.2, .5, 1.1), mat('#8a6a48'), -.2, .9, 0, g);
+    mesh(cyl(.05, .06, 5.4, 6), mat('#6b4a2e'), .3, 3.2, 0, g);
+    const vela = mesh(new T.PlaneGeometry(2.2, 3.4), mat('#f7f3e8', { side: T.DoubleSide, roughness: .8 }), 1.45, 3.3, 0, g, false);
+    vela.rotation.y = .12;
+    worldScene.add(g);
+    g.userData = { bx: x, bz: z, ph: Math.random() * 6, drift: .3 + Math.random() * .5, dir: Math.random() < .5 ? 1 : -1 };
+    BOATS.push(g);
+  }
+  function mkBoats() { mkBoat(-120, -180, '#e8e2d4'); mkBoat(30, -230, '#c8102e'); if (GFX_HD) mkBoat(120, -190, '#1f63c9'); }
+
+  /* ---------------- 🌈 arco-íris depois da chuva ---------------- */
+  let RAINBOW = null, rbT = 0, chuva0 = 0;
+  function mkRainbow() {
+    const tex = ctex(64, 16, x => {
+      const cores = ['#ff5b5b', '#ffa53b', '#ffe93b', '#4cc94c', '#4b9bff', '#8a5bd6'];
+      cores.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, i * 2.2, 64, 3); });
+    });
+    const g = new T.Mesh(new T.RingGeometry(46, 60, 48, 1, 0, Math.PI),
+      new T.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false, fog: false }));
+    g.rotation.x = 0; g.position.set(40, 0, -260); // sobre a baía
+    g.renderOrder = 5; worldScene.add(g);
+    RAINBOW = g;
+  }
+
+  /* ---------------- 💡 pools de luz dos candeeiros ---------------- */
+  let poolMat = null;
+  function poolTex() {
+    return ctex(128, 128, x => {
+      const g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, 'rgba(255,214,130,.75)'); g.addColorStop(.55, 'rgba(255,200,110,.28)'); g.addColorStop(1, 'rgba(255,200,110,0)');
+      x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    });
+  }
+  const _lamp = lamp;
+  lamp = function (x, z, ry) {
+    _lamp(x, z, ry);
+    if (LITE) return;
+    if (!poolMat) { poolMat = new T.MeshBasicMaterial({ map: poolTex(), transparent: true, opacity: 0, depthWrite: false }); poolMat.name = 'lampPool'; poolMat.userData.noShadow = true; }
+    const p = new T.Mesh(new T.PlaneGeometry(8.5, 8.5), poolMat);
+    p.rotation.x = -Math.PI / 2;
+    p.position.set(x + Math.sin(ry) * 1.3, .06, z + Math.cos(ry) * 1.3);
+    p.renderOrder = 2; decor.add(p);
+  };
+
+  /* ---------------- 🛢️ telhados: cisternas, antenas, ar condicionado ---------------- */
+  const _bldg = bldg;   // a cidade constrói-se com bldg() (city.js) — o wrap tem de ser aqui
+  bldg = function (cx, cz, w, d, h, opts = {}) {
+    const b = _bldg(cx, cz, w, d, h, opts);
+    if (LITE || h < 7) return b;
+    const r = Math.random();
+    if (r < .75) {   // cisterna branca (Luanda tem milhares)
+      const c = mesh(cyl(1, 1.1, 1.4, 10), mat('#e8e8e8', { roughness: .5 }), cx + (Math.random() * .5 - .25) * (w - 2.5), h + .7, cz + (Math.random() * .5 - .25) * (d - 2.5), decor, false);
+      c.castShadow = false;
+    }
+    if (r < .5) {   // antena de TV
+      const ax = cx + (Math.random() * .6 - .3) * w, az = cz + (Math.random() * .6 - .3) * d;
+      mesh(cyl(.03, .05, 3.4, 4), mat('#3a3a3a'), ax, h + 1.7, az, decor, false);
+      mesh(bx(1.1, .04, .04), mat('#3a3a3a'), ax, h + 3, az, decor, false);
+      mesh(bx(.7, .04, .04), mat('#3a3a3a'), ax, h + 3.4, az, decor, false);
+    }
+    if (r > .55 && w > 6) {   // caixa de ar condicionado / casa das máquinas
+      mesh(bx(1.6, .9, 1.2), mat('#b9b2a6', { roughness: .8 }), cx + (Math.random() * .4 - .2) * w, h + .45, cz + (Math.random() * .4 - .2) * d, decor, false);
+    }
+    return b;
+  };
+
+  /* ---------------- 🌳 variedade de árvores: flamboyant e mulemba ---------------- */
+  function flamboyant(x, z, s = 1) {   // copa larga com flores vermelhas (as ruas de Luanda floridas)
+    const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); decor.add(g);
+    mesh(cyl(.14, .24, 2.6, 6), mat('#7a543a'), 0, 1.3, 0, g);
+    const lm = mat('#2f6e28', { roughness: .9 });
+    [[0, 3.4, 0, 2.1], [1.1, 3, .5, 1.3], [-1.1, 3.1, -.5, 1.3]].forEach(([a, b, c, r]) => mesh(sph(r, 9, 7), lm, a, b, c, g).scale.y = .62);
+    const fm = mat('#d93a2b', { roughness: .8 });
+    for (let i = 0; i < 7; i++) mesh(sph(.16, 6, 5), fm, (Math.random() - .5) * 3.4, 3.1 + Math.random() * 1.1, (Math.random() - .5) * 3.2, g, false);
+    addCol(x, z, .5, .5);
+    return g;
+  }
+  function mulemba(x, z, s = 1) {   // a árvore sagrada: tronco grosso e copa alta
+    const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); decor.add(g);
+    mesh(cyl(.42, .6, 3.6, 8), mat('#9c8a72'), 0, 1.8, 0, g);
+    const lm = mat('#3f7d2c', { roughness: .9 });
+    [[0, 4.4, 0, 1.4], [.8, 4, .4, 1], [-.8, 4.1, -.4, 1]].forEach(([a, b, c, r]) => mesh(sph(r, 8, 6), lm, a, b, c, g).scale.y = .75);
+    addCol(x, z, .9, .9);
+    return g;
+  }
+  const _treeA = treeA;
+  treeA = function (x, z, s = 1) {
+    const r = Math.random();
+    if (r < .16) return mulemba(x, z, s * 1.25);
+    if (r < .4) return flamboyant(x, z, s);
+    return _treeA(x, z, s);
+  };
+
+  /* ---------------- arranque com o mundo ---------------- */
+  const _bw = buildWorld;
+  buildWorld = function () {
+    const r = _bw.apply(this, arguments);
+    if (!LITE) { try { mkClouds(); mkBirds(); mkBoats(); mkRainbow(); } catch (e) { console.error('ceu:', e); } }
+    return r;
+  };
+
+  /* ---------------- tick (chamado do updateWorld) ---------------- */
+  const _nuvC = new T.Color('#566270');
+  window.ceuTick = function (dt, day, night, sunDir) {
+    const t = wTime;
+    // nuvens à deriva (escurecem à noite e com chuva)
+    for (const c of CLOUDS) {
+      c.position.x += c.userData.v * dt * 2;
+      if (c.position.x > 480) c.position.x = -480;
+      c.material.opacity = (.28 + day * .35) * (1 - WTH.rain * .4);
+      c.material.color.setScalar(.35 + day * .65).lerp(_nuvC, WTH.rain * .5);
+    }
+    // pássaros: voos circulares; pousam com chuva forte
+    for (const f of FLOCKS) {
+      const u = f.userData; u.a += u.sp * dt;
+      f.position.set(u.cx + Math.cos(u.a) * u.r, u.h + Math.sin(t * .7 + u.a) * 1.6, u.cz + Math.sin(u.a) * u.r);
+      f.rotation.y = -u.a - Math.PI / 2;
+      f.visible = WTH.rain < .6;
+      f.children.forEach(b => { const w = Math.sin(t * 9 + b.userData.ph) * .55; b.userData.w1.rotation.z = w; b.userData.w2.rotation.z = -w; });
+    }
+    // barcos: baloiçam com as ondas e derivam devagar
+    for (const b of BOATS) {
+      const u = b.userData;
+      u.bx += Math.sin(t * .1 + u.ph) * u.drift * dt * u.dir;
+      b.position.x = u.bx; b.position.z = u.bz;
+      b.position.y = Math.sin(u.bx * .08 + t * 1.4) * .22 + Math.cos(u.bz * .11 + t * 1.1) * .18 - .35;
+      b.rotation.z = Math.sin(t * .9 + u.ph) * .05; b.rotation.x = Math.cos(t * .7 + u.ph) * .04;
+    }
+    // 🌈 a chuva parou de dia? arco-íris sobre a baía durante 45 s
+    if (chuva0 > .3 && WTH.alvo === 0 && WTH.rain < .15 && day > .35 && rbT <= 0) rbT = 45;
+    chuva0 = WTH.rain;
+    if (RAINBOW) {
+      if (rbT > 0) { rbT -= dt; RAINBOW.material.opacity = Math.min(.55, RAINBOW.material.opacity + dt * .25) * (rbT > 5 ? 1 : Math.max(0, rbT / 5)); if (rbT <= 0) RAINBOW.material.opacity = 0; }
+      else if (RAINBOW.material.opacity > 0) RAINBOW.material.opacity = Math.max(0, RAINBOW.material.opacity - dt * .3);
+    }
+    // pools de luz acendem-se à noite
+    if (poolMat) poolMat.opacity = night * .38 * (1 - WTH.rain * .35);
+  };
+})();
+</script>
+<script>/* =========================================================
+   PRÓXIMA ENCARNAÇÃO — Detalhes vivos da cidade (onda 2):
+   🚗 faróis dos veículos à noite · 🌊 mar com a cor do dia e
+   brilho do sol · 🚦 semáforos com ciclo · 🐕🐈🐓🕊️ animais
+   de rua · 👕 estendais de roupa no musseque · 🌴 palmeiras
+   na marginal · ☁️ sombras das nuvens · 🌠 estrelas cadentes
+   · 🛰️ parabólicas nas casas · 🌫️ névoa da manhã.
+   Carregado depois de ceu.js. No modo LITE só mar + névoa.
+   ========================================================= */
+(function () {
+  if (typeof T === 'undefined') return;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function glowTex(rgb) {   // rgb = '255,243,192'
+    return ctex(64, 64, x => {
+      const g = x.createRadialGradient(32, 32, 1, 32, 32, 31);
+      g.addColorStop(0, `rgba(${rgb},.95)`); g.addColorStop(.45, `rgba(${rgb},.3)`); g.addColorStop(1, `rgba(${rgb},0)`);
+      x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    });
+  }
+
+  /* ---------------- 🌊 mar vivo ---------------- */
+  let SEA = null, GLINT = null;
+  const _seaC = new T.Color(), seaDayC = new T.Color('#137cb0'), seaNightC = new T.Color('#06182e'), seaDuskC = new T.Color('#b56a45'), seaRainC = new T.Color('#40586c');
+  function mkSea() {
+    worldScene.traverse(o => { if (!SEA && o.isMesh && o.geometry === seaGeo) SEA = o; });
+    if (!SEA) return;
+    GLINT = new T.Mesh(new T.PlaneGeometry(210, 70),
+      new T.MeshBasicMaterial({ map: glowTex('255,236,180'), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+    GLINT.rotation.x = -Math.PI / 2; GLINT.position.set(0, .25, -235); GLINT.renderOrder = 3;
+    worldScene.add(GLINT);
+  }
+
+  /* ---------------- 🚗 faróis dos veículos ---------------- */
+  let headMat = null, tailMat = null, hPoolMat = null;
+  function mkHeadlights() {
+    headMat = new T.SpriteMaterial({ map: glowTex('255,243,192'), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }); headMat.name = 'headGlow';
+    tailMat = new T.SpriteMaterial({ map: glowTex('255,59,48'), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }); tailMat.name = 'tailGlow';
+    hPoolMat = new T.MeshBasicMaterial({ map: glowTex('255,230,150'), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }); hPoolMat.name = 'headPool'; hPoolMat.userData.noShadow = true;
+    vans.forEach(v => {
+      [[2.35, .85, .68], [2.35, .85, -.68]].forEach(p => { const s = new T.Sprite(headMat); s.position.set(p[0], p[1], p[2]); s.scale.setScalar(.85); v.g.add(s); });
+      const tb = new T.Sprite(tailMat); tb.position.set(-2.3, .95, 0); tb.scale.set(1.5, .5, 1); v.g.add(tb);
+      const p = new T.Mesh(new T.PlaneGeometry(5, 2.8), hPoolMat); p.rotation.x = -Math.PI / 2; p.position.set(4.6, .07, 0); p.renderOrder = 2; v.g.add(p);
+    });
+  }
+
+  /* ---------------- 🚦 semáforos ---------------- */
+  const SEMAFS = [];
+  let semOff = null, semR = null, semY = null, semG = null, semGlow = null;
+  function semaforo(x, z, ry, off) {
+    semOff = semOff || mat('#26292e', { roughness: .6 });
+    semR = semR || new T.MeshStandardMaterial({ color: '#400f0d', emissive: '#ff2d20', emissiveIntensity: 1.7 });
+    semY = semY || new T.MeshStandardMaterial({ color: '#40350d', emissive: '#ffc400', emissiveIntensity: 1.6 });
+    semG = semG || new T.MeshStandardMaterial({ color: '#0d3318', emissive: '#25d366', emissiveIntensity: 1.7 });
+    semGlow = semGlow || (() => { const m = new T.SpriteMaterial({ map: glowTex('255,222,130'), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }); m.name = 'semGlow'; return m; })();
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; worldScene.add(g);
+    mesh(cyl(.07, .09, 3.4, 8), semOff, 0, 1.7, 0, g);
+    mesh(bx(.42, 1.08, .3), semOff, 0, 3.72, 0, g, false);
+    const ls = [0, 1, 2].map(i => mesh(sph(.13, 8, 6), semOff, 0, 4.06 - i * .35, .18, g, false));
+    const gl = new T.Sprite(semGlow); gl.position.set(0, 4.06, .35); gl.scale.setScalar(1.25); g.add(gl);
+    SEMAFS.push({ ls, gl, off, st: -1 });
+  }
+  function mkSemaforos() {
+    semaforo(6.4, 16.4, Math.atan2(-6.4, -6.4), 0);        // centro / mercado
+    semaforo(-53.6, -33.6, Math.atan2(-6.4, 6.4), 9.3);    // baixa
+    semaforo(66.4, 16.4, Math.atan2(-6.4, -6.4), 4.6);     // mutamba
+    semaforo(-6.4, 66.4, Math.atan2(6.4, -6.4), 13.9);     // centro habitacional
+  }
+
+  /* ---------------- 🐕🐈🐓🕊️ animais de rua ---------------- */
+  const ANIM = []; window._detAnim = ANIM;
+  function mkAnimal(kind, hx, hz, r) {
+    const g = new T.Group(); const legs = [];
+    if (kind === 'cao') {
+      const cm = mat(pick(['#8a6a48', '#5e4630', '#b59a76', '#3d3226']));
+      mesh(bx(.26, .3, .6), cm, 0, .42, 0, g);
+      mesh(bx(.22, .22, .24), cm, 0, .56, .36, g, false);
+      mesh(bx(.09, .06, .14), cm, 0, .5, .52, g, false);
+      mesh(bx(.05, .13, .08), cm, .08, .72, .3, g, false); mesh(bx(.05, .13, .08), cm, -.08, .72, .3, g, false);
+      const tail = mesh(cyl(.04, .02, .34, 5), cm, 0, .56, -.4, g, false); tail.rotation.x = -.9;
+      [[.09, .2], [-.09, .2], [.09, -.2], [-.09, -.2]].forEach(([lx, lz]) => legs.push(mesh(cyl(.032, .026, .32, 5), cm, lx, .16, lz, g, false)));
+    } else if (kind === 'gato') {
+      const cm = mat(pick(['#3a3a3e', '#c98a4b', '#8f8f96', '#222226']));
+      mesh(bx(.2, .24, .46), cm, 0, .32, 0, g);
+      mesh(sph(.13, 8, 6), cm, 0, .42, .28, g, false);
+      const e1 = mesh(new T.ConeGeometry(.05, .1, 4), cm, .06, .53, .26, g, false), e2 = mesh(new T.ConeGeometry(.05, .1, 4), cm, -.06, .53, .26, g, false);
+      const tail = mesh(cyl(.025, .015, .4, 5), cm, 0, .38, -.3, g, false); tail.rotation.x = -1.15;
+      [[.07, .16], [-.07, .16], [.07, -.16], [-.07, -.16]].forEach(([lx, lz]) => legs.push(mesh(cyl(.024, .02, .24, 5), cm, lx, .12, lz, g, false)));
+    } else if (kind === 'galinha') {
+      const cm = mat(pick(['#f2f2f2', '#c98a4b', '#8a4b2d']));
+      mesh(sph(.17, 8, 6), cm, 0, .27, 0, g).scale.z = 1.25;
+      mesh(sph(.09, 7, 5), cm, 0, .44, .15, g, false);
+      mesh(new T.ConeGeometry(.035, .1, 5), mat('#e8a020'), 0, .43, .26, g, false).rotation.x = Math.PI / 2;
+      mesh(bx(.03, .07, .05), mat('#d92b20'), 0, .52, .14, g, false);
+      const tl = mesh(new T.ConeGeometry(.09, .22, 5), cm, 0, .36, -.2, g, false); tl.rotation.x = -1;
+      [.05, -.05].forEach(lx => legs.push(mesh(cyl(.013, .013, .16, 4), mat('#e8a020'), lx, .08, 0, g, false)));
+    } else {   // pombo
+      const cm = mat(pick(['#8f8f96', '#6a6a72', '#b9b9c0']));
+      mesh(sph(.13, 8, 6), cm, 0, .2, 0, g).scale.z = 1.3;
+      mesh(sph(.07, 7, 5), cm, 0, .33, .11, g, false);
+      mesh(new T.ConeGeometry(.025, .07, 5), mat('#3a3a3a'), 0, .33, .19, g, false).rotation.x = Math.PI / 2;
+      const tl = mesh(bx(.12, .02, .18), cm, 0, .22, -.18, g, false); tl.rotation.x = .25;
+      [.045, -.045].forEach(lx => legs.push(mesh(cyl(.011, .011, .1, 4), mat('#c9522e'), lx, .05, 0, g, false)));
+    }
+    g.position.set(hx, 0, hz); worldScene.add(g);
+    ANIM.push({ g, legs, hx, hz, r, tx: hx, tz: hz, sp: kind === 'cao' ? 1.7 : kind === 'gato' ? 1.3 : .75, pause: rnd(0, 2.5), kind, ph: rnd(0, 6) });
+  }
+  function mkAnimais() {
+    mkAnimal('cao', 10, 18.2, 22); mkAnimal('cao', -45, 2.8, 18);
+    mkAnimal('gato', 40, 53.4, 16); mkAnimal('gato', -80, 67.2, 14);
+    for (let i = 0; i < 3; i++) mkAnimal('galinha', -150 + rnd(-8, 8), 86 + rnd(-6, 6), 13);
+    for (let i = 0; i < 4; i++) mkAnimal('pombo', -30 + rnd(-3, 3), 21 + rnd(-2, 2), 5.5);
+  }
+
+  /* ---------------- 👕 estendais de roupa ---------------- */
+  const PANOS = [];
+  function estendal(x0, x1, z, PST) {
+    const pm = mat('#6b5a44');
+    mesh(cyl(.05, .06, 1.9, 6), pm, x0, .95, z, PST);
+    mesh(cyl(.05, .06, 1.9, 6), pm, x1, .95, z, PST);
+    const L = x1 - x0, lin = mesh(cyl(.014, .014, L, 5), mat('#d8d8d8'), (x0 + x1) / 2, 1.82, z, PST, false);
+    lin.rotation.z = Math.PI / 2;
+    for (let i = 0; i < 4; i++) {
+      const geo = new T.PlaneGeometry(.78, .95); geo.translate(0, -.48, 0);
+      const p = new T.Mesh(geo, mat(pick(['#e8442e', '#f2b500', '#1f8f5f', '#2743c9', '#d12e8d', '#f2f2f2', '#ff7a1a']), { side: T.DoubleSide, roughness: .9 }));
+      p.position.set(x0 + L * (i + .7) / 4.4, 1.82, z); p.userData.ph = rnd(0, 6); p.castShadow = true;
+      worldScene.add(p); PANOS.push(p);
+    }
+  }
+
+  /* ---------------- ☁️ sombras das nuvens ---------------- */
+  const NSHAD = [];
+  let shadMat = null;
+  function mkCloudShadows() {
+    shadMat = new T.MeshBasicMaterial({ map: glowTex('10,14,22'), transparent: true, opacity: 0, depthWrite: false });
+    shadMat.name = 'cloudShad'; shadMat.userData.noShadow = true;
+    for (let i = 0; i < 5; i++) {
+      const s = new T.Mesh(new T.PlaneGeometry(75, 36), shadMat);
+      s.rotation.x = -Math.PI / 2; s.position.y = .045; s.renderOrder = 1;
+      worldScene.add(s); NSHAD.push(s);
+    }
+  }
+
+  /* ---------------- 🌠 estrelas cadentes ---------------- */
+  let starMesh = null, starLife = 0, starNext = 10, starVX = 0, starVY = 0;
+  function mkStar() {
+    starMesh = new T.Mesh(new T.PlaneGeometry(9, .3),
+      new T.MeshBasicMaterial({ map: glowTex('210,230,255'), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide }));
+    starMesh.visible = false; starMesh.rotation.x = -.45; worldScene.add(starMesh);
+  }
+
+  /* ---------------- névoa da manhã ---------------- */
+  let fogB = null;
+
+  /* ---------------- construção (hook do buildWorld) ---------------- */
+  function mkAll() {
+    mkSea();   // mar + brilho: também no LITE (1 material, 1 plano)
+    if (LITE) return;
+    mkHeadlights(); mkSemaforos(); mkAnimais(); mkCloudShadows(); mkStar();
+    const PST = new T.Group();   // estáticos fundidos num só draw call por material
+    const sv = decor; decor = PST;
+    try {
+      for (let x = -170; x <= 170; x += 14.5) {   // 🌴 marginal de palmeiras junto à baía
+        const px = x + rnd(-2.5, 2.5), pz = -97.5 + rnd(-1.2, 1.2);
+        palm(px, pz, rnd(.8, 1.15)); addCol(px, pz, .45, .45);
+      }
+      estendal(-163, -157, 85.5, PST); estendal(-147, -141, 86, PST); estendal(-136, -131, 84.8, PST);
+    } finally { decor = sv; }
+    worldScene.add(mergeStatic(PST));
+  }
+  const _bw2 = buildWorld;
+  buildWorld = function () {
+    const r = _bw2.apply(this, arguments);
+    try { mkAll(); } catch (e) { console.error('detalhes:', e); }
+    return r;
+  };
+
+  /* ---------------- 🛰️ parabólicas nas casas de blocos ---------------- */
+  const _bh = blockHouse;
+  blockHouse = function (cx, cz, c) {
+    const r = _bh(cx, cz, c);
+    if (!LITE && Math.random() < .6) {
+      const dx = cx + rnd(-2.2, 2.2), dz = cz + 1 + rnd(-2, 2);
+      mesh(cyl(.05, .06, .7, 6), mat('#5a5a5a'), dx, 3.6, dz, decor, false);
+      const dish = mesh(sph(.5, 10, 6), mat('#dcd8d0', { side: T.DoubleSide }), dx, 3.95, dz, decor, false);
+      dish.scale.y = .38; dish.rotation.x = -Math.PI / 2 + .7; dish.rotation.y = rnd(0, 6);
+    }
+    return r;
+  };
+
+  /* ---------------- tick (encadeado no ceuTick) ---------------- */
+  const _ct = window.ceuTick;
+  window.ceuTick = function (dt, day, night, sunDir) {
+    if (typeof _ct === 'function') _ct(dt, day, night, sunDir);
+    const t = wTime;
+    // 🌊 cor do mar e brilho do sol
+    if (SEA) {
+      const e = sunDir ? sunDir.y : 1;
+      _seaC.copy(seaNightC).lerp(seaDayC, day);
+      if (e < .3 && e > -.06 && day > .05) _seaC.lerp(seaDuskC, Math.max(0, 1 - Math.abs(e - .1) / .2) * .5);
+      if (WTH.rain > .02) _seaC.lerp(seaRainC, WTH.rain * .55);
+      SEA.material.color.copy(_seaC);
+      if (GLINT) {
+        GLINT.material.opacity = Math.max(0, day - .12) * .45 * (1 - WTH.rain) * Math.max(0, Math.min(1, e * 3));
+        GLINT.position.x = sunDir ? sunDir.x * 230 : 0;
+      }
+    }
+    // 🌫️ névoa da manhã (pico ~7h)
+    if (!fogB && worldScene.fog) fogB = { n: worldScene.fog.near, f: worldScene.fog.far };
+    if (fogB) {
+      const m = Math.max(0, 1 - Math.abs(dayT - .29) / .07) * (1 - WTH.rain * .5);
+      worldScene.fog.near = fogB.n * (1 - .42 * m);
+      worldScene.fog.far = fogB.f * (1 - .28 * m);
+    }
+    if (!SEMAFS.length && !ANIM.length) return;   // LITE ou mundo sem extras
+
+    // 🚗 faróis
+    if (headMat) {
+      headMat.opacity = night * (1 - WTH.rain * .3) * .95;
+      tailMat.opacity = night * .9;
+      hPoolMat.opacity = night * .3 * (1 - WTH.rain * .4);
+    }
+    // 🚦 ciclo dos semáforos (18,6 s: 8 verde · 1,4 amarelo · 9,2 vermelho)
+    for (const s of SEMAFS) {
+      const ph = (t + s.off) % 18.6, st = ph < 8 ? 2 : ph < 9.4 ? 1 : 0;   // 0 vermelho · 1 amarelo · 2 verde
+      if (st !== s.st) {
+        s.st = st;
+        s.ls[0].material = st === 0 ? semR : semOff;
+        s.ls[1].material = st === 1 ? semY : semOff;
+        s.ls[2].material = st === 2 ? semG : semOff;
+        s.gl.position.y = 4.06 - (st === 0 ? 0 : st === 1 ? 1 : 2) * .35;
+      }
+      s.gl.material.opacity = night * .75;
+    }
+    // 🐕🐈🐓🕊️ animais a deambular (escondem-se com chuva forte)
+    for (const a of ANIM) {
+      a.g.visible = WTH.rain < .5;
+      if (!a.g.visible) continue;
+      const dx = a.tx - a.g.position.x, dz = a.tz - a.g.position.z, d = Math.hypot(dx, dz);
+      if (a.pause > 0) {
+        a.pause -= dt;
+        if (a.kind === 'galinha' || a.kind === 'pombo') a.g.rotation.x = Math.max(0, Math.sin(t * 7 + a.ph)) * .4;   // a bicar
+        a.legs.forEach(l => { l.rotation.x = 0; });
+      } else if (d < .3) {
+        a.pause = rnd(.8, 3.2);
+        const ang = rnd(0, Math.PI * 2), rr = rnd(1.5, a.r);
+        a.tx = a.hx + Math.cos(ang) * rr; a.tz = a.hz + Math.sin(ang) * rr;
+      } else {
+        const vy = Math.atan2(dx, dz); let dd = vy - a.g.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+        a.g.rotation.y += dd * Math.min(1, dt * 8);
+        a.g.position.x += Math.sin(a.g.rotation.y) * a.sp * dt;
+        a.g.position.z += Math.cos(a.g.rotation.y) * a.sp * dt;
+        a.g.rotation.x = 0;
+        a.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 11 + a.ph + i * Math.PI) * .5; });
+        if (a.kind === 'pombo') a.g.position.y = Math.abs(Math.sin(t * 9 + a.ph)) * .04;
+      }
+    }
+    // 👕 panos ao vento
+    for (const p of PANOS) p.rotation.x = Math.sin(t * 1.8 + p.userData.ph) * (.14 + WTH.rain * .15) - WTH.rain * .1;
+    // ☁️ sombras das nuvens no chão
+    if (shadMat) {
+      const cl = window._ceuClouds || [];
+      NSHAD.forEach((s, i) => { const c = cl[i * 2]; if (c) { s.position.x = c.position.x; s.position.z = c.position.z + 34; } });
+      shadMat.opacity = .16 * day * (1 - WTH.rain * .5);
+    }
+    // 🌠 estrelas cadentes
+    if (starMesh) {
+      if (starLife > 0) {
+        starLife -= dt;
+        starMesh.position.x += starVX * dt; starMesh.position.y += starVY * dt;
+        starMesh.material.opacity = Math.min(.9, starLife * 2) * night;
+        if (starLife <= 0) starMesh.visible = false;
+      } else if (night > .65 && WTH.rain < .3) {
+        starNext -= dt;
+        if (starNext <= 0) {
+          starNext = rnd(14, 40); starLife = rnd(.9, 1.4);
+          starMesh.position.set(rnd(-250, 250), rnd(60, 110), rnd(-320, -60));
+          starVX = (Math.random() < .5 ? -1 : 1) * rnd(50, 85); starVY = -rnd(9, 16);
+          starMesh.rotation.z = Math.atan2(starVY, starVX);
+          starMesh.visible = true;
+        }
+      }
+    }
+  };
+})();
 </script>
 <script>/* =========================================================
    PRÓXIMA ENCARNAÇÃO — Cidades das outras províncias
@@ -14694,11 +15652,11 @@ function v2PropAct(st) {
     }
     case 'pc': {
       const v = v2G(), e = G.estudo;
-      if (v.pcAno === G.ano) return toast('🖥️ Já usaste o computador a sério este ano. Volta no próximo ano.');
+      if (v.pcAno === G.ano) { toast('🖥️ Já usaste o computador a sério este ano. Volta no próximo ano.'); if (typeof muPcBrowse === 'function') muPcBrowse(); return; }
       v.pcAno = G.ano; playerEmote('think');
       if (e && e.esf < 3) { e.esf++; toast('🖥️ Fizeste trabalhos e pesquisa online: conta como esforço nos estudos deste ano.'); }
       else { G.cunha = Math.min(1, (G.cunha || 0) + .1); toast('🖥️ Atualizaste o teu CV online: próxima candidatura com mais hipóteses.'); }
-      save(); refresh(); return;
+      save(); refresh(); if (typeof muPcBrowse === 'function') muPcBrowse(); return;
     }
     case 'roupa': return openPanel('casa', 'roupa');
     case 'talk': return v2Talk(st.npc);
@@ -16265,6 +17223,22 @@ function v4Event(e) {
       return true;
     }
     case 'kz': { const v = Math.max(0, Math.min(5000000, +e.v || 0)); G.dinheiro += v; addLog(`💸 <b>${esc(e.de)}</b> enviou-te ${kzShort(v)} pelo DarkCell Money.`, 'gold'); ban('💸', e.de, `enviou-te ${kzShort(v).replace(/<[^>]+>/g, '')}`, e.id); try { SND.play('coin'); } catch (x) { } save(); refresh(); return true; }
+    case 'aviso': {   // 📨 mensagem privada da administração
+      const txt = String(e.txt || '').slice(0, 300);
+      addLog('📨 <b>Administração:</b> ' + esc(txt), 'gold');
+      try { SND.play('notif'); SND.vib([60, 50, 60]); } catch (x) { }
+      openModal(`<div class="mico">📨</div><h3 style="margin:0 0 4px">Mensagem da administração</h3><p class="center" style="line-height:1.5">${esc(txt)}</p><div class="choices"><button class="btn btn-yel" onclick="closeModal()">Entendido</button></div>`);
+      return true;
+    }
+    case 'adm_kz': {   // 👑 o Criador dá (ou tira) kumbu
+      const v = Math.max(-1e12, Math.min(1e12, +e.v || 0)); if (!v) return true;
+      G.dinheiro = Math.max(0, G.dinheiro + v);
+      if (e.chuva) { addLog(`🌧️💸 <b>Chuva de kumbu!</b> O Criador ofereceu <b>${kzShort(v)}</b> a toda a gente online.`, 'gold'); ban('🌧️💸', 'O Criador', `fez chover ${kzShort(v).replace(/<[^>]+>/g, '')} para ti!`); }
+      else { addLog(`${v > 0 ? '💰' : '📉'} <b>O Criador</b> ${v > 0 ? 'deu-te' : 'tirou-te'} <b>${kzShort(Math.abs(v))}</b>.`, 'gold'); ban(v > 0 ? '💰' : '📉', 'O Criador', `${v > 0 ? 'deu-te' : 'tirou-te'} ${kzShort(Math.abs(v)).replace(/<[^>]+>/g, '')}`); }
+      try { SND.play('coin'); } catch (x) { } save(); refresh(); return true;
+    }
+    case 'solto': addLog('🔓 <b>O Criador soltou-te!</b> A tua ficha criminal ficou limpa.', 'gold'); ban('🔓', 'O Criador', 'soltou-te — ficha limpa'); try { SND.play('notif'); } catch (x) { } return true;
+    case 'mute': addLog(`🔇 <b>O Criador silenciou-te</b> no chat durante ${Math.round((+e.secs || 600) / 60)} minutos.`, 'bad'); ban('🔇', 'O Criador', 'silenciou-te no chat'); return true;
     case 'presente': {
       const g = V4_GIFTS.find(x => x.id === e.g) || { ico: '🎁', t: 'um presente', fx: { felicidade: 3 } };
       let extra = '';
@@ -20074,6 +21048,961 @@ body.in-int #wtHud{top:192px}
 </style>`);
 </script>
 <script>/* =========================================================
+   VIDA 8 — "CICLO DA VIDA"
+   O bloco que fecha a história de uma vida:
+   · Filhos que crescem A SÉRIO: desempenho escolar, adolescência,
+     universidade/trabalho, saem de casa, dão-te netos e ajudam-te
+     na velhice
+   · Velhice jogável: reforma, domingos com os netos, respeito
+   · Testamento: decides quem herda (cônjuge, filhos ou caridade)
+   · Herança entre encarnações: a tua próxima vida começa com
+     uma parte do que esta vida construiu (ou só karma, se
+     doares tudo)
+   ========================================================= */
+
+/* ---------- estado ---------- */
+function v8G() { G.v8 = G.v8 || { test: null, testAno: 0, netosVistos: 0, velho: false }; return G.v8; }
+const V8_JOVEM = ['biscateiro(a)', 'vendedor(a) ambulante', 'ajudante de obras', 'estafeta de mota'];
+const V8_MEDIO = ['caixa de loja', 'cabeleireiro(a)', 'mecânico(a)', 'copeiro(a)', 'segurança', 'costureiro(a)'];
+const V8_BOM = ['professor(a)', 'enfermeiro(a)', 'técnico(a) de informática', 'contabilista', 'funcionário(a) público'];
+const V8_UNI = ['engenheiro(a)', 'advogado(a)', 'médico(a)', 'programador(a)', 'gestor(a)'];
+function v8KidInit(f) {
+  if (f.desemp === undefined) f.desemp = f.escola === 'privada' ? R(50, 75) : R(25, 55);
+  if (f.saude === undefined) f.saude = R(55, 90);
+  return f;
+}
+function v8Netos() { return G.filhos.reduce((s, f) => s + (f.netos || 0), 0); }
+
+/* ---------- tick anual: os filhos vivem a própria vida ---------- */
+function v8KidTick() {
+  const v8 = v8G();
+  G.filhos.forEach(f => {
+    v8KidInit(f);
+    const n1 = f.nome.split(' ')[0];
+    /* --- infância: desempenho escolar --- */
+    if (f.idade >= 6 && f.idade <= 12) {
+      f.desemp = Math.max(0, Math.min(100, f.desemp + (f.escola === 'privada' ? R(4, 9) : R(0, 5)) + (f.expl ? R(3, 6) : 0) - (f.rel < 30 ? 4 : 0)));
+      if (chance(.06)) addLog(`📚 ${n1} ${f.desemp >= 60 ? 'passou com distinção! A professora elogiou-o(a) na reunião' : 'teve dificuldades este ano'}.`, f.desemp >= 60 ? 'good' : '');
+    }
+    /* --- adolescência: a fase difícil --- */
+    if (f.idade >= 13 && f.idade <= 17) {
+      f.desemp = Math.max(0, Math.min(100, f.desemp + (f.escola === 'privada' ? R(2, 7) : R(-1, 4)) + (f.expl ? R(2, 5) : 0)));
+      if (f.rel < 35 && chance(.12)) {
+        const p = pick(['chegou a casa de madrugada sem dizer nada', 'faltou às aulas uma semana inteira', 'andou em más companhias no bairro']);
+        f.desemp = Math.max(0, f.desemp - 8);
+        addLog(`😤 Adolescência difícil: ${n1} ${p}. A relação precisa de atenção. ` + fx({ felicidade: -5 }), 'bad');
+      } else if (f.rel > 75 && chance(.1)) {
+        addLog(`🌟 ${n1} ${pick(['ganhou um prémio na escola', 'ajudou nos afazeres de casa sem ninguém pedir', 'disse que quer ser como tu quando crescer'])}. ` + fx({ felicidade: 6 }), 'good');
+      }
+    }
+    /* --- maioridade: o futuro decide-se pelo desempenho --- */
+    if (f.idade === 18 && !f.trabalho) {
+      if (f.desemp >= 65) {
+        f.uni = true; f.uniAno = 1;
+        addLog(`🎓 ${n1} entrou na universidade! ${f.escola === 'privada' ? 'Os anos de colégio valeram a pena.' : 'Um orgulho para a família!'} ` + fx({ felicidade: 10, fama: 2 }), 'gold');
+      } else if (f.desemp >= 40) {
+        f.trabalho = pick(V8_MEDIO); f.sal = R(900000, 2200000);
+        addLog(`💼 ${n1} começou a trabalhar como ${f.trabalho}.`, 'good');
+      } else {
+        f.trabalho = pick(V8_JOVEM); f.sal = R(300000, 800000);
+        addLog(`🧢 ${n1} deixou a escola e virou ${f.trabalho} para se orientar na vida.`);
+      }
+    }
+    /* --- universidade do filho/a --- */
+    if (f.uni) {
+      f.uniAno = (f.uniAno || 1) + 1;
+      if (f.uniAno <= 4) { const p = Math.round(1800000 * (cid().custo || 1)); G.dinheiro -= Math.min(G.dinheiro, p); }
+      else { f.uni = false; f.trabalho = pick(V8_UNI); f.sal = R(3500000, 9000000); addLog(`🎓 ${n1} formou-se e arranjou emprego como ${f.trabalho}! A família inteira celebrou. ` + fx({ felicidade: 14, fama: 3 }), 'gold'); }
+    }
+    /* --- sair de casa --- */
+    if (!f.casa && f.idade >= 21 && f.trabalho && chance(.3)) {
+      f.casa = true;
+      addLog(`🏠 ${n1} saiu de casa: arrendou um quarto e começou a vida própria. ` + fx({ felicidade: 4, karma: 1 }), 'gold');
+    }
+    /* --- netos! --- */
+    if (f.casa && f.idade >= 24 && f.idade <= 42 && chance(.14)) {
+      f.netos = (f.netos || 0) + 1;
+      addLog(`👶 ${n1} deu-te ${f.netos > 1 ? 'mais um neto' : 'o teu primeiro neto'}! ${pick(['O choro do bebé encheu a casa de alegria.', 'A família cresceu.', 'Já és avô/avó!'])} ` + fx({ felicidade: 12 }), 'gold');
+    }
+    /* --- filhos adultos ajudam na tua velhice --- */
+    if (G.idade >= 60 && f.trabalho && f.rel > 55 && chance(.7)) {
+      const aj = Math.round((f.sal || 800000) * R(8, 18) / 100);
+      if (aj > 0) { G.dinheiro += aj; addLog(`💸 ${n1} mandou ${kz(aj)} para ajudar em casa. ${f.rel > 80 ? '"Pai/Mãe, cuidaste de mim, agora cuido eu de ti."' : ''} ` + fx({ felicidade: 6 }), 'good'); }
+    }
+    f.rel = clamp(f.rel);
+  });
+  /* --- chegada à velhice --- */
+  if (G.idade === 60 && !v8.velho) {
+    v8.velho = true;
+    addLog(`🎖️ Chegaste aos 60! O bairro já te trata com respeito de mais velho. ${G.filhos.length ? 'Os teus filhos olham por ti.' : ''} ` + fx({ karma: 2, felicidade: 5 }), 'gold');
+    if (typeof newsPub === 'function') newsPub(`🎖️ ${G.nome} completou 60 anos em ${G.cidade.prov}, rodeado(a) pela família.`);
+  }
+  /* --- domingo com os netos --- */
+  if (G.idade >= 60 && v8Netos() > 0 && chance(.35)) {
+    addLog(`🧒 Domingo com ${v8Netos() > 1 ? 'os netos' : 'o neto'}: almoço em família, risadas e histórias do teu tempo. ` + fx({ felicidade: 8, saude: 2 }), 'good');
+  }
+}
+(function () { const _age = ageUpLogic; ageUpLogic = function () { const r = _age.apply(this, arguments); try { if (G && G.vivo) v8KidTick(); } catch (e) { console.error(e); } return r; }; })();
+
+/* ---------- interações novas no painel da família ---------- */
+function v8Explicador(i) {
+  const f = G.filhos[i]; if (!f) return;
+  const p = Math.round(350000 * (cid().custo || 1));
+  doAct(p, () => { f.expl = G.ano; v8KidInit(f); f.desemp = Math.min(100, f.desemp + R(4, 8)); return `📖 Pagaste um explicador para ${f.nome.split(' ')[0]} (${kz(p)}/ano). As notas já estão a subir! ` + fx({ karma: 1 }); }, 'love');
+}
+function v8DarDinheiro(i) {
+  const f = G.filhos[i]; if (!f) return;
+  const v = Math.round(100000 * (cid().custo || 1));
+  doAct(v, () => { f.rel = clamp(f.rel + 6); return `💸 Deste ${kz(v)} a ${f.nome.split(' ')[0]}${f.casa ? ' para a casa dele(a)' : ''}. ` + fx({ felicidade: 3, karma: 2 }); }, 'love');
+}
+function v8NetosUI() {
+  const n = v8Netos(); if (!n) return '';
+  const v8 = v8G();
+  return sec(`👶 Netos (${n})`) + list([btnItem('🧒', 'Passar o domingo com ' + (n > 1 ? 'os netos' : 'o neto'), 'Alegria garantida', 'Grátis', 'v8VerNetos()', v8.netosVistos === G.ano)]);
+}
+function v8VerNetos() {
+  const v8 = v8G(); if (v8.netosVistos === G.ano) return;
+  v8.netosVistos = G.ano; playerEmote('cheer');
+  addLog(`🧒 Um domingo inteiro com ${v8Netos() > 1 ? 'os netos' : 'o neto'}: contaste histórias, deste doces e ouviste "conta outra vez!". ` + fx({ felicidade: 10, saude: 1 }), 'good');
+  save(); refresh();
+}
+/* testamento + enriquecer as linhas dos filhos no painel */
+(function () {
+  const _fam = familiaUI;
+  familiaUI = function () {
+    let h = _fam.apply(this, arguments);
+    if (G.idade >= 18) h += sec('📜 Testamento') + list([btnItem('📜', G.v8 && G.v8.test ? 'Testamento feito ✅' : 'Fazer o testamento', v8TestDesc(), G.v8 && G.v8.test ? 'Rever' : 'Grátis', 'v8TestUI()')]);
+    if (G.idade >= 18) h += v8NetosUI();
+    return h;
+  };
+})();
+function v8TestDesc() {
+  const t = G.v8 && G.v8.test;
+  return { conjuge: 'Tudo para o cônjuge', filhos: 'Dividido pelos filhos', caridade: 'Doado à caridade (+karma)' }[t] || 'Decide quem herda o que construíste — a tua próxima encarnação pode receber uma parte';
+}
+function v8TestUI() {
+  if (G.idade < 18) return toast('Só a partir dos 18 anos.');
+  const pat = patrimonio();
+  openModal(`<div class="mico">📜</div><h3>Testamento</h3>
+    <p class="center">Património atual: <b>${kzShort(pat)}</b><br><span class="dim">Escolhe quem herda. Com herdeiros na família, <b>12% do património fica guardado para a tua próxima encarnação</b>. Se doares tudo à caridade, a próxima vida começa sem dinheiro mas com <b>karma muito forte</b>.</span></p>
+    <div class="choices">
+      ${G.parceiro && G.parceiro.casado ? `<button class="choice" onclick="v8Test('conjuge')">💍 Cônjuge<small>${esc(G.parceiro.nome.split(' ')[0])} herda tudo</small></button>` : ''}
+      ${G.filhos.length ? `<button class="choice" onclick="v8Test('filhos')">👶 Filhos<small>dividido em partes iguais (${G.filhos.length})</small></button>` : ''}
+      <button class="choice" onclick="v8Test('caridade')">🕊️ Caridade<small>tudo para quem precisa · +karma</small></button>
+      ${!G.parceiro && !G.filhos.length ? '<p class="dim center">Sem cônjuge nem filhos: só a caridade garante destino aos teus bens — sem herdeiros o Estado fica com tudo.</p>' : ''}
+      <button class="choice" onclick="closeModal()">Fechar</button>
+    </div>`);
+}
+function v8Test(t) {
+  const v8 = v8G(); v8.test = t; v8.testAno = G.ano;
+  closeModal();
+  addLog(`📜 Testamentо assinado no notário: ${v8TestDesc()}.`, 'good');
+  toast('📜 Testamento registado.');
+  save(); refresh();
+}
+
+/* ---------- morte completa: funeral + herança entre encarnações ---------- */
+(function () {
+  const _dd = deathData;
+  deathData = function (causa) {
+    const d = _dd.apply(this, arguments);
+    try {
+      const v8 = G.v8 || {};
+      const fam = (G.parceiro ? 1 : 0) + G.filhos.length + G.amigos.filter(a => a.rel > 40).length;
+      const netos = G.filhos.reduce((s, f) => s + (f.netos || 0), 0);
+      /* funeral */
+      const presentes = Math.min(200, fam * 3 + netos * 2 + (G.stats.fama > 30 ? 40 : 0) + (G.stats.karma > 60 ? 15 : 0));
+      const funeral = fam === 0 ? 'O funeral foi simples e silencioso — não havia ninguém para te chorar. 😔'
+        : `O funeral juntou ${presentes} pessoas${netos ? `, incluindo ${netos} neto(s)` : ''}. ${G.stats.karma > 60 ? 'O bairro inteiro veio dar o último adeus.' : 'A família chorou-te com saudade.'}`;
+      /* herança */
+      let her = 0, herTxt = '';
+      const temFamilia = (G.parceiro && G.parceiro.casado) || G.filhos.length;
+      if (v8.test === 'caridade') {
+        meta.karmaBonus = Math.min(12, (meta.karmaBonus || 0) + 6);
+        herTxt = `🕊️ Doaste <b>${kzShort(d.patrimonio)}</b> à caridade. A tua alma vai leve — a próxima encarnação recebe o karma, não o dinheiro.`;
+      } else if (v8.test || temFamilia) {
+        her = Math.min(50000000, Math.round(d.patrimonio * .12));
+        if (her > 10000) {
+          meta.heranca = her; meta.herancaDe = G.nome;
+          const quem = v8.test === 'conjuge' ? 'o cônjuge' : v8.test === 'filhos' ? 'os filhos' : 'a família';
+          herTxt = `📜 ${quem.charAt(0).toUpperCase() + quem.slice(1)} herdou ${kzShort(d.patrimonio - her)} conforme o testamento. A família guardou <b>${kzShort(her)}</b> para a tua próxima encarnação.`;
+        } else herTxt = '📜 O património era pequeno; a família dividiu o que havia.';
+      } else {
+        herTxt = '🏛️ Sem testamento nem herdeiros: o Estado ficou com tudo. Na próxima vida, trata de ter família…';
+      }
+      d.destino += `<br><span style="opacity:.85">${funeral}</span><br>${herTxt}`;
+      const vid = meta.vidas[meta.vidas.length - 1];
+      if (vid) { vid.heranca = her; vid.testamento = v8.test || null; vid.netos = netos; }
+      Acc.persist(null, meta);
+      if (typeof newsPub === 'function' && presentes > 30) newsPub(`🕯️ O funeral de ${G.nome} juntou ${presentes} pessoas em ${G.cidade.prov}.`);
+    } catch (e) { console.error(e); }
+    return d;
+  };
+  /* a herança chega na nova vida */
+  const _nl = newLife;
+  newLife = function () {
+    const g = _nl.apply(this, arguments);
+    try {
+      if (meta.heranca && meta.heranca > 0) {
+        G.dinheiro += meta.heranca;
+        addLog(`📜 <b>Herança de outra vida!</b> A família de ${esc(meta.herancaDe || 'um antepassado')} guardou ${kz(meta.heranca)} que chegou até ti nesta encarnação.`, 'gold');
+        toast(`📜 Recebeste ${kzShort(meta.heranca)} de herança da tua vida passada!`);
+        meta.heranca = 0; meta.herancaDe = null;
+        Acc.persist(null, meta);
+      }
+    } catch (e) { console.error(e); }
+    return g;
+  };
+})();
+</script>
+<script>/* =========================================================
+   VIDA 9 — "VIDA PRÁTICA" (realismo do dia a dia)
+   · Estações de Angola: época das chuvas (out–abr) e cacimbo
+     (mai–set) mudam o tempo, os preços e a saúde
+   · Micro-negócios: zungueira, banca de recargas, cantina
+   · Carro a sério: combustível, revisão, seguro, multas
+   · Higiene: banho, roupa, casa — o bairro repara em ti
+   · Saúde mental: stress, burnout, psicólogo, férias
+   Abre com Menu ☰ → 🧺 Vida prática
+   ========================================================= */
+
+/* ================= 1. ESTAÇÕES DE ANGOLA ================= */
+function v9Estacao() {
+  const mes = new Date().getMonth();   // 0=jan … 11=dez
+  const chuvas = mes >= 9 || mes <= 3; // outubro a abril
+  return chuvas
+    ? { id: 'chuvas', ico: '🌧️', nome: 'Época das chuvas', desc: 'Chove forte, a comida sobe ~12%, o paludismo anda à solta e as estradas alagam.' }
+    : { id: 'cacimbo', ico: '🌤️', nome: 'Cacimbo', desc: 'Seco e fresco. Menos paludismo, preços normais e festas no bairro.' };
+}
+/* o céu segue a estação (mais chuva de out–abr, quase nenhuma no cacimbo) */
+setInterval(() => {
+  try {
+    if (typeof WTH === 'undefined') return;
+    const e = v9Estacao();
+    if (e.id === 'chuvas' && WTH.alvo === 0 && chance(.35)) { WTH.alvo = .55 + Math.random() * .45; if (WTH.proxT > 60) WTH.proxT = 20; }
+    if (e.id === 'cacimbo' && WTH.alvo > 0 && chance(.5)) WTH.alvo = 0;
+  } catch (e) { }
+}, 25000);
+/* preços sobem na época das chuvas */
+(function () {
+  const _cv = custoVida;
+  custoVida = function () {
+    const r = _cv.apply(this, arguments);
+    if (v9Estacao().id === 'chuvas' && r.c > 0) { r.c = Math.round(r.c * 1.12); (r.det = r.det || []).push('🌧️ época das chuvas: comida mais cara'); }
+    return r;
+  };
+})();
+
+/* ================= 2. MICRO-NEGÓCIO PRÓPRIO ================= */
+const V9_NEG = {
+  zungueira: { ico: '🧺', t: 'Zungueira (venda na rua)', p: 150000, rend: [600000, 1400000], d: 'Vendes fruta, pão e doces na rua. Pouco investimento, lucro certo, mas a fiscalização chateia.' },
+  recargas: { ico: '📱', t: 'Banca de recargas', p: 400000, rend: [1200000, 2600000], d: 'Vendes recargas e movimentos de dinheiro numa esquina movimentada.' },
+  cantina: { ico: '🍲', t: 'Cantina caseira', p: 1500000, rend: [2500000, 6000000], d: 'Cozinhas muamba e funje para o bairro inteiro. Dá trabalho, mas enche.' },
+};
+function v9AbrirNeg(tipo) {
+  const N = V9_NEG[tipo], v9 = v9G();
+  if (v9.neg) return toast('Já tens um micro-negócio. Fecha-o primeiro se quiseres mudar.');
+  doAct(N.p, () => {
+    v9.neg = { tipo, desde: G.ano, licenca: false };
+    return `${N.ico} Abriste a tua <b>${N.t}</b>! O bairro já sabe. ` + fx({ felicidade: 8, fama: 2 });
+  }, 'cheer');
+}
+function v9Licenca() {
+  const v9 = v9G(); if (!v9.neg || v9.neg.licenca) return;
+  doAct(120000, () => { v9.neg.licenca = true; return '🪪 Licença de venda ambulante tirada no SIAC! A fiscalização já não te chateia. ' + fx({ karma: 1 }); });
+}
+function v9FecharNeg() {
+  const v9 = v9G(); if (!v9.neg) return;
+  const N = V9_NEG[v9.neg.tipo];
+  if (!confirm(`Fechar a ${N.t}? Recebes de volta metade do investimento.`)) return;
+  G.dinheiro += Math.round(N.p / 2); v9.neg = null;
+  addLog(`📦 Fechaste a ${N.t}.`, ''); save(); refresh(); renderPanel(false);
+}
+function v9NegTick() {   // rendimento anual do micro-negócio
+  const v9 = v9G(); if (!v9.neg) return;
+  const N = V9_NEG[v9.neg.tipo];
+  let v = Math.round(R(N.rend[0], N.rend[1]) * (cid().custo || 1));
+  if (v9Estacao().id === 'cacimbo') v = Math.round(v * 1.1);   // cacimbo: mais gente na rua
+  if (v9.neg.tipo === 'zungueira' && !v9.neg.licenca && chance(.18)) {
+    const multa = Math.min(G.dinheiro, 80000);
+    G.dinheiro -= multa;
+    addLog(`🚨 A fiscalização apreendeu a tua mercadoria! Multa de ${kz(multa)}. Tira a licença no SIAC para trabalhares descansado(a). ` + fx({ felicidade: -6 }), 'bad');
+    return;
+  }
+  G.dinheiro += v;
+  addLog(`${N.ico} A tua ${N.t} rendeu ${kzShort(v)} este ano${v9.neg.licenca ? '' : ' (sem licença)'}.`, 'good');
+}
+
+/* ================= 3. CARRO A SÉRIO ================= */
+const V9_CARROS = ['moto', 'carro', 'carronovo', 'jeep', 'hiace'];   // carroel é elétrico: sem combustível
+function v9TemCarro() { return G.bens.some(b => V9_CARROS.includes(b)); }
+function v9Carro() { const v9 = v9G(); v9.carro = v9.carro || { comb: 55, rev: G.ano, seguro: false }; return v9.carro; }
+function v9Abastecer() {
+  const c = v9Carro(), falta = 100 - c.comb, preco = Math.round(falta * 900 * (cid().custo || 1));
+  if (falta < 5) return toast('⛽ O depósito está quase cheio.');
+  doAct(preco, () => { c.comb = 100; return `⛽ Depósito cheio por ${kz(preco)}. A bomba estava ${v9Estacao().id === 'chuvas' ? 'cheia por causa das cheias' : 'vazia'}.`; });
+}
+function v9Revisao() {
+  const c = v9Carro();
+  doAct(150000, () => { c.rev = G.ano; return '🔧 Revisão feita: travões, óleo e pneus em dia. O carro anda seguro. ' + fx({ felicidade: 2 }); });
+}
+function v9Seguro() {
+  const c = v9Carro();
+  doAct(250000, () => { c.seguro = true; c.seguroAno = G.ano; return '📄 Seguro contra todos os riscos ativado por 1 ano. Agora andas descansado(a).'; });
+}
+function v9CarroTick() {
+  if (!v9TemCarro()) return;
+  const c = v9Carro();
+  c.comb = Math.max(0, c.comb - R(18, 30));
+  if (c.seguro && G.ano - (c.seguroAno || 0) >= 1) { c.seguro = false; addLog('📄 O seguro do carro expirou. Renova no painel Vida Prática.'); }
+  if (c.comb <= 0) {
+    addLog('⛽ <b>Ficaste sem combustível!</b> O carro está parado até abasteceres.', 'bad');
+    if (G.emprego && G.emprego.id === 'yango') { addLog('🚕 Sem combustível não fizeste corridas de Kandonga este ano.', 'bad'); return; }
+  }
+  if (c.comb > 0 && chance(.07)) {   // acidente
+    const semRev = G.ano - c.rev >= 2;
+    if (chance(semRev ? .3 : .1)) {
+      const rep = R(200000, 900000);
+      if (c.seguro) { const fr = Math.round(rep * .15); G.dinheiro = Math.max(0, G.dinheiro - fr); addLog(`💥 Bateste o carro! O seguro cobriu quase tudo — pagaste só a franquia de ${kz(fr)}. ` + fx({ felicidade: -4 }), 'bad'); }
+      else { G.dinheiro = Math.max(0, G.dinheiro - rep); addLog(`💥 Bateste o carro${semRev ? ' (a revisão estava atrasada!)' : ''}! Sem seguro pagaste a reparação toda: ${kz(rep)}. ` + fx({ felicidade: -8, saude: -3 }), 'bad'); }
+    }
+  }
+  if (c.comb > 0 && chance(.05)) { const m = 25000; G.dinheiro = Math.max(0, G.dinheiro - m); addLog(`🚓 Operação stop: multa de ${kz(m)} por ${pick(['excesso de velocidade', 'falta de triângulo', 'estacionamento proibido'])}.`, 'bad'); }
+}
+
+/* ================= 4. HIGIENE E ROTINA ================= */
+function v9Hig() { const v9 = v9G(); if (v9.hig === undefined) v9.hig = 80; return v9.hig; }
+function v9Banho() {
+  const rua = G.casa.tipo === 'rua';
+  doAct(rua ? 0 : 3000, () => { v9G().hig = clamp(v9Hig() + (rua ? 18 : 35)); return rua ? '🚿 Banho no rio. Não é a mesma coisa, mas refresca. ' + fx({ aparencia: 2 }) : '🚿 Banho demorado com água quente e sabonete bom. Cheiras a novo(a)! ' + fx({ aparencia: 3, felicidade: 3 }); });
+}
+function v9Roupa() { doAct(8000, () => { v9G().hig = clamp(v9Hig() + 12); return '🧺 Roupa lavada e estendida ao sol. A vizinha até elogiou o cheiro. ' + fx({ aparencia: 2, karma: 1 }); }); }
+function v9Limpar() {
+  if (G.casa.tipo === 'rua') return toast('Não tens casa para limpar.');
+  doAct(0, () => '🧹 Limpaste a casa toda: varrer, esfregar, arrumar. O lar agradece. ' + fx({ felicidade: 3, karma: 1 }));
+}
+function v9HigTick() {
+  const v9 = v9G(); v9.hig = clamp(v9Hig() - R(9, 15));
+  if (v9.hig < 30) {
+    fx({ aparencia: -3, felicidade: -2 });
+    if (chance(.5)) addLog(`🫢 ${pick(['As pessoas afastaram-se de ti no candongueiro', 'Um amigo disse baixinho: "mano, toma um banho"', 'As moscas andam atrás de ti'])}. A higiene está em baixo — toma banho!`, 'bad');
+  }
+}
+
+/* ================= 5. SAÚDE MENTAL ================= */
+function v9Stress() { const v9 = v9G(); if (v9.stress === undefined) v9.stress = 25; return v9.stress; }
+function v9Psicologo() {
+  doAct(80000, () => { v9G().stress = clamp(v9Stress() - 35); return '🧠 Uma hora de terapia: falaste de tudo e saíste mais leve. ' + fx({ felicidade: 6 }); }, 'think');
+}
+function v9Ferias() {
+  if (!G.emprego) return toast('Precisas de emprego para gozar férias.');
+  const p = Math.round(300000 * (cid().custo || 1));
+  doAct(p, () => { v9G().stress = clamp(v9Stress() - 50); return `🏖️ Uma semana de férias na Ilha: praia, peixe grelhado e zero despertador. ` + fx({ felicidade: 12, saude: 3 }); }, 'cheer');
+}
+function v9StressTick() {
+  const v9 = v9G(); let s = v9Stress();
+  if (G.emprego) s += 7;
+  if (G.part) s += 4;
+  if (G.emprestimo && G.emprestimo.divida > 0) s += 6;
+  if (G.preso > 0) s += 15;
+  if (G.parceiro) s -= 4;
+  if (typeof v8Netos === 'function' && G.idade >= 60 && v8Netos() > 0) s -= 3;   // os netos alegram a velhice
+  s -= 3;   // recuperação natural
+  v9.stress = clamp(s);
+  if (v9.stress >= 80 && !v9.burnout) {
+    v9.burnout = true;
+    fx({ saude: -8, felicidade: -10 });
+    addLog('🧠⚠️ <b>Burnout!</b> Acordaste sem forças nem vontade de sair da cama. O corpo parou por ti — tira férias ou fala com um psicólogo.', 'bad');
+    if (typeof newsPub === 'function' && G.stats.fama > 40) newsPub(`🧠 ${G.nome} afastou-se do trabalho por esgotamento. Saúde mental importa!`);
+  } else if (v9.stress < 50 && v9.burnout) {
+    v9.burnout = false;
+    addLog('🧠 Recuperaste do esgotamento. Estás de volta, com mais calma. ' + fx({ felicidade: 5 }), 'good');
+  }
+}
+
+/* ================= estado + tick anual ================= */
+function v9G() { G.v9 = G.v9 || {}; return G.v9; }
+(function () {
+  const _age = ageUpLogic;
+  ageUpLogic = function () {
+    const r = _age.apply(this, arguments);
+    try {
+      if (G && G.vivo) {
+        const e = v9Estacao(), e0 = v9G().est;
+        if (e0 !== e.id) { v9G().est = e.id; addLog(`${e.ico} Começou <b>${e.nome === 'Época das chuvas' ? 'a época das chuvas' : 'o cacimbo'}</b>. ${e.desc}`); }
+        if (e.id === 'chuvas' && chance(.2)) addLog(`🌧️ Choveu torrencialmente: ${pick(['a estrada alagou e o candongueiro atrasou-se', 'a baixa ficou cheia de água', 'o telhado pingou a noite toda'])}.`);
+        if (e.id === 'chuvas' && chance(.12)) addLog('🦟 Com as chuvas veio o paludismo ao bairro — cuida da tua saúde no Hospital.', 'bad');
+        if (e.id === 'cacimbo' && chance(.25)) addLog(`🌤️ No cacimbo: ${pick(['festa de bairro com kizomba até tarde', 'pesca boa na Ilha', 'tardes frescas perfeitas para o pelouro'])}. ` + fx({ felicidade: 3 }), 'good');
+        v9NegTick(); v9CarroTick(); v9HigTick(); v9StressTick();
+      }
+    } catch (err) { console.error(err); }
+    return r;
+  };
+})();
+
+/* ================= PAINEL "🧺 VIDA PRÁTICA" ================= */
+function v9TabNeg() {
+  const v9 = v9G(), n = v9.neg;
+  if (n) {
+    const N = V9_NEG[n.tipo];
+    return `<div class="card"><b>${N.ico} ${N.t}</b><br><span class="dim">${N.d}</span><br><span class="dim">Desde o ano ${n.desde} · ${n.licenca ? '🪪 licenciado ✅' : '⚠️ sem licença'}</span></div>`
+      + list([
+        !n.licenca ? btnItem('🪪', 'Tirar licença no SIAC', 'A fiscalização deixa-te em paz', '120 mil', 'v9Licenca()') : '',
+        btnItem('📦', 'Fechar o negócio', 'Recebes metade do investimento', '', 'v9FecharNeg()'),
+      ].filter(Boolean));
+  }
+  return '<p class="dim" style="padding:4px 2px">O teu próprio negócio: rende todos os anos, sem patrão.</p>'
+    + list(Object.keys(V9_NEG).map(k => { const N = V9_NEG[k]; return btnItem(N.ico, N.t, `${N.d} Rende ~${kzShort(N.rend[0])}–${kzShort(N.rend[1])}/ano`, kzShort(N.p), `v9AbrirNeg('${k}')`, G.idade < 16); }));
+}
+function v9TabCarro() {
+  if (!v9TemCarro()) return '<p class="dim center" style="padding:24px">🚗 Ainda não tens carro nem motorizada.<br>Compra um em <b>Banco → Bens</b> (o elétrico não gasta combustível!).</p>';
+  const c = v9Carro();
+  return `<div class="card"><b>🚗 O teu veículo</b><br>⛽ Combustível: <b>${Math.round(c.comb)}%</b> · 🔧 Revisão: ${G.ano - c.rev === 0 ? 'em dia ✅' : `há ${G.ano - c.rev} ano(s) ⚠️`} · 📄 Seguro: ${c.seguro ? 'ativo ✅' : 'não tens ⚠️'}</div>`
+    + list([
+      btnItem('⛽', 'Abastecer', 'Bomba de gasolina', `~${kzShort(Math.round((100 - c.comb) * 900))}`, 'v9Abastecer()', c.comb > 95),
+      btnItem('🔧', 'Revisão anual', 'Menos acidentes, motor saudável', '150 mil', 'v9Revisao()', G.ano - c.rev < 1),
+      btnItem('📄', 'Seguro (1 ano)', 'Acidente? Pagas só 15%', '250 mil', 'v9Seguro()', c.seguro),
+    ]);
+}
+function v9TabRotina() {
+  const h = v9Hig(), bar = v => `<div style="height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin:6px 0"><div style="height:8px;border-radius:4px;background:${v > 60 ? '#2ecc71' : v > 30 ? '#ffcb00' : '#e74c3c'};width:${v}%"></div></div>`;
+  return `<div class="card"><b>🧼 Higiene</b>${bar(h)}<span class="dim">${h > 60 ? 'Estás limpinho(a) e cheiroso(a).' : h > 30 ? 'Já era hora de um banho…' : '⚠️ As pessoas afastam-se de ti!'}</span></div>`
+    + list([
+      btnItem('🚿', G.casa.tipo === 'rua' ? 'Banho no rio' : 'Tomar banho', G.casa.tipo === 'rua' ? 'Água fria mas refresca' : 'Água quente e sabonete', G.casa.tipo === 'rua' ? 'Grátis' : '3 mil', 'v9Banho()'),
+      btnItem('🧺', 'Lavar a roupa', 'Roupa cheirosa ao sol', '8 mil', 'v9Roupa()'),
+      btnItem('🧹', 'Limpar a casa', 'O lar agradece', 'Grátis', 'v9Limpar()', G.casa.tipo === 'rua'),
+    ]);
+}
+function v9TabMente() {
+  const s = v9Stress(), bar = v => `<div style="height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin:6px 0"><div style="height:8px;border-radius:4px;background:${v < 50 ? '#2ecc71' : v < 80 ? '#ffcb00' : '#e74c3c'};width:${v}%"></div></div>`;
+  return `<div class="card"><b>🧠 Stress</b>${bar(s)}<span class="dim">${s < 50 ? 'Mente tranquila.' : s < 80 ? 'A pressão está a subir. Descansa!' : '⚠️ À beira do esgotamento!'}</span></div>`
+    + list([
+      btnItem('🏖️', 'Férias na Ilha', 'Uma semana sem despertador', '300 mil', 'v9Ferias()', !G.emprego),
+      btnItem('🧠', 'Psicólogo', 'Uma hora para falar de tudo', '80 mil', 'v9Psicologo()'),
+    ])
+    + '<p class="dim" style="padding:4px">Dormir bem, a família e o descanso baixam o stress; trabalho a dobrar, dívidas e a cadeia sobem-no.</p>';
+}
+if (typeof PANELS !== 'undefined') PANELS.v9 = {
+  ico: '🧺', t: 'Vida Prática', sub: 'Negócio, carro, rotina e mente',
+  tabs: [['neg', '💼 Negócio', v9TabNeg], ['carro', '🚗 Carro', v9TabCarro], ['rotina', '🧺 Rotina', v9TabRotina], ['mente', '🧠 Mente', v9TabMente]],
+};
+/* entrada no menu do jogo + a estação aparece no menu */
+(function () {
+  const _gm = gameMenu;
+  gameMenu = function () {
+    _gm.apply(this, arguments);
+    try {
+      const e = v9Estacao();
+      const el = document.querySelector('#modal .choices');
+      if (el) el.insertAdjacentHTML('afterbegin', `<button class="btn btn-ghost" onclick="closeModal();openPanel('v9')">🧺 Vida prática <small style="opacity:.7">${e.ico} ${e.nome}</small></button>`);
+    } catch (e2) { }
+  };
+})();
+</script>
+<script>/* =========================================================
+   PRÓXIMA ENCARNAÇÃO — vida10.js · BLOCO 🟢 "MUNDO & FÉ"
+   1. 🌍 Emigrar (Portugal, Brasil, África do Sul, Namíbia):
+      visto+viagem caros, salários lá fora, saudade, remessas, regresso
+   2. 🙏 Fé a sério: stat Fé (0–100) alimentado pelo culto/dízimo/coro
+      (vida6), milagres raros, funeral abençoado
+   3. 🎣 Hobbies: pesca na Ilha, futebol de domingo, kizomba, ginásio
+   4. 📈 Inflação real: o índice ipc (vida6) passa a pesar no custo de vida
+   Tudo por wrappers — zero alterações destrutivas nos sistemas.
+   ========================================================= */
+function v10G() { G.v10 = G.v10 || {}; return G.v10; }
+function v10Fe() { const v = v10G(); if (v.fe === undefined) v.fe = 20; return v.fe; }
+function v10Emig() { const v = v10G(); return v.emig || null; }
+
+/* ---------- 🌍 EMIGRAR ---------- */
+const V10_DEST = {
+  portugal: { t: 'Portugal', ico: '🇵🇹', custo: 8000000, sal: [14, 30], saud: 6, nota: 'visto Schengen caro, salário em euros' },
+  brasil: { t: 'Brasil', ico: '🇧🇷', custo: 5500000, sal: [9, 20], saud: 5, nota: 'mesma língua, kizomba até em São Paulo' },
+  afsul: { t: 'África do Sul', ico: '🇿🇦', custo: 3500000, sal: [7, 16], saud: 4, nota: 'perto, muitos angolanos em Joanesburgo' },
+  namibia: { t: 'Namíbia', ico: '🇳🇦', custo: 2200000, sal: [6, 13], saud: 3, nota: 'mesmo fuso, vento do deserto' },
+};
+function v10Emigrar(dest) {
+  const D = V10_DEST[dest]; if (!D) return;
+  if (v10Emig()) return toast('Já estás emigrado(a)!');
+  if (G.idade < 18 || G.idade > 48) return toast('A emigração pede entre 18 e 48 anos.');
+  if (G.preso > 0) return toast('🔒 Preso não emigra.');
+  const custo = Math.round(D.custo * (cid().custo || 1));
+  doAct(custo, () => {
+    if (G.emprego) { G.historico.push(job(G.emprego.id).t); G.emprego = null; }
+    v10G().emig = { dest, desde: G.ano, anos: 0, rem: 0 };
+    return `✈️ EMIGRASTE para <b>${D.t}</b>! Voo do 4 de Fevereiro com lágrimas no embarque (${D.nota}). Pagaste visto, viagem e os primeiros meses: ${kzShort(custo)}. ` + fx({ felicidade: -6, fama: 2 });
+  });
+}
+function v10Voltar() {
+  const e = v10Emig(); if (!e) return;
+  const D = V10_DEST[e.dest];
+  doAct(0, () => {
+    G.v10.emig = null;
+    return `🛬 REGRESSASTE a Angola depois de ${e.anos} ano(s) em ${D.t}! O abraço da família no desembarque, o cheiro a muamba... Não há lugar como casa. ` + fx({ felicidade: 18, saude: 2 });
+  }, 'cheer');
+}
+function v10Remessa() {
+  const e = v10Emig(); if (!e) return;
+  const val = 1000000;
+  if (G.dinheiro < val) return toast('💸 Precisas de ' + kz(val) + ' para enviar.');
+  if (!canAct()) return; G.acoes--;
+  G.dinheiro -= val; e.rem += val;
+  let t = `💸 Enviaste ${kzShort(val)} à família por agência de transferências. ` + fx({ karma: 3, felicidade: 3 });
+  if (G.pai.vivo) { G.pai.rel = clamp(G.pai.rel + 6); }
+  if (G.mae.vivo) { G.mae.rel = clamp(G.mae.rel + 6); }
+  if (G.parceiro) { G.parceiro.rel = clamp(G.parceiro.rel + 5); }
+  G.filhos.forEach(f => { f.rel = clamp(f.rel + 5); });
+  after(t, 'good');
+}
+function v10EmigTick() {
+  const e = v10Emig(); if (!e) return;
+  const D = V10_DEST[e.dest]; e.anos++;
+  const bruto = Math.round(R(D.sal[0], D.sal[1]) * 1000000 * (cid().custo || 1) / 1000) * 1000;
+  const custo = Math.round(bruto * .55);
+  const limpo = bruto - custo;
+  G.dinheiro += limpo;
+  addLog(`🌍 Ano ${e.anos} em ${D.t}: trabalho de sol a sol rendeu ${kzShort(bruto)}, a vida lá custou ${kzShort(custo)} — puseste <b>${kzShort(limpo)}</b> de parte.`, limpo > 5000000 ? 'good' : '');
+  fx({ felicidade: -D.saud / 2 });
+  if (typeof v9Stress === 'function') { const v9 = v9G(); v9.stress = clamp((v9.stress === undefined ? 25 : v9.stress) + 5); } // saudade pesa
+  if (chance(.07)) { const m = Math.round(R(1, 4) * 1000000); G.dinheiro = Math.max(0, G.dinheiro - m); addLog(`📄 Problemas com os papéis da imigração: advogado e multas custaram ${kzShort(m)}.`, 'bad'); }
+  if (chance(.05)) addLog(`🥘 Fizeste muamba de funje no fim de semana e os vizinhos estrangeiros adoraram. A saudade aligeirou. ` + fx({ felicidade: 5 }), 'good');
+}
+
+/* ---------- 🙏 FÉ A SÉRIO ---------- */
+(function () {
+  /* cada ato de fé (vida6) alimenta o stat Fé */
+  const wrapFe = (nome, pts) => {
+    if (typeof globalThis[nome] !== 'function') return;
+    const _f = globalThis[nome];
+    globalThis[nome] = function () { const r = _f.apply(this, arguments); try { const v = v10G(); v.fe = clamp(v10Fe() + pts); } catch (e) { } return r; };
+  };
+  wrapFe('v6Culto', 4); wrapFe('v6Dizimo', 3); wrapFe('v6Coro', 2);
+  /* funeral: fé alta enche a igreja */
+  const _dd = deathData;
+  deathData = function (causa) {
+    const fe = (G && G.v10 && G.v10.fe) || 0;
+    const r = _dd.apply(this, arguments);
+    if (fe >= 70) addLog('⛪ A igreja encheu-se para o teu funeral: o coro cantou a tua alma até ao céu. Uma vida de fé não se esquece.', 'gold');
+    return r;
+  };
+})();
+function v10FeTick() {
+  const v = v10G(), fe = v10Fe();
+  v.fe = clamp(fe - 1); // a fé esfria sem prática
+  if (fe >= 70) fx({ karma: 1 });
+  /* milagre: fé forte às vezes cura o impossível */
+  if (G.doente && fe >= 60 && chance(.12)) {
+    G.doente = false;
+    addLog('🙏 Rezaste com fé e amanheceste sem a doença. O médico não soube explicar — a igreja chama-lhe milagre.', 'gold');
+    fx({ felicidade: 12, karma: 2 });
+  }
+}
+
+/* ---------- 🎣 HOBBIES ---------- */
+function v10HobOnce(k) { const v = v10G(); v.hob = v.hob || {}; if (v.hob[k] === G.ano) return true; v.hob[k] = G.ano; return false; }
+function v10Relax(pts) { try { if (typeof v9Stress === 'function') { const v9 = v9G(); v9.stress = clamp((v9.stress === undefined ? 25 : v9.stress) - pts); } } catch (e) { } }
+function v10Pesca() {
+  if (v10HobOnce('pesca')) return toast('🎣 Já pescaste este ano.');
+  doAct(15000, () => {
+    v10Relax(8);
+    if (chance(.25)) { const peixe = R(60, 220) * 1000; G.dinheiro += peixe; return `🎣 Pesca na Ilha ao nascer do sol: apanhaste um <b>garoupa enorme</b>! Vendeste-a no mercado por ${kzShort(peixe)}. ` + fx({ felicidade: 8 }); }
+    return pick(['🎣 Um dia inteiro de pesca na Ilha: mar calmo, dois carapaus e a cabeça lavada.', '🎣 Apanhaste mais conversa do que peixe, mas voltaste leve.', '🎣 Pescaria boa! O jantar de hoje é teu.']) + ' ' + fx({ felicidade: 6, saude: 1 });
+  });
+}
+function v10Futebol() {
+  if (v10HobOnce('fut')) return toast('⚽ A pelada deste ano já foi.');
+  doAct(0, () => {
+    v10Relax(6);
+    if (chance(.05)) return '⚽ Domingo de pelada com os kambas: marcaste um golaço mas torceste o tornozelo. ' + fx({ saude: -6, felicidade: 5 });
+    return pick(['⚽ Pelada de domingo no campinho de terra batida: suor, risadas e cerveja no fim.', '⚽ O teu passe de calcanhar fez o bairro gritar!', '⚽ Futebol de domingo: perderam, mas o churrasco ganhou-se.']) + ' ' + fx({ saude: 3, felicidade: 4 });
+  }, 'dance');
+}
+function v10Kizomba() {
+  if (v10HobOnce('kiz')) return toast('💃 Esta temporada de kizomba já deu o que tinha a dar.');
+  doAct(10000, () => {
+    v10Relax(7);
+    let t = pick(['💃 Noite de kizomba: tarraxinha até às 3h, ninguém te tira o passo.', '💃 Aula e baile de kizomba: o corpo lembrou-se de que está vivo.', '💃 Semba, kizomba e um bocadinho de tarraxo. Noite perfeita.']) + ' ' + fx({ felicidade: 6, aparencia: 1 });
+    if (G.idade >= 16 && !G.parceiro && chance(.15) && typeof meetSomeone === 'function') t += ' ' + meetSomeone('na pista de kizomba');
+    return t;
+  }, 'dance');
+}
+function v10Ginasio() {
+  if (v10HobOnce('gym')) return toast('🏋️ O treino deste ano já está pago e feito.');
+  doAct(30000, () => {
+    v10Relax(4);
+    return pick(['🏋️ Plano anual no ginásio: ferro, esteira e aquela dor boa no dia seguinte.', '🏋️ Treinos de força o ano inteiro: o espelho agradece.', '🏋️ Ginásio + corrida na marginal: corpo de atleta, mente sã.']) + ' ' + fx({ saude: 3, aparencia: 3, felicidade: 2 });
+  });
+}
+
+/* ---------- 📈 INFLAÇÃO REAL: o ipc (vida6) passa a pesar no custo de vida ---------- */
+(function () {
+  const _cv = custoVida;
+  custoVida = function () {
+    const r = _cv.apply(this, arguments);
+    try {
+      const ipc = (typeof v6G === 'function' && G.v6 && typeof G.v6.ipc === 'number') ? G.v6.ipc : 1;
+      const mult = Math.min(1.8, Math.max(1, ipc));
+      if (mult > 1.01) {
+        const extra = Math.round(r.c * (mult - 1));
+        r.c += extra;
+        r.det.push(`📈 inflação acumulada ×${mult.toFixed(2)} (+${kzShort(extra)})`);
+      }
+    } catch (e) { }
+    return r;
+  };
+})();
+
+/* ---------- tick anual ---------- */
+(function () {
+  const _au = ageUpLogic;
+  ageUpLogic = function () {
+    const r = _au.apply(this, arguments);
+    if (r !== 'dead' && G && G.vivo) {
+      try { v10EmigTick(); } catch (e) { console.error(e); }
+      try { v10FeTick(); } catch (e) { console.error(e); }
+      try {
+        const ipc = (G.v6 && typeof G.v6.ipc === 'number') ? G.v6.ipc : 1;
+        if (ipc > 1.45 && chance(.5)) addLog(`📈 A inflação aperta em Angola: os preços já estão ${Math.round((Math.min(1.8, ipc) - 1) * 100)}% acima do que eram quando nasceste. O kumbu estica cada vez menos.`, 'bad');
+      } catch (e) { console.error(e); }
+    }
+    return r;
+  };
+})();
+
+/* ---------- painel ---------- */
+function v10TabMundo() {
+  const e = v10Emig();
+  if (e) {
+    const D = V10_DEST[e.dest];
+    return `<div class="card"><b>${D.ico} Emigrado(a) em ${D.t}</b><p class="dim">Desde ${e.desde} (${e.anos} ano(s)) · já enviaste ${kzShort(e.rem || 0)} à família. O trabalho lá rende muito mais, mas a saudade morde (−felicidade, +stress por ano).</p></div>`
+      + list([
+        btnItem('💸', 'Enviar remessa à família', 'O mambembe chega sempre a casa', '1M', 'v10Remessa()'),
+        btnItem('🛬', 'Regressar a Angola', 'Não há lugar como casa', 'Grátis', 'v10Voltar()'),
+      ]);
+  }
+  if (G.idade < 18 || G.idade > 48) return `<div class="card"><b>✈️ Emigrar</b><p class="dim">A emigração pede entre 18 e 48 anos (tens ${G.idade}).</p></div>`;
+  return `<div class="card"><b>✈️ Emigrar</b><p class="dim">Visto + viagem + primeiros meses. Lá fora o salário é outro, mas a família fica… Podes voltar quando quiseres.</p></div>`
+    + list(Object.keys(V10_DEST).map(k => {
+      const D = V10_DEST[k];
+      return btnItem(D.ico, `Emigrar: ${D.t}`, D.nota, kzShort(D.custo), `v10Emigrar('${k}')`, G.dinheiro < D.custo);
+    }));
+}
+function v10TabFe() {
+  const fe = v10Fe(), bar = `<div style="height:8px;border-radius:4px;background:rgba(255,255,255,.1);margin:6px 0"><div style="height:8px;border-radius:4px;background:${fe >= 70 ? '#ffd76a' : fe >= 40 ? '#2ecc71' : '#8fa3b8'};width:${fe}%"></div></div>`;
+  return `<div class="card"><b>🙏 Fé</b>${bar}<span class="dim">${fe >= 70 ? 'Fé profunda: a comunidade é tua família e a paz mora contigo.' : fe >= 40 ? 'Vais mantendo a chama acesa.' : 'A fé esfria sem prática: culto, dízimo e coro alimentam-na.'}</span></div>`
+    + list([
+      btnItem('⛪', 'Assistir ao culto', 'Rezar e encontrar a comunidade', '2 mil', 'v6Culto()'),
+      btnItem('🙏', 'Dar o dízimo', '10% de um mês de salário', '', 'v6Dizimo()', (G.v6 || {}).dizimo === G.ano),
+      btnItem('🎶', 'Ensaiar com o coro', 'A tua voz na igreja', 'Grátis', 'v6Coro()', (G.v6 || {}).coro === (G.v6 || {}).dia),
+    ])
+    + '<p class="dim" style="padding:4px">Com fé alta, a vida ganha sentido: mais karma, paz na doença — e dizem que milagres acontecem.</p>';
+}
+function v10TabHob() {
+  const v = v10G(), h = v.hob || {};
+  return `<div class="card"><b>🎣 Hobbies</b><p class="dim">Um por ano de cada — baixam o stress e levantam o ânimo (e às vezes rendem!).</p></div>`
+    + list([
+      btnItem('🎣', 'Pesca na Ilha', 'Pode sair uma garoupa valiosa', '15 mil', 'v10Pesca()', h.pesca === G.ano),
+      btnItem('⚽', 'Pelada de domingo', 'Futebol com os kambas', 'Grátis', 'v10Futebol()', h.fut === G.ano),
+      btnItem('💃', 'Noite de kizomba', 'Tarraxinha até de madrugada', '10 mil', 'v10Kizomba()', h.kiz === G.ano),
+      btnItem('🏋️', 'Ginásio', 'Corpo são, mente sã', '30 mil', 'v10Ginasio()', h.gym === G.ano),
+    ]);
+}
+if (typeof PANELS !== 'undefined') PANELS.v10 = {
+  ico: '🌍', t: 'Mundo & Fé', sub: 'Emigrar, igreja e hobbies',
+  tabs: [['mundo', '🌍 Emigrar', v10TabMundo], ['fe', '🙏 Fé', v10TabFe], ['hob', '🎣 Hobbies', v10TabHob]],
+};
+/* entrada no menu do jogo, com o índice de inflação */
+(function () {
+  const _gm = gameMenu;
+  gameMenu = function () {
+    _gm.apply(this, arguments);
+    try {
+      const ipc = (G && G.v6 && typeof G.v6.ipc === 'number') ? G.v6.ipc : 1;
+      const el = document.querySelector('#modal .choices');
+      if (el) el.insertAdjacentHTML('afterbegin', `<button class="btn btn-ghost" onclick="closeModal();openPanel('v10')">🌍 Mundo &amp; Fé <small style="opacity:.7">📈 ×${Math.min(1.8, Math.max(1, ipc)).toFixed(2)}</small></button>`);
+    } catch (e2) { }
+  };
+})();
+</script>
+<script>/* =========================================================
+   LUXO — "VIDA DE RICO"
+   · Staff doméstico: empregada, cozinheiro, motorista
+     particular e guarda-costas — com salários anuais,
+     requisitos e benefícios reais no dia a dia
+   · Embarcações próprias: lancha, iate e superiate
+     (passeios ao Mussulo, festas e renda de charter)
+   · Aviação privada: jato ligeiro e jato executivo
+     (voos para o país inteiro e para o estrangeiro)
+   A vida de rico custa: quem não paga os salários fica
+   sem staff, e a manutenção dos bens pesa no orçamento.
+   ========================================================= */
+
+const LUX_STAFF = {
+  empregada: {
+    ico: '🧹', t: 'Empregada Doméstica', sal: 240000, art: 'a',
+    req: () => ['vivenda', 'mansao'].includes(G.casa.id),
+    reqTxt: 'Precisa de vivenda ou mansão',
+    papel: 'mantém a casa sempre limpa e a roupa tratada — a higiene deixa de ser problema teu',
+    efeito: 'Higiene estável · casa impecável'
+  },
+  cozinheiro: {
+    ico: '👨‍🍳', t: 'Cozinheiro', sal: 360000, art: 'o',
+    req: () => ['vivenda', 'mansao'].includes(G.casa.id),
+    reqTxt: 'Precisa de vivenda ou mansão',
+    papel: 'cozinha todos os dias: mufete, funge de bombó, muamba de galinha — nunca mais passas fome',
+    efeito: 'Comes bem todo o ano · fome sempre saciada'
+  },
+  motorista: {
+    ico: '🚗', t: 'Motorista Particular', sal: 400000, art: 'o',
+    req: () => G.bens.some(b => { const B = bemT(b); return B && (B.carta || /carro|moto|jeep|hiace/.test(b)); }),
+    reqTxt: 'Precisa de ter um carro',
+    papel: 'leva-te a todo o lado no teu próprio carro: combustível tratado por ele, multas resolvidas na hora',
+    efeito: 'Combustível incluído · sem multas de trânsito · vais na cadeira de trás'
+  },
+  guarda: {
+    ico: '💂', t: 'Guarda-Costas', sal: 480000, art: 'o',
+    req: () => true,
+    reqTxt: '',
+    papel: 'anda contigo dia e noite: ladrões e assaltantes pensam duas vezes antes de te tocar',
+    efeito: 'Proteção contra roubos e assaltos · presença que impressiona'
+  }
+};
+const LUX_STAFF_IDS = Object.keys(LUX_STAFF);
+
+const LUX_BARCOS = {
+  lancha:    { id: 'lancha',    ico: '🚤', t: 'Lancha Rápida 28 pés',    p: 55000000,   manut: 2400000,  renda: 3600000,  ef: { felicidade: 8, fama: 4 },   sub: 'Fibra, 2 motores — para escapadinhas ao Mussulo' },
+  iate:      { id: 'iate',      ico: '🛥️', t: 'Iate de Cruzeiro 52 pés', p: 350000000,  manut: 9000000,  renda: 18000000, ef: { felicidade: 14, fama: 12 }, sub: 'Cabines, cozinha e convés de sol — a vida do Bahia' },
+  superiate: { id: 'superiate', ico: '🛳️', t: 'Superiate Kianda 85 pés', p: 1500000000, manut: 36000000, renda: 72000000, ef: { felicidade: 22, fama: 30 }, sub: 'Heliporto, jacuzzi e tripulação própria' }
+};
+const LUX_AVIOES = {
+  cessna: { id: 'cessna', ico: '🛩️', t: 'Jato Ligeiro Cessna',      p: 900000000,  manut: 48000000,  ef: { felicidade: 18, fama: 18 }, sub: '6 lugares — perfeito para o Lubango ou Benguela' },
+  gulf:   { id: 'gulf',   ico: '✈️', t: 'Jato Executivo Gulfstream', p: 2800000000, manut: 120000000, ef: { felicidade: 26, fama: 40 }, sub: 'Alcance intercontinental: Dubai, Lisboa, Rio — quando quiseres' }
+};
+
+function luxG() { G.lux = G.lux || { staff: [] }; return G.lux; }
+function luxTem(id) { return !!(G.lux && G.lux.staff && G.lux.staff.includes(id)); }
+function luxBensAgua() { return (G.bens || []).filter(b => LUX_BARCOS[b]); }
+function luxBensAr() { return (G.bens || []).filter(b => LUX_AVIOES[b]); }
+
+/* ---------------- compra de bens de luxo ---------------- */
+function luxBuy(id) {
+  const B = LUX_BARCOS[id] || LUX_AVIOES[id]; if (!B) return;
+  if (G.bens.includes(id)) return toast('Já tens isto.');
+  if (!G.tel) return toast('📵 Precisas de telemóvel para tratar da papelada.');
+  const naLojaReal = typeof naLoja === 'function' ? naLoja : () => false;
+  const taxa = naLojaReal(LUX_BARCOS[id] ? 'marina' : 'aviacao') ? 0 : taxaDist('bem', B.p);
+  if (!pay(B.p + taxa)) return;
+  G.bens.push(id);
+  after(`${B.ico} <b>${B.t}</b> é teu(a)! ${taxa ? `<i>(compra à distância: +${kzShort(taxa)} — no local é ao preço de tabela)</i> ` : ''}` + fx(B.ef || {}), 'good', 'cheer');
+}
+
+/* ---------------- staff ---------------- */
+function luxStaffList() {
+  return LUX_STAFF_IDS.map(id => {
+    const S = LUX_STAFF[id], tem = luxTem(id), ok = S.req();
+    return `<div class="card">
+      <b>${S.ico} ${S.t}</b> ${tem ? '<span style="color:var(--ok)">✅ contratado(a)</span>' : ''}
+      <p class="dim">${S.papel}.</p>
+      <p>💼 ${S.efeito} · Salário: <b>${kzShort(S.sal)}/ano</b>${S.reqTxt ? ` · <i class="dim">${S.reqTxt}</i>` : ''}</p>
+      ${tem
+        ? `<button class="btn btn-r" onclick="luxDespedir('${id}')">Despedir</button>`
+        : `<button class="btn btn-g" onclick="luxContratar('${id}')" ${ok ? '' : 'disabled'}>${ok ? 'Contratar' : S.reqTxt}</button>`}
+    </div>`;
+  }).join('');
+}
+function luxContratar(id) {
+  const S = LUX_STAFF[id]; if (!S || luxTem(id)) return;
+  if (!S.req()) return toast('❌ ' + (S.reqTxt || 'Não podes contratar agora.'));
+  const caucao = Math.round(S.sal / 2);
+  if (!pay(caucao)) return;
+  luxG().staff.push(id);
+  G.acoes--;
+  const msgs = {
+    empregada: '🧹 A <b>empregada doméstica</b> chegou de uniforme e já começou: a casa nunca mais vai ter pó.',
+    cozinheiro: '👨‍🍳 O <b>cozinheiro</b> provou-te um mufete de peixe com feijão de óleo de palma. Contratado na hora.',
+    motorista: '🚗 O <b>motorista particular</b> estacionou o carro alinhado ao milímetro: "Patrão, quando quiser sair é só dizer."',
+    guarda: '💂 O <b>guarda-costas</b> mediu o perímetro e fez um relatório de segurança. Anda contigo para todo o lado.'
+  };
+  addLog(msgs[id] + ` (caução ${kzShort(caucao)} + salário ${kzShort(S.sal)}/ano)`, 'good');
+  save(); refresh();
+}
+function luxDespedir(id) {
+  const S = LUX_STAFF[id]; if (!S || !luxTem(id)) return;
+  luxG().staff = luxG().staff.filter(x => x !== id);
+  addLog(`📄 Despediste ${S.art} <b>${S.t}</b> com a compensação da lei. A casa ficou mais silenciosa.`, '');
+  save(); refresh();
+}
+
+/* ---------------- painéis ---------------- */
+function luxStaffUI() {
+  const custo = LUX_STAFF_IDS.reduce((s, id) => s + (luxTem(id) ? LUX_STAFF[id].sal : 0), 0);
+  return `<div class="card"><b>👥 Staff doméstico</b>
+    <p class="dim">Gente a trabalhar para ti em casa. Cada um tem o seu papel — e o seu salário, pago uma vez por ano. Se o kumbu faltar, vão-se embora e o bairro fica a saber.</p>
+    ${custo ? `<p>💸 Custo anual do staff: <b>${kzShort(custo)}</b></p>` : ''}</div>
+    ${luxStaffList()}`;
+}
+function luxMarinaUI() {
+  const meus = luxBensAgua();
+  const acoes = meus.length ? `<div class="card"><b>⛵ A minha frota</b>
+      ${meus.map(id => `<p>${LUX_BARCOS[id].ico} ${LUX_BARCOS[id].t}</p>`).join('')}
+      <button class="btn" onclick="luxPasseio()">🌊 Passeio de barco (Mussulo)</button>
+      ${G.bens.includes('iate') || G.bens.includes('superiate') ? `<button class="btn btn-y" onclick="luxFesta()">🎉 Festa no ${G.bens.includes('superiate') ? 'superiate' : 'iate'} (${kzShort(2500000)})</button>` : ''}
+    </div>` : '';
+  const loja = Object.values(LUX_BARCOS).map(B => `
+    <div class="card"><b>${B.ico} ${B.t}</b><p class="dim">${B.sub}.</p>
+    <p>💰 ${kzShort(B.p)} · manutenção ${kzShort(B.manut)}/ano · fretamento rende ~${kzShort(B.renda)}/ano</p>
+    ${G.bens.includes(B.id) ? '<span style="color:var(--ok)">✅ É teu</span>'
+      : `<button class="btn btn-g" onclick="luxBuy('${B.id}')">Comprar</button>`}</div>`).join('');
+  return acoes + loja;
+}
+function luxAviacaoUI() {
+  const meus = luxBensAr();
+  const acoes = meus.length ? `<div class="card"><b>🛩️ Voar no meu avião</b>
+      ${meus.map(id => `<p>${LUX_AVIOES[id].ico} ${LUX_AVIOES[id].t}</p>`).join('')}
+      <button class="btn" onclick="luxVoarNac()">🇦🇴 Voo nacional (${kzShort(1500000)})</button>
+      ${G.bens.includes('gulf') ? `<button class="btn btn-y" onclick="luxVoarInt()">🌍 Voo internacional (${kzShort(8000000)})</button>` : ''}
+    </div>` : '';
+  const loja = Object.values(LUX_AVIOES).map(B => `
+    <div class="card"><b>${B.ico} ${B.t}</b><p class="dim">${B.sub}.</p>
+    <p>💰 ${kzShort(B.p)} · manutenção ${kzShort(B.manut)}/ano</p>
+    ${G.bens.includes(B.id) ? '<span style="color:var(--ok)">✅ É teu</span>'
+      : `<button class="btn btn-g" onclick="luxBuy('${B.id}')">Comprar</button>`}</div>`).join('');
+  return acoes + loja;
+}
+Object.assign(PANELS, {
+  staff:   { ico: '👥', t: 'Staff Doméstico', sub: 'Empregada, cozinheiro, motorista e guarda-costas', body: luxStaffUI },
+  marina:  { ico: '🛥️', t: 'Marina da Ilha', sub: 'Lanchas, iates e a vida no mar', body: luxMarinaUI },
+  aviacao: { ico: '🛩️', t: 'Terminal Privado', sub: 'Jatos particulares — Angola aos teus pés', body: luxAviacaoUI }
+});
+
+/* ---------------- experiências ---------------- */
+function luxPasseio() {
+  const meus = luxBensAgua(); if (!meus.length) return toast('🚤 Não tens barco.');
+  doAct(0, () => {
+    const B = LUX_BARCOS[meus[meus.length - 1]];
+    const texto = pick([
+      'navegaste até ao Mussulo e almoçaste peixe grelhado na areia',
+      'fizeste um cruzeiro ao pôr-do-sol ao longo da Marginal',
+      'levaste a família a ver os golfinhos junto ao farol',
+      'fundeado na baía, viste Luanda a acender-se ao anoitecer'
+    ]);
+    return `${B.ico} <b>Passeio no teu ${B.t.toLowerCase()}</b>: ${texto}. ` + fx({ felicidade: 10, fama: 3 });
+  }, 'cheer');
+}
+function luxFesta() {
+  const b = G.bens.includes('superiate') ? 'superiate' : 'iate';
+  const B = LUX_BARCOS[b];
+  doAct(2500000, () => {
+    const vip = pick(['um ministro', 'a cantora mais ouvida do país', 'o presidente de um banco', 'uma estrela da bola']);
+    return `🎉 <b>Festa no ${B.t}!</b> DJ, camarão tigre grelhado e champanhe francês. Até ${vip} apareceu — as fotos correram as redes sociais. ` + fx({ felicidade: 16, fama: 10, karma: -1 });
+  }, 'cheer');
+}
+function luxVoarNac() {
+  if (!luxBensAr().length) return toast('🛩️ Não tens avião.');
+  doAct(1500000, () => {
+    const d = pick(['o Lubango e a Fenda da Tundavala', 'Benguela e as praias do Restinga', 'as Quedas de Kalandula, em Malanje', 'o Namibe, onde o deserto encontra o mar', 'o Huambo, para um fim de semana fresco']);
+    return `🛩️ <b>Descolaste no teu jato</b> para ${d}. Sem filas, sem horários: Angola vista de cima é outra coisa. ` + fx({ felicidade: 12, fama: 4 });
+  }, 'cheer');
+}
+function luxVoarInt() {
+  if (!G.bens.includes('gulf')) return toast('✈️ Precisas do jato executivo.');
+  doAct(8000000, () => {
+    const d = pick(['Dubai, para uma semana de compras', 'Lisboa, entre família e bons restaurantes', 'o Rio de Janeiro, para fugir do cacimbo', 'Paris, só para jantar e voltar']);
+    return `✈️ <b>Voo intercontinental no teu Gulfstream</b> para ${d}. O piloto já te trata pelo nome. ` + fx({ felicidade: 18, fama: 8 });
+  }, 'cheer');
+}
+
+/* ---------------- tick anual ---------------- */
+function luxTick() {
+  const g = luxG();
+  /* salários do staff */
+  g.staff.slice().forEach(id => {
+    const S = LUX_STAFF[id]; if (!S) return;
+    if (G.dinheiro >= S.sal) {
+      G.dinheiro -= S.sal;
+      const extra = pick({
+        empregada: ['a casa está impecável', 'passou a roupa toda a ferro', 'deixou o frigorífico arrumado'],
+        cozinheiro: ['o funge de bombó saiu perfeito', 'fez muamba de galinha ao domingo', 'a feijoada de sábado juntou a família'],
+        motorista: ['levou-te a todo o lado sem reclamar', 'lavou o carro duas vezes por semana', 'esperou-te horas à porta sem bufar'],
+        guarda: ['nunca tirou os olhos de ti', 'dissuadiu dois espertos no trânsito', 'montou perímetro na festa de família']
+      }[id]);
+      addLog(`${S.ico} Pagaste o salário d${S.art} <b>${S.t}</b> (${kzShort(S.sal)}/ano) — ${extra}.`);
+    } else {
+      g.staff = g.staff.filter(x => x !== id);
+      addLog(`📉 Não tinhas ${kzShort(S.sal)} para o salário d${S.art} <b>${S.t}</b> — foi-se embora e contou no bairro. ` + fx({ felicidade: -6, fama: -2 }), 'bad');
+    }
+  });
+  /* benefícios silenciosos do staff */
+  if (typeof v9G === 'function') {
+    if (luxTem('empregada')) { const v9 = v9G(); v9.hig = Math.max(v9.hig === undefined ? 80 : v9.hig, 70); }
+    if (luxTem('motorista') && v9G().carro) { const v9 = v9G(); v9.carro.comb = Math.max(v9.carro.comb === undefined ? 55 : v9.carro.comb, 40); }
+  }
+  if (luxTem('cozinheiro')) {
+    if (G.vr) G.vr.fome = Math.min(100, (G.vr.fome === undefined ? 70 : G.vr.fome) + 40);
+    fx({ saude: 1 });
+  }
+  /* fretamento dos barcos */
+  luxBensAgua().forEach(id => {
+    const B = LUX_BARCOS[id];
+    const v = Math.round(B.renda * R(70, 130) / 100);
+    G.dinheiro += v;
+    addLog(`${B.ico} O teu ${B.t.toLowerCase()} fez fretamentos para festas e passeios: rendeu ${kzShort(v)} este ano.`, 'good');
+  });
+}
+
+/* ---------------- integrações ---------------- */
+(function () {
+  /* o staff entra no custo de vida anual (detalhamento) */
+  const _cv = custoVida;
+  custoVida = function () {
+    const r = _cv.apply(this, arguments);
+    if (G && G.lux && G.lux.staff && G.lux.staff.length) {
+      const s = G.lux.staff.reduce((acc, id) => acc + (LUX_STAFF[id] ? LUX_STAFF[id].sal : 0), 0);
+      if (s > 0) { r.c += s; (r.det = r.det || []).push('salários do staff'); }
+    }
+    return r;
+  };
+  /* manutenção dos bens de luxo soma-se à dos outros bens */
+  const _cv2 = custoVida;
+  custoVida = function () {
+    const r = _cv2.apply(this, arguments);
+    if (G && G.bens) {
+      const m = G.bens.reduce((acc, id) => acc + ((LUX_BARCOS[id] || LUX_AVIOES[id] || {}).manut || 0), 0);
+      if (m > 0) { r.c += m; (r.det = r.det || []).push('manutenção de luxo'); }
+    }
+    return r;
+  };
+})();
+
+/* ================= REGISTO DOS BENS DE LUXO =================
+   O jogo base (logic.js) itera G.bens com bemT() e assume que o id
+   existe em BENS — por isso os barcos e aviões são registados aqui. */
+(function () {
+  const reg = (B, cat) => BENS.push(Object.assign({ cat }, B));
+  Object.values(LUX_BARCOS).forEach(B => reg(B, 'Água'));
+  Object.values(LUX_AVIOES).forEach(B => reg(B, 'Ar'));
+})();
+
+/* gancho anual */
+(function () {
+  const _au = ageUpLogic;
+  ageUpLogic = function () {
+    const naRuaComGuarda = G && G.vivo && G.casa && G.casa.tipo === 'rua' && luxTem('guarda');
+    const dAntes = naRuaComGuarda ? G.dinheiro : null;
+    const r = _au.apply(this, arguments);
+    if (r !== 'dead' && G && G.vivo) {
+      /* se o roubo de rua aconteceu (dinheiro caiu ~30%), o guarda recupera quase tudo */
+      if (naRuaComGuarda && dAntes !== null && G.dinheiro < dAntes * 0.72) {
+        const devolvido = Math.round((dAntes - G.dinheiro) * 0.8);
+        G.dinheiro += devolvido;
+        addLog(`💂 O teu <b>guarda-costas</b> apanhou o ladrão a meio do golpe e recuperou ${kzShort(devolvido)}. Sem ele tinhas perdido tudo.`, 'good');
+      }
+      try { luxTick(); } catch (e) { console.error(e); }
+    }
+    return r;
+  };
+})();
+</script>
+<script>/* =========================================================
    ANIMAÇÃO 2.0 (anim7)
    · esqueleto com cotovelos, joelhos e cintura (o tronco dobra sem levar as pernas)
    · andar/correr com passada ligada à velocidade real (sem "patinar"), pés sempre no chão
@@ -20481,6 +22410,101 @@ function a9Modal() {
 @media (max-width:440px){.hdock{gap:4px}.hdock .hbtns{gap:3px}.hdock #hEnergy{padding:3px 6px}#hEnergy .a9h{min-width:40px}#hEnergy .a9h small{font-size:9px}.hdock #ageBtn{padding:9px 8px;font-size:13px;letter-spacing:0;min-width:48px}#ageBtn .a9w{display:none}}
 `;
   document.head.appendChild(st);
+})();
+</script>
+<script>/* =========================================================
+   PRÓXIMA ENCARNAÇÃO — Ondas da cidade
+   💃 Discoteca Kizomba com o set do DJ ao vivo (todos os
+   jogadores na pista ouvem a mesma música ao mesmo tempo)
+   📻 Aparelhagem de som da casa finalmente interativa:
+   sintoniza as 5 rádios ao vivo ou a tua playlist.
+   Carregado depois de live.js e vida2.js.
+   ========================================================= */
+(function () {
+  if (typeof T === 'undefined' || typeof MZ === 'undefined' || typeof SND === 'undefined') return;
+
+  /* ============ 💃 DISCOTECA — o DJ passa música ao vivo ============ */
+  const DISCO = { on: false, key: '', st0: null, saida: 0 };
+  // roda da noite: 2 quentes (kuduro/afro) + 1 lento (kizomba/semba), sem anúncios
+  const _hot = [], _slow = [];
+  MZ.TRACKS.forEach((t, i) => { (t.g === 'kuduro' || t.g === 'afrohouse' ? _hot : _slow).push(i); });
+  const SET = [];
+  for (let k = 0; k < 24; k++) SET.push(_hot[(k * 7 + 3) % _hot.length], _hot[(k * 5 + 11) % _hot.length], _slow[(k * 3 + 1) % _slow.length]);
+  const DURS = SET.map(i => SND.RADIO.trackDur(i));
+  const CYC = DURS.reduce((a, b) => a + b, 0);
+  function discoSegAt(now) {   // determinístico no tempo: pista sincronizada para todos
+    let p = ((now % CYC) + CYC) % CYC;
+    for (let n = 0; n < SET.length; n++) { if (p < DURS[n]) return { i: SET[n], off: p, n }; p -= DURS[n]; }
+    return { i: SET[0], off: 0, n: 0 };
+  }
+  setInterval(() => {
+    try {
+      if (typeof G === 'undefined' || !G || typeof mode === 'undefined' || mode !== 'game') return;
+      const naDisco = typeof inInt !== 'undefined' && inInt && inInt.loc === 'farra';
+      const R = SND.RADIO;
+      if (naDisco) {
+        // respeita o jogador que pôs a música dele no telemóvel
+        if (R.on && !DISCO.on && !LIVE.owned) return;
+        if (DISCO.st0 === null) { DISCO.st0 = LIVE.st || ''; LIVE.st = null; }   // a pista manda: a rádio ao vivo espera lá fora
+        const g = discoSegAt(LIVE.now()), key = g.n + ':' + g.i;
+        if (!(R.on && DISCO.on && DISCO.key === key && Math.abs(R.pos() - g.off) < 2.5)) {
+          R.onEnd = () => { if (DISCO.on) DISCO.key = ''; };
+          R.play(g.i, Math.max(0, g.off)); DISCO.on = true; DISCO.key = key;
+          const T = MZ.TRACKS[g.i];
+          if (Date.now() - DISCO.saida > 8000) toast(`💃 Na pista: <b>${T.t}</b> — ${T.a}`);
+        }
+      } else if (DISCO.on || DISCO.st0 !== null) {
+        if (DISCO.on) { DISCO.on = false; DISCO.key = ''; R.onEnd = null; R.stop(); }
+        LIVE.st = DISCO.st0 || null; DISCO.st0 = null; DISCO.saida = Date.now();
+        if (LIVE.st) lvRadioTick();   // retoma a rádio que estavas a ouvir
+      }
+    } catch (e) { console.error('disco', e); }
+  }, 500);
+
+  /* ============ 📻 aparelhagem de som da casa (o móvel 'som' ganha vida) ============ */
+  if (typeof V2_PROPS !== 'undefined') V2_PROPS.ivSomCasa = { ico: '📻', label: 'Aparelhagem · música', act: 'som', r: 1.2, max: 1 };
+  if (typeof window.ivSomCasa === 'function') {   // mesmo registo que os outros móveis (vida2.js)
+    const _is = window.ivSomCasa;
+    window.ivSomCasa = function () {
+      const a = [...arguments];
+      try { if (V2.rec && IVP === V2.rec.st) V2.rec.list.push({ k: 'ivSomCasa', a }); } catch (e) { }
+      return _is.apply(this, arguments);
+    };
+  }
+  function ondasSomUI() {
+    const agora = s => { try { const g = lvSegAt(s); return g.s.k === 'song' ? MZ.TRACKS[g.s.i] : null; } catch (e) { return null; } };
+    openModal(`<h3>📻 Aparelhagem de som</h3>
+      <p class="apnote">As rádios de Luanda ao vivo — toda a cidade ouve o mesmo ao mesmo tempo.</p>
+      <div class="clist">${LV_ST.map(s => {
+        const cur = agora(s), on = LIVE.st === s.id;
+        return `<button class="crow ${on ? 'playing' : ''}" onclick="ondasTune('${s.id}')"><div class="cav" style="background:linear-gradient(135deg,${s.c1},${s.c2});color:#fff">📻</div><div class="cinfo"><b>${s.n} <small style="opacity:.75">${s.f} FM</small></b><span>${cur ? '🎵 ' + esc(cur.t) + ' — ' + esc(cur.a) : '🎙️ ' + s.pr.join(' · ')}</span></div><span style="color:${on ? '#25d366' : '#888'};font-size:12px">${on ? '● AO VIVO' : '▶'}</span></button>`;
+      }).join('')}</div>
+      <div class="apsec">Ou a tua música</div>
+      <button class="crow" onclick="ondasTune('__pl')"><div class="cav g-kizomba">🎧</div><div class="cinfo"><b>Playlist Kianda Beats</b><span>${MZ.TRACKS.length} faixas originais criadas pelo jogo</span></div><span style="color:#888">▶</span></button>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="btn" style="flex:1" onclick="ondasNext()">⏭ Mudar de faixa</button>
+        <button class="btn" style="flex:1" onclick="ondasStop()">⏹ Desligar</button>
+      </div>`);
+  }
+  window.ondasTune = function (id) {
+    if (id === '__pl') { lvTune(null); SND.unlock(); SND.RADIO.play(); toast('🎧 A tocar a tua playlist Kianda Beats.'); }
+    else { lvTune(id); const s = lvStation(id); toast(`📻 Sintonizaste a <b>${s.n}</b> — ao vivo!`); }
+    closeModal(); save();
+  };
+  window.ondasNext = function () { SND.unlock(); if (LIVE.st) { toast('📻 Na rádio ao vivo não dá para saltar — muda de estação!'); } else { SND.RADIO.next && SND.RADIO.next(); } ondasSomUI(); };
+  window.ondasStop = function () { lvTune(null); SND.RADIO.onEnd = null; if (SND.RADIO.on) SND.RADIO.stop(); closeModal(); toast('📻 Aparelhagem desligada.'); };
+  window.ondasSomUI = ondasSomUI;
+  if (typeof v2PropAct === 'function') {   // a ação da estação junto à aparelhagem
+    const _v2pa = v2PropAct;
+    v2PropAct = function (st) {
+      if (st && st.act === 'som') {
+        playerEmote('think');
+        if (typeof listenMusic === 'function') listenMusic();
+        return ondasSomUI();
+      }
+      return _v2pa.apply(this, arguments);
+    };
+  }
 })();
 </script>
 </body>
