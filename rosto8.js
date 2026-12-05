@@ -122,7 +122,7 @@ function beard8Tex(rad, key, mask) {
       im.data[q] = im.data[q + 1] = im.data[q + 2] = n; im.data[q + 3] = m ? 255 : 0;
     }
     x.putImageData(im, 0, 0); const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const x2 = c2.getContext('2d'); x2.filter = 'blur(1.3px)'; x2.drawImage(c, 0, 0);
-    const t = new T.CanvasTexture(c2); t.encoding = T.sRGBEncoding; return t;
+    const t = new T.CanvasTexture(c2); t.colorSpace = T.SRGBColorSpace; return t;
   });
 }
 function face8Hair(head, P, ex, cfg) {

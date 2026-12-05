@@ -226,7 +226,7 @@ const SND = (() => {
   const VOX = {};
   async function voxBuf(name) {
     if (VOX[name]) return VOX[name];
-    const src = (window.AUD && window.AUD[name]) || ('audio/' + name + '.mp3');
+    const src = (window.AUD && window.AUD[name]) || ('/audio/' + name + '.mp3');
     VOX[name] = fetch(src).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).catch(e => { delete VOX[name]; throw e; });
     return VOX[name];
   }

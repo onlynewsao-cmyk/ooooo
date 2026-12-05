@@ -1819,11 +1819,36 @@ class H(SimpleHTTPRequestHandler):
             return self.send_json(200, {'ads': ads_ativos(), 'v': ADS_V[0], 'srv': time.time()})
         if self.path.startswith('/api/'):
             return self.send_json(404, {'erro': 'Rota desconhecida'})
-        low = self.path.split('?')[0].lower()
-        if not (low in ('/', '') or low.startswith(('/3d/', '/img/')) or low == '/3d' or low in ('/index.html', '/proxima-encarnacao-standalone.html', '/proxima-encarnacao.html', '/proxima-encarnacao-3d-standalone.html', '/favicon.ico', '/favicon.svg', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/anunciar.html')) or '..' in low or '/.' in low:
+        raw_path = self.path.split('?', 1)[0]
+        # Os ficheiros públicos têm nomes ASCII simples; rejeitar escapes evita que %2e%2e
+        # contorne a allowlist e normalize para fora de /audio, /media ou /img.
+        if '%' in raw_path or chr(92) in raw_path:
             return self.send_json(404, {'erro': 'Não encontrado'})
-        if self.path.split('?')[0] in ('/', ''):
-            self.path = '/index.html'   # a página inicial é a landing (SEO); o jogo fica em /3d/
+        low = raw_path.lower()
+        if '..' in low or '/.' in low:
+            return self.send_json(404, {'erro': 'Não encontrado'})
+        # Compatibilidade com links antigos: o cliente saiu de /3d/ para a raiz.
+        legacy_root = low in ('/3d', '/3d/', '/3d/index.html')
+        legacy_asset = low.startswith('/3d/')
+        if legacy_root or legacy_asset:
+            has_query = '?' in self.path
+            query = self.path.split('?', 1)[1] if has_query else ''
+            # A página antiga vai à raiz; assets antigos mantêm o restante do caminho.
+            suffix = '' if legacy_root else raw_path[4:]
+            target = '/' + suffix + (('?' + query) if has_query else '')
+            self.send_response(301)
+            self.send_header('Location', target)
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        root_script = low.count('/') == 1 and low.endswith('.js')
+        public_dir = low.startswith(('/img/', '/audio/', '/media/'))
+        public_page = low in ('/', '', '/index.html', '/inicio.html', '/proxima-encarnacao-standalone.html', '/proxima-encarnacao.html', '/proxima-encarnacao-3d-standalone.html', '/favicon.ico', '/favicon.svg', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/anunciar.html')
+        if not (public_page or root_script or public_dir) or '..' in low or '/.' in low:
+            return self.send_json(404, {'erro': 'Não encontrado'})
+        if raw_path in ('/', ''):
+            self.path = '/index.html'   # o jogo 3D está na raiz; a página institucional está em /inicio.html
         if self.static_gz():
             return
         return super().do_GET()
@@ -2623,7 +2648,7 @@ if __name__ == '__main__':
         pass
     port = int(os.environ.get('PORT', 8080))
     seed_dev()   # a conta do criador existe sempre e é administradora
-    print(f'Próxima Encarnação a correr em http://0.0.0.0:{port}  (jogo em /3d/)' + (f'  [nó {NODE}/{NODES}]' if CLUSTER else ''))
+    print(f'Próxima Encarnação a correr em http://0.0.0.0:{port}  (jogo 3D em /)' + (f'  [nó {NODE}/{NODES}]' if CLUSTER else ''))
     class Srv(ThreadingHTTPServer):
         daemon_threads = True
         allow_reuse_address = True

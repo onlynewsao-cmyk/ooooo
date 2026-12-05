@@ -1,4 +1,4 @@
-# Gera 3d/icons.js a partir do lucide-static (ISC) — ícones de traço consistentes
+# Gera icons.js na raiz a partir do lucide-static (ISC) — ícones de traço consistentes
 import re, json, sys, os
 SRC = '/tmp/luc/node_modules/lucide-static/icons/'
 def attrs(s): return dict(re.findall(r'([\w-]+)="([^"]*)"', s))
@@ -44,5 +44,5 @@ js = '/* Ícones: Lucide (ISC License, lucide.dev) + 3 personalizados. Gerado po
 js += 'const ICON_D = ' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n'
 js += 'const EMO_MAP = ' + json.dumps(EMO, ensure_ascii=False, separators=(',', ':')) + ';\n'
 js += open(os.path.join(os.path.dirname(__file__), 'icons_runtime.js')).read()
-open('/home/user/proxima-encarnacao/3d/icons.js', 'w').write(js)
+open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'icons.js'), 'w').write(js)
 print(len(D), 'icons', len(js)//1024, 'KB')

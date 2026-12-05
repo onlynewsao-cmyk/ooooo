@@ -301,7 +301,7 @@ function showCredits() {
 }
 function showTrailer() {
   try { if (typeof RADIO !== 'undefined' && RADIO.stop) RADIO.stop(); } catch (e) { }
-  openModal(`<h3 style="margin:0 0 10px">Trailer oficial</h3><video src="media/trailer.mp4" controls autoplay playsinline style="width:100%;border-radius:12px;background:#000;aspect-ratio:16/9"></video>
+  openModal(`<h3 style="margin:0 0 10px">Trailer oficial</h3><video src="/media/trailer.mp4" controls autoplay playsinline style="width:100%;border-radius:12px;background:#000;aspect-ratio:16/9"></video>
     <div class="choices"><button class="btn btn-yel" onclick="closeModal()">Fechar</button></div>`);
 }
 
@@ -790,7 +790,7 @@ function gameMenu() {
    ARRANQUE
    ========================================================= */
 window.addEventListener('load', () => {
-  try { init3D(); } catch (e) { console.error(e); $('#loading').innerHTML = '<div style="text-align:center">⚠️ O teu navegador não suporta WebGL.<br><a href="../index.html" style="color:#ffcb00">Jogar a versão 2D</a></div>'; return; }
+  try { init3D(); } catch (e) { console.error(e); $('#loading').innerHTML = '<div style="text-align:center">⚠️ O teu navegador não suporta WebGL.<br><a href="/inicio.html" style="color:#ffcb00">Jogar a versão 2D</a></div>'; return; }
   setTimeout(async () => {
     try { buildWorld(); } catch (e) { console.error(e); }
     try {

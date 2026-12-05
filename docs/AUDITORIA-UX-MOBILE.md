@@ -1,6 +1,6 @@
 # Auditoria UX e mapa das aplicações — Próxima Encarnação
 
-**Base consultada:** clone local `main` no commit `c58818c`; código em `3d/phone.js`, `3d/phone2.js`, `3d/logic.js`, `3d/world.js` e relatórios existentes. Este documento é uma leitura estática, não certifica que todos os percursos foram re-testados num browser real nem que o deploy activo tem a mesma versão.
+**Base consultada:** snapshot histórico do ramo `main` no commit `c58818c`. Naquele commit os módulos estavam em `3d/`; foram depois movidos para a raiz. Este documento é uma leitura estática desse estado antigo, não uma auditoria do cliente actual nem uma certificação de browser/deploy.
 
 ## Correcções desta ronda
 
@@ -16,7 +16,7 @@
 
 ## Porque a idade parece avançar depressa
 
-Há dois relógios diferentes. O ciclo **visual** dia/noite era de seis minutos, o que fazia a cidade parecer acelerar. Foi abrandado e configurado. Já a progressão de **idade** está em `3d/ano9.js`: barra anual + mínimo de 25 minutos activos por ano normal + máximo de três anos por dia real; na cadeia a espera é menor. O ecrã “O teu ano” mostra o progresso. Se o jogador estiver a fechar anos sem aguardar, o servidor ainda valida o limite. O ritmo visual não deve ser confundido com o envelhecimento.
+Há dois relógios diferentes. O ciclo **visual** dia/noite era de seis minutos, o que fazia a cidade parecer acelerar. Foi abrandado e configurado. Já a progressão de **idade** está em `ano9.js`: barra anual + mínimo de 25 minutos activos por ano normal + máximo de três anos por dia real; na cadeia a espera é menor. O ecrã “O teu ano” mostra o progresso. Se o jogador estiver a fechar anos sem aguardar, o servidor ainda valida o limite. O ritmo visual não deve ser confundido com o envelhecimento.
 
 ## Catálogo do telemóvel (30 aplicações)
 

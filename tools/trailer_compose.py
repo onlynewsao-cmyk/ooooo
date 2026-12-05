@@ -143,7 +143,7 @@ print('frames', w.n, 'dur', round(dur, 2))
 
 import imageio_ffmpeg
 FF = imageio_ffmpeg.get_ffmpeg_exe()
-A = os.path.join(ROOT, '3d', 'audio')
+A = os.path.join(ROOT, 'audio')
 t1, t2 = 1.3, dur - 12.3
 flt = (f"[1:a]atrim=0:{dur:.2f},afade=t=in:d=0.6,afade=t=out:st={dur-2.2:.2f}:d=2.2,volume=0.85[m];"
        f"[2:a]adelay={int(t1*1000)}|{int(t1*1000)},volume=1.6[v1];[3:a]adelay={int(t2*1000)}|{int(t2*1000)},volume=1.6[v2];"

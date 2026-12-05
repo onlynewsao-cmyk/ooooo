@@ -134,7 +134,7 @@ function muAdDraw(x, W, H, ad, t = 0) {
 /* ---------------- superfícies de anúncio ---------------- */
 function muAdSurface(w, h, cw, ch, alc, lit = .45) {
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
+  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
   const m = new T.MeshStandardMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: lit, roughness: .55 });
   nightMats.push({ m, day: lit * .55, night: lit * 1.9 });
   const b = { cv, ctx: cv.getContext('2d'), tex, m, alc, i: MU.boards.length, cur: null, w, h };
@@ -193,7 +193,7 @@ function muDrawBoard(b, t, force) {
 function muScreen(T_) {
   const g = new T.Group(); g.position.set(T_.sx, 0, T_.sz); g.rotation.y = T_.ry; worldScene.add(g);
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180;
-  const tex = new T.CanvasTexture(cv); tex.encoding = T.sRGBEncoding;
+  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
   const m = new T.MeshStandardMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: .95, roughness: .4 });
   const steel = mat('#2b2f35', { metalness: .6, roughness: .35 });
   if (T_.kiosk) {

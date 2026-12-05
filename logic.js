@@ -2,7 +2,7 @@
    PRÓXIMA ENCARNAÇÃO — Lógica do jogo (v2)
    ========================================================= */
 var IMG = window.IMG || {};
-const imgSrc = id => IMG[id] || ('../img/' + id + '.jpg');
+const imgSrc = id => IMG[id] || ('/img/' + id + '.jpg');
 
 const $ = s => document.querySelector(s);
 const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;

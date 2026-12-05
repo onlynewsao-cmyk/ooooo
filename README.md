@@ -1,6 +1,6 @@
 # Próxima Encarnação
 
-Simulador de vida angolano 3D com modo social online. A página de entrada está em `index.html`; a cidade jogável está em `3d/`.
+Simulador de vida angolano com modo social online. O cliente 3D é a página raiz (`index.html`); a versão 2D fica em `inicio.html` e tem um botão para abrir o 3D. Os módulos JavaScript, áudio e vídeo do cliente 3D estão organizados na raiz, em `audio/` e `media/`.
 
 ## Começar localmente
 
@@ -8,11 +8,11 @@ Simulador de vida angolano 3D com modo social online. A página de entrada está
 python3 server.py
 ```
 
-Abrir `http://localhost:8080/3d/`. Por omissão, o modo local usa SQLite em `data/jogo.db`. **Não uses dados nem credenciais de produção para testar localmente.**
+Abrir `http://localhost:8080/`. A versão 2D está em `http://localhost:8080/inicio.html`; `/3d/` redirecciona para a raiz por compatibilidade. Por omissão, o modo local usa SQLite em `data/jogo.db`. **Não uses dados nem credenciais de produção para testar localmente.**
 
 ## Código e operação
 
-- Cliente 3D: `3d/index.html` e módulos JavaScript em `3d/`.
+- Cliente 3D: `index.html`, módulos JavaScript na raiz, áudio em `audio/` e trailer em `media/`.
 - API: `server.py`.
 - Persistência: `pedb.py` (SQLite local; PostgreSQL/MongoDB por configuração de ambiente).
 - Contentor: `Dockerfile`; Northflank: `deploy/northflank/README-NORTHFLANK.md`.
@@ -29,4 +29,4 @@ Abrir `http://localhost:8080/3d/`. Por omissão, o modo local usa SQLite em `dat
 
 ## Segurança e deploy
 
-Nunca comitar tokens, senhas, bases de dados de produção nem variáveis secretas. Usar variáveis do ambiente de deploy e staging para validar mudanças. As alterações desta cópia local ainda não foram enviadas para GitHub/Northflank.
+Nunca comitar tokens, senhas, bases de dados de produção nem variáveis secretas. Usar variáveis do ambiente de deploy e staging para validar mudanças. O código está no GitHub; isso não confirma, por si só, que o deploy do Northflank foi concluído.

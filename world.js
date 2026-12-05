@@ -11,7 +11,7 @@ const LITE = GFX_MODE === 'leve';
 const GFX_HD = GFX_MODE === 'hd';
 /* cidade compacta: as pessoas e os carros ficam maiores face aos prédios (tudo fica mais perto) */
 const BODY_S = 1.3;
-let renderer, camera, clock, curScene, showZoom = 0, _shZ = 0;
+let renderer, camera, timer, curScene, showZoom = 0, _shZ = 0, visualTime = 0;
 let mode = 'title';          // title | select | game | death
 let showScene, worldScene, showModels = [], selIndex = 0;
 let player = null, playerPos = new T.Vector3(), playerYaw = 0;
@@ -67,7 +67,7 @@ function mesh(geo, m, x = 0, y = 0, z = 0, parent, shadow = true) {
 function ctex(w, h, draw, rep) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d'); draw(x, w, h);
-  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
   return t;
 }
@@ -1013,12 +1013,13 @@ function init3D() {
   renderer = new T.WebGLRenderer({ antialias: (!IS_MOBILE && !LITE) || GFX_HD, powerPreference: LITE ? 'low-power' : 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : GFX_HD ? (IS_MOBILE ? 2 : 2.5) : IS_MOBILE ? 1.25 : 2));
   renderer.setSize(innerWidth, innerHeight);
-  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = !LITE; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !LITE; renderer.shadowMap.type = T.PCFShadowMap;
   document.getElementById('stage').appendChild(renderer.domElement);
   camera = new T.PerspectiveCamera(55, innerWidth / innerHeight, .1, 900);
-  clock = new T.Clock();
+  timer = new T.Timer();
+  timer.connect(document);
   buildShowroom();
   curScene = showScene;
   const fit = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < .8 ? 68 : 55; if (camera.view && camera.view.enabled) camera.clearViewOffset(); camera.updateProjectionMatrix(); if (typeof mode !== 'undefined' && mode === 'title' && showModels.length) layoutTitle(); };
@@ -1101,7 +1102,7 @@ function avatarShot(cfg, bg, realAge, size = 160, full = false) {
   try {
     if (!shotR) {
       shotR = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); shotR.setSize(160, 160); shotR.setPixelRatio(1);
-      shotR.outputEncoding = T.sRGBEncoding;
+      shotR.outputColorSpace = T.SRGBColorSpace;
       shotScene = new T.Scene(); shotScene.add(new T.HemisphereLight('#dfe6ff', '#3a2414', .9));
       const k = new T.DirectionalLight('#fff3e0', 1.3); k.position.set(2, 3, 5); shotScene.add(k);
       shotCam = new T.PerspectiveCamera(26, 1, .1, 50);
@@ -1134,7 +1135,7 @@ function layoutSelect(i) {
 function updateShowroom(dt) {
   showModels.forEach(h => h.g.visible && animHuman(h, dt, false, false));
   if (previewModel && previewModel.g.visible && mode === 'select') animHuman(previewModel, dt, false, false);
-  const t = clock.elapsedTime;
+  const t = visualTime;
   if (mode === 'title') {
     const nar = innerWidth / innerHeight < .8, r = nar ? 19 : 9.5, a = Math.sin(t * .15) * (nar ? .25 : .5);
     camera.position.set(Math.sin(a) * r, (nar ? 3.2 : 2.4) + Math.sin(t * .3) * .2, Math.cos(a) * r + 1);
@@ -1421,7 +1422,9 @@ let hitCool = 0, mmFrame = 0;
 function loop() {
   requestAnimationFrame(loop);
   if (document.hidden) return;
-  const dt = Math.min(clock.getDelta(), .1);
+  timer.update();
+  const dt = Math.min(timer.getDelta(), .1);
+  visualTime += dt; // animações também respeitam o dt limitado após uma pausa do browser
   if (mode === 'title' || mode === 'select') updateShowroom(dt);
   else if (worldScene) updateWorld(dt);
   renderer.render(curScene, camera);

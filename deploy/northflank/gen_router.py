@@ -90,13 +90,17 @@ http {{
     root {APP};
 
     location = /healthz {{ return 200 "ok\\n"; default_type text/plain; }}
-    location = / {{ return 302 /3d/; }}
-    location = /3d {{ return 302 /3d/; }}
-    location = /3d/index.html {{ expires 2m; add_header Cache-Control "public"; }}
-    location = /3d/ {{ try_files /3d/index.html =404; expires 2m; add_header Cache-Control "public"; }}
-    location /3d/ {{ expires 1h; add_header Cache-Control "public"; }}
-    location /img/ {{ expires 7d; add_header Cache-Control "public"; }}
-    location ~ ^/(index\\.html|proxima-encarnacao\\.html|favicon\\.ico)$ {{ expires 10m; }}
+    location = / {{ try_files /index.html =404; expires 2m; add_header Cache-Control "public"; }}
+    location = /index.html {{ try_files $uri =404; expires 2m; add_header Cache-Control "public"; }}
+    location = /3d {{ return 301 /$is_args$args; }}
+    location = /3d/ {{ return 301 /$is_args$args; }}
+    location = /3d/index.html {{ return 301 /$is_args$args; }}
+    location ~ ^/3d/(.*)$ {{ return 301 /$1$is_args$args; }}
+    location ~ ^/[A-Za-z0-9_.-]+\\.js$ {{ try_files $uri =404; expires 1h; add_header Cache-Control "public"; }}
+    location ^~ /audio/ {{ try_files $uri =404; expires 7d; add_header Cache-Control "public"; }}
+    location ^~ /media/ {{ try_files $uri =404; expires 7d; add_header Cache-Control "public"; }}
+    location /img/ {{ try_files $uri =404; expires 7d; add_header Cache-Control "public"; }}
+    location ~ ^/(inicio\\.html|anunciar\\.html|proxima-encarnacao(-standalone|-3d-standalone)?\\.html|favicon\\.(ico|svg)|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml)$ {{ try_files $uri =404; expires 10m; add_header Cache-Control "public"; }}
 
     location ~ ^/api/(login|register)$ {{
       limit_req zone=conta burst=30 nodelay;

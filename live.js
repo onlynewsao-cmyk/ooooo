@@ -425,7 +425,7 @@ function lvTvBoot() {
 (function () {
   if (typeof ivTVtex !== 'function') return;
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 180;
-  LIVE.texCv = cv; LIVE.tex = new T.CanvasTexture(cv); LIVE.tex.encoding = T.sRGBEncoding;
+  LIVE.texCv = cv; LIVE.tex = new T.CanvasTexture(cv); LIVE.tex.colorSpace = T.SRGBColorSpace;
   lvDrawTV(cv.getContext('2d'), 320, 180, LIVE.tvCh, 0);
   ivTVtex = function () { return LIVE.tex; };
   setInterval(() => {

@@ -1,0 +1,13 @@
+{
+  "name": "proxima-encarnacao-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ferramentas de build do cliente 3D da Próxima Encarnação.",
+  "scripts": {
+    "build:three": "esbuild tools/three-global.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline --outfile=three.global.min.js && node tools/clean_three_bundle.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
+}

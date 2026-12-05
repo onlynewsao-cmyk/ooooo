@@ -1,5 +1,7 @@
 # Próxima Encarnação — Teste completo de jogo (16 → 30 anos)
 
+> **Nota de actualidade:** relatório de uma versão anterior do jogo; não foi reexecutado após a mudança do cliente para a raiz e a migração do Three.js para r187. Usa os resultados como histórico, não como teste de regressão actual.
+
 **Como foi testado:** um bot jogou dentro do jogo verdadeiro, no browser, com o código atual. Usou os mesmos botões que um jogador: candidaturas, universidade, curso técnico, carta, casa, crédito, ginásio, praia e +1 ANO. Os eventos foram respondidos com escolhas aleatórias.
 - Foram jogadas mais de **80 vidas completas** dos 16 aos 30 anos, em 6 perfis.
 - Houve **0 erros de JavaScript**.
@@ -91,7 +93,7 @@
 
 ## 5. ✅ IMPLEMENTADO — Novo modelo de tempo (opção C)
 
-**Ficheiro novo:** `3d/ano9.js`, carregado em último lugar.
+**Ficheiro novo:** `ano9.js`, carregado em último lugar.
 
 ### Como funciona
 - **Barra do ano** (no lugar das antigas bolinhas, junto ao botão do ano). Enche ao viver:

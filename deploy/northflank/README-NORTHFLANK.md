@@ -131,7 +131,7 @@ Se correres o script outra vez, os serviços que já existem são **atualizados*
 
 Em **pe-router → Networking → Domains**, liga `jogar.proximaencarnacao.ao`. O certificado HTTPS é automático.
 
-Opcional: põe o domínio atrás da Cloudflare (DNS com proxy). O jogo (`/3d/`, `/img/`) fica em cache perto de Angola e o egress do Northflank baixa.
+Opcional: põe o domínio atrás da Cloudflare (DNS com proxy). O jogo (`/`, `/audio/`, `/media/`, `/img/`) fica em cache perto de Angola e o egress do Northflank baixa. `/3d/` só redirecciona para `/` por compatibilidade.
 
 ### 3.5b MongoDB (alternativa ao PostgreSQL)
 

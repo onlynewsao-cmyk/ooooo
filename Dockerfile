@@ -16,9 +16,11 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY . /app
 # ficheiros do jogo pré-comprimidos: o nginx serve .gz diretamente (gzip_static), sem gastar CPU por pedido
-RUN find /app/3d /app/img /app/index.html /app/proxima-encarnacao.html -type f \
-      \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name '*.json' \) \
+RUN find /app -maxdepth 1 -type f \
+      \( -name '*.js' -o -name '*.html' -o -name '*.svg' -o -name '*.xml' -o -name '*.txt' -o -name '*.webmanifest' \) \
       -exec gzip -k -9 -f {} \; \
+ && find /app/img /app/audio /app/media -type f \
+      \( -name '*.svg' -o -name '*.json' \) -exec gzip -k -9 -f {} \; \
  && chmod +x /app/deploy/northflank/entrypoint.sh \
  && mkdir -p /app/data /tmp/nginx \
  && useradd -r -u 10001 jogo && chown -R jogo /app/data /tmp/nginx
