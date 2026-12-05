@@ -116,6 +116,52 @@ const OUTFITS = {
   policia:   { t: 'Farda da Polícia Nacional', ico: '👮', how: 'Entra na Polícia ou nas FAA', spec: () => ({ shirt: '#22385f', shirtTex: 'policia', sleeveColor: '#22385f', sleeves: 'short', pants: '#1b2b48', shoes: '#0d0d0d', extras: ['watch'], policeCap: true }) },
 };
 const SHOP_OUTFITS = { y2k_denim: 65000, y2k_cargo: 78000, y2k_luanda: 92000, luanda: 25000, estudante: 60000, zungueira: 18000, candongueiro: 35000, pescador: 22000, atleta: 120000, kuduro: 180000, executivo: 450000 };
+/* Colecção cápsula Y2K: 12 cortes x 10 paletas = 120 looks completos e compráveis. */
+const Y2K_PALETTES = [
+  ['Fuchsia', '#e84a98', '#29456b', '#ffcb00', '#f4f1ea', '#d8e2f2'],
+  ['Azul Eléctrico', '#238bce', '#171c35', '#55d8d0', '#f2f2f2', '#dce7f0'],
+  ['Lima', '#a6c93a', '#243c35', '#f0e25a', '#151515', '#d7e2a0'],
+  ['Lavanda', '#a78bfa', '#47385f', '#e8b7ff', '#f2f2f2', '#e4d9ff'],
+  ['Coral', '#ff735f', '#4b3441', '#ffd27a', '#f7e8d7', '#ffe3d9'],
+  ['Preto Laser', '#282a34', '#11131c', '#eb3a85', '#f2f2f2', '#c9d2df'],
+  ['Ouro Kwanza', '#ffcb00', '#693d3d', '#c8102e', '#151515', '#f6e5a5'],
+  ['Tangerina', '#ff8a35', '#3b2e49', '#ffca5c', '#f2f2f2', '#ffe0b8'],
+  ['Gelo', '#d8f0ed', '#648b9a', '#49b8b0', '#151515', '#ffffff'],
+  ['Púrpura', '#8d45be', '#25234e', '#ff6ec7', '#f5e8ff', '#dfb8ff'],
+];
+const Y2K_CUTS = [
+  { name: 'Denim & Chrome', ico: '🪩', sleeves: 'short', crop: true, cargo: false, stripe: false, skirt: false, platform: .06, extras: ['chainSilver', 'sunglasses', 'watch'] },
+  { name: 'Cargo Tech', ico: '🛹', sleeves: 'long', crop: false, cargo: true, stripe: false, skirt: false, platform: .09, extras: ['chainSilver', 'pulseiras', 'sunglassesHead'] },
+  { name: 'Skate Park', ico: '🛼', sleeves: 'short', crop: true, cargo: true, stripe: false, skirt: false, platform: .08, extras: ['chain', 'sunglasses', 'watch'] },
+  { name: 'Velour Sport', ico: '🏁', sleeves: 'long', crop: false, cargo: false, stripe: true, skirt: false, platform: .05, extras: ['watchGold', 'pulseiras'] },
+  { name: 'Butterfly Top', ico: '🦋', sleeves: 'none', crop: true, cargo: false, stripe: false, skirt: true, platform: .1, extras: ['earrings', 'bolsa', 'pulseiras'] },
+  { name: 'Rave Glitter', ico: '💿', sleeves: 'short', crop: true, cargo: true, stripe: true, skirt: false, platform: .12, extras: ['sunglassesHead', 'chainSilver', 'pulseiras'] },
+  { name: 'Graffiti Block', ico: '🎨', sleeves: 'short', crop: false, cargo: true, stripe: true, skirt: false, platform: .07, extras: ['chain', 'backpack', 'watch'] },
+  { name: 'Cyber Diva', ico: '✨', sleeves: 'long', crop: true, cargo: false, stripe: false, skirt: true, platform: .11, extras: ['earrings', 'sunglasses', 'bolsa'] },
+  { name: 'Old School Runner', ico: '🎧', sleeves: 'short', crop: false, cargo: false, stripe: true, shorts: true, skirt: false, platform: .04, extras: ['watch', 'pulseiras'] },
+  { name: 'Street Racer', ico: '🏎️', sleeves: 'long', crop: false, cargo: true, stripe: false, skirt: false, platform: .08, extras: ['chainSilver', 'sunglasses', 'watchGold'] },
+  { name: 'Luanda 2000', ico: '🇦🇴', sleeves: 'short', crop: true, cargo: true, stripe: false, skirt: false, platform: .07, extras: ['chain', 'sunglasses', 'pulseiras'] },
+  { name: 'Chrome Angel', ico: '🪽', sleeves: 'long', crop: true, cargo: false, stripe: true, skirt: true, platform: .1, extras: ['chainSilver', 'earrings', 'watch'] },
+];
+for (let si = 0; si < Y2K_CUTS.length; si++) for (let ci = 0; ci < Y2K_PALETTES.length; ci++) {
+  const index = si * Y2K_PALETTES.length + ci + 1, id = `y2k_${String(index).padStart(3, '0')}`;
+  const style = Y2K_CUTS[si], colors = Y2K_PALETTES[ci];
+  OUTFITS[id] = {
+    t: `Y2K · ${style.name} · ${colors[0]}`, ico: style.ico, how: 'Colecção Y2K · 13+',
+    spec: (c, av) => {
+      const fem = !!(av && av.genero === 'F');
+      const o = { shirt: colors[1], shirtTex: `y2k${ci + 1}`, sleeveColor: colors[1], sleeves: style.sleeves,
+        crop: fem && !!style.crop, pants: colors[2], baggy: true, cargo: !!style.cargo, cargoTrim: colors[3],
+        hardware: colors[5], shoes: colors[4], sole: colors[3], platform: style.platform,
+        belt: colors[5], zipperColor: colors[5], extras: style.extras.slice() };
+      if (style.stripe) o.pantsStripe = [colors[3], colors[5]];
+      if (style.shorts) o.shorts = true;
+      if (fem && style.skirt) { o.skirt = [colors[2], colors[3], colors[1], '#151515']; o.skirtLong = si === 11; o.cargo = false; }
+      return o;
+    },
+  };
+  SHOP_OUTFITS[id] = 58000 + ci * 4800 + si * 1600;
+}
 
 function avatarCfg(av, outfit, age, opt = {}) {
   const base = (CHARS.find(c => c.id === av.base) || CHARS[0]).model;
@@ -1286,7 +1332,7 @@ function genInbox() {
 }
 function sendMsg(key) {
   if (G.tel < 1) return toast('📵 Não tens telemóvel.');
-  if (key[0] === 'p') {   // jogador real (rede DarkCell)
+  if (/^p\d/.test(key)) {   // jogador real (rede DarkCell): chave 'p'+número — 'pai'/'par' são família
     if (typeof smsNovoPara === 'function') smsNovoPara(key.slice(1));
     return;
   }

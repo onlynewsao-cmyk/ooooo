@@ -202,6 +202,12 @@ const TR_TREM = [
 ];
 const TR_CLS_T = [['seg', '2.ª classe', 1, 0], ['pri', '1.ª classe', 2, 2], ['exe', 'Executiva', 4, 4]];
 const TR_VOO = [
+  { id: 'maputo', n: 'Maputo', km: 1250, p: 420000, int: 1, pais: 'Moçambique', bio: 'mozambique', ico: '🌴', f: 11, d: 'A Marginal, a Baixa e a mistura de arquitectura e cultura moçambicana',
+    acts: [['🏛️', 'Passear pela estação de comboios de Maputo', { inteligencia: 3, felicidade: 2 }, 0], ['🏝️', 'Visitar a Ilha da Inhaca', { felicidade: 6 }, 45000], ['🍤', 'Provar matapa e camarão à zambeziana', { felicidade: 4 }, 18000]] },
+  { id: 'beira', n: 'Beira', km: 1850, p: 510000, int: 1, pais: 'Moçambique', bio: 'mozambique', ico: '🚢', f: 10, d: 'Cidade portuária, praias do Índico e paisagens verdes da Zambézia',
+    acts: [['⚓', 'Ver os navios no porto da Beira', { inteligencia: 2, felicidade: 3 }, 0], ['🏖️', 'Caminhar na Praia do Macuti', { felicidade: 5 }, 12000], ['🥥', 'Comprar coco fresco no mercado', { saude: 2, felicidade: 2 }, 2500]] },
+  { id: 'pemba', n: 'Pemba', km: 2500, p: 650000, int: 1, pais: 'Moçambique', bio: 'mozambique', ico: '🐚', f: 12, d: 'Baía azul-turquesa, mangais e o litoral de Cabo Delgado',
+    acts: [['🐠', 'Mergulhar nos recifes da baía', { felicidade: 6, saude: 1 }, 75000], ['🌿', 'Conhecer os mangais costeiros', { inteligencia: 3, karma: 1 }, 18000], ['🐟', 'Jantar peixe grelhado com xima', { felicidade: 4 }, 16000]] },
   { id: 'catumbela', n: 'Benguela (Catumbela)', km: 400, p: 65000, bio: 'costa', ico: '🌴', f: 6, d: 'Praias, acácias rubras e o Lobito',
     acts: [['🏖️', 'Praia da Caotinha', { felicidade: 4 }, 0], ['🍲', 'Caldeirada no Lobito', { felicidade: 3 }, 8000], ['🚂', 'Ver o Caminho de Ferro de Benguela', { inteligencia: 2 }, 0]] },
   { id: 'lubango', n: 'Lubango (Huíla)', km: 750, p: 95000, bio: 'serra', ico: '⛰️', f: 8, d: 'Cristo Rei, Tundavala e o clima fresco da serra',
@@ -396,9 +402,60 @@ function trBiome(x, k, W, H, sc, t, hz, s, L) {
       }
       break;
     }
+    case 'mozambique': {
+      const id = TR && TR.D ? TR.D.id : 'maputo', beira = id === 'beira', pemba = id === 'pemba';
+      if (!L) {
+        trHills(x, W, gy - 24 * s, 24 * s, .035, sc, pemba ? '#8bb5a0' : '#6f9c68', 41, 360 * s);
+        const sea = x.createLinearGradient(0, gy - 8 * s, 0, gy + 64 * s);
+        sea.addColorStop(0, pemba ? '#1686a3' : '#187b9a'); sea.addColorStop(1, pemba ? '#60c9c5' : '#45a6af');
+        x.fillStyle = sea; x.fillRect(0, gy - 8 * s, W, 72 * s);
+        trLayer(sc, .035, 46 * s, 401, W, (px, r) => { x.fillStyle = 'rgba(255,255,255,.52)'; x.fillRect(px, gy + (r - .5) * 48 * s, (8 + r * 25) * s, 1.5 * s); });
+        // horizonte urbano de Maputo; Beira troca-o por gruas, Pemba por falésias e recifes.
+        if (!pemba && !beira) trLayer(sc, .045, 76 * s, 407, W, (px, r, i) => {
+          const w = (30 + r * 34) * s, h = (70 + trRnd(i, 11) * 180) * s;
+          x.fillStyle = ['#c17d5a', '#d4b28b', '#69859a', '#a99b87'][Math.abs(i) % 4];
+          x.fillRect(px, gy - h, w, h + 2 * s);
+          x.fillStyle = '#e8d9b7'; x.fillRect(px + w * .25, gy - h - 7 * s, w * .5, 7 * s);
+          if (h > 130 * s) { x.fillStyle = '#8e543e'; x.fillRect(px + w * .42, gy - h - 12 * s, w * .16, 12 * s); }
+          if (L) { x.fillStyle = '#ffd87c'; for (let yy = gy - h + 12 * s; yy < gy - 5 * s; yy += 18 * s) { x.fillRect(px + 6 * s, yy, 3 * s, 4 * s); x.fillRect(px + w - 9 * s, yy, 3 * s, 4 * s); } }
+        });
+        if (beira) trLayer(sc, .04, 180 * s, 413, W, (px, r, i) => {
+          const tall = 90 + r * 80, yy = gy - tall * s;
+          x.strokeStyle = '#535d5e'; x.lineWidth = 4 * s;
+          x.beginPath(); x.moveTo(px, gy); x.lineTo(px, yy); x.lineTo(px + 48 * s, yy); x.lineTo(px + 48 * s, gy - 26 * s); x.stroke();
+          x.beginPath(); x.moveTo(px - 12 * s, yy + 12 * s); x.lineTo(px + 62 * s, yy + 12 * s); x.lineTo(px + 56 * s, gy - 18 * s); x.stroke();
+          if (i % 2 === 0) { x.fillStyle = '#b94c38'; x.fillRect(px + 18 * s, gy - 27 * s, 40 * s, 25 * s); x.fillStyle = '#e4bb68'; x.fillRect(px + 58 * s, gy - 20 * s, 24 * s, 18 * s); }
+        });
+        if (pemba) {
+          trHills(x, W, gy + 1 * s, 32 * s, .08, sc, '#d8c3a0', 89, 270 * s);
+          trLayer(sc, .1, 180 * s, 419, W, (px, r, i) => {
+            if (r < .45) trPalm(x, px, gy + 35 * s, s, (82 + r * 60) * s);
+            else if (r < .72) { x.fillStyle = '#b99972'; trPoly(x, [[px, gy + 38 * s], [px + 38 * s, gy - 24 * s], [px + 54 * s, gy - 8 * s], [px + 70 * s, gy + 38 * s]], '#d1b895'); x.fillStyle = '#2a7692'; x.fillRect(px + 30 * s, gy + 16 * s, 48 * s, 4 * s); }
+            else { x.fillStyle = '#4e7743'; x.fillRect(px, gy + 22 * s, 6 * s, 25 * s); trCirc(x, px + 4 * s, gy + 16 * s, 14 * s, '#557f45'); }
+          });
+        } else {
+          trLayer(sc, .28, 145 * s, 421, W, (px, r, i) => {
+            if (r < .42) trPalm(x, px, gy + 34 * s, s, (82 + r * 56) * s);
+            else if (r < .7) trTree(x, px, gy + 35 * s, s, (62 + r * 34) * s, ['#47743e', '#5b8a46', '#39784e'][Math.abs(i) % 3]);
+            else if (r < .84) { x.fillStyle = '#b88b5c'; x.fillRect(px, gy + 17 * s, 54 * s, 19 * s); x.fillStyle = '#d9b36b'; trPoly(x, [[px - 4 * s, gy + 18 * s], [px + 25 * s, gy - 4 * s], [px + 58 * s, gy + 18 * s]], '#c8102e'); }
+            else { x.fillStyle = '#e4a72c'; x.fillRect(px, gy + 19 * s, 56 * s, 15 * s); x.fillStyle = '#3e4646'; for (let q = 0; q < 4; q++) x.fillRect(px + (8 + q * 12) * s, gy + 21 * s, 8 * s, 7 * s); }
+          });
+        }
+      } else if (!pemba && !beira) {
+        // luzes quentes da Baixa de Maputo quando a câmara escurece.
+        trLayer(sc, .045, 76 * s, 407, W, (px, r, i) => {
+          const w = (30 + r * 34) * s, h = (70 + trRnd(i, 11) * 180) * s;
+          for (let yy = gy - h + 12 * s; yy < gy - 5 * s; yy += 18 * s) {
+            x.fillStyle = '#ffd87c'; if (trRnd(i * 31 + Math.round(yy), 17) > .38) x.fillRect(px + 6 * s, yy, 3 * s, 4 * s);
+            if (w > 42 * s && trRnd(i * 37 + Math.round(yy), 19) > .48) x.fillRect(px + w - 9 * s, yy, 3 * s, 4 * s);
+          }
+        });
+      }
+      break;
+    }
   }
 }
-const TR_GROUND = { cidade: ['#b9b3a6', '#9a9488'], cidadeX: ['#a9a9a9', '#8a8a8a'], costa: ['#e3cf98', '#cdb67a'], falesia: ['#d9b47a', '#c09058'], savana: ['#d8b878', '#b8945a'], pedras: ['#c8a868', '#a88848'], planalto: ['#8fbf5f', '#6f9f45'], serra: ['#9a8f6a', '#7a704a'], deserto: ['#ecc48a', '#d8a86a'], dubai: ['#ecc896', '#d8b07a'], quedas: ['#5f9a45', '#4a7f38'], floresta: ['#4f7f3a', '#3a6a2a'], europa: ['#b8b0a0', '#9a9284'] };
+const TR_GROUND = { cidade: ['#b9b3a6', '#9a9488'], cidadeX: ['#a9a9a9', '#8a8a8a'], costa: ['#e3cf98', '#cdb67a'], falesia: ['#d9b47a', '#c09058'], savana: ['#d8b878', '#b8945a'], pedras: ['#c8a868', '#a88848'], planalto: ['#8fbf5f', '#6f9f45'], serra: ['#9a8f6a', '#7a704a'], deserto: ['#ecc48a', '#d8a86a'], dubai: ['#ecc896', '#d8b07a'], quedas: ['#5f9a45', '#4a7f38'], floresta: ['#4f7f3a', '#3a6a2a'], europa: ['#b8b0a0', '#9a9284'], mozambique: ['#b6b187', '#6b966c'] };
 
 /* ---------------- veículos em 2D (vista lateral) ---------------- */
 const TR_CARP = {

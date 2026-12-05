@@ -24,6 +24,187 @@ function provNomes(P) {
   };
 }
 
+/* ---------------- marcos de cada província (a identidade de cada cidade) ---------------- */
+/* cada província ganha um marco visível à entrada da cidade: petróleo, diamantes,
+   rio, queda de água, montanha, caminho de ferro, fronteira, deserto… */
+function landDerrick(x, z) {   // torre petrolífera (Cabinda, Zaire/Soyo)
+  const m = mat('#c8ccd2', { roughness: .4, metalness: .6 }), dm = mat('#8a8f96', { roughness: .5, metalness: .5 });
+  [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.6], [2.6, 2.6]].forEach(([ox, oz]) => {
+    const leg = mesh(cyl(.16, .22, 15, 6), m, x + ox * .55, 7.5, z + oz * .55, decor, false);
+    leg.rotation.z = -ox * .045; leg.rotation.x = oz * .045;
+  });
+  for (let i = 0; i < 4; i++) { const y = 3 + i * 3.4; mesh(bx(4.4 - i * .7, .22, 4.4 - i * .7), dm, x, y, z, decor, false); }
+  mesh(bx(1.6, 2.2, 1.6), m, x, 15.6, z, decor, false);
+  mesh(cyl(.5, .7, 3, 8), dm, x, 17.6, z, decor, false);
+  const fl = mesh(new T.ConeGeometry(.55, 2.2, 8), new T.MeshStandardMaterial({ color: '#ff7a1a', emissive: '#ff5a00', emissiveIntensity: 1.6 }), x, 20, z, decor, false);
+  addCol(x, z, 6, 6);
+  sign('TORRE PETROLÍFERA', 8, '#3a3f45', '#ffd76a', 'PETRÓLEO', x, 3.4, z + 5.4, 0);
+}
+function landFarol(x, z) {   // farol do porto (Benguela, Lobito)
+  const wm = mat('#f2f2f2', { roughness: .6 }), rm = mat('#c8102e', { roughness: .6 });
+  mesh(cyl(1.5, 2, 3, 12), mat('#8a8a8a'), x, 1.5, z, decor);
+  mesh(cyl(1.1, 1.5, 7, 12), wm, x, 6.5, z, decor);
+  mesh(cyl(1.25, 1.35, 1.4, 12), rm, x, 8.6, z, decor, false);
+  mesh(cyl(1.05, 1.15, 2.4, 12), wm, x, 10.4, z, decor, false);
+  mesh(cyl(1.2, 1.2, 1.2, 8), new T.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffcf3f', emissiveIntensity: 1.4 }), x, 12.2, z, decor, false);
+  mesh(cyl(.1, 1.3, 1.4, 8), mat('#222'), x, 13.4, z, decor, false);
+  addCol(x, z, 4, 4);
+  sign('FAROL', 7, '#0a3a5c', '#fff', 'PORTO', x, 3.2, z + 3.4, 0);
+}
+function landMina(x, z) {   // mina de diamantes a céu aberto (Lundas)
+  const rock = mat('#9a7a52', { roughness: 1 }), rock2 = mat('#7a5c3a', { roughness: 1 });
+  [[26, 4, 0], [20, 3.4, 2.2], [14, 2.8, 4.4], [8, 2.2, 6.2]].forEach(([w, h, y], i) => {
+    mesh(bx(w, h, w), i % 2 ? rock2 : rock, x, y + h / 2, z, decor);
+  });
+  mesh(cyl(2.6, 2.6, .3, 14), mat('#3f9fd8', { roughness: .15, metalness: .4 }), x, 7.6, z, decor, false);
+  mesh(bx(3, 1.6, 2), mat('#e8b923'), x + 9, 1, z + 6, decor, false);
+  addCol(x, z, 26, 26);
+  sign('MINA DE DIAMANTES', 9, '#5a4a2a', '#ffd76a', 'GARIMPO', x, 3.6, z + 14.4, 0);
+}
+function landMesa(x, z) {   // Tundavala / planalto (Huíla)
+  const rock = mat('#a88a62', { roughness: 1 }), rock2 = mat('#8a6f4a', { roughness: 1 });
+  mesh(bx(30, 16, 22), rock, x, 8, z, decor);
+  mesh(bx(24, 5, 17), rock2, x, 18.5, z, decor, false);
+  mesh(bx(16, 3, 11), rock, x, 22.5, z, decor, false);
+  mesh(bx(2, 2, 2), mat('#e8e2d4'), x, 25, z, decor, false);
+  addCol(x, z, 30, 22);
+  sign('TUNDAVALA', 9, '#6a5232', '#fff', 'PLANALTO DA HUÍLA', x, 4.4, z + 12.4, 0);
+}
+function landDunas(x, z) {   // dunas do Namibe
+  const sand = mat('#e0c88f', { roughness: 1 }), sand2 = mat('#d4b878', { roughness: 1 });
+  [[0, 0, 26, 7], [-16, 0, 16, 5], [15, 0, 18, 5.5], [2, 0, 12, 4]].forEach(([ox, oz, r, h], i) => {
+    const d = mesh(sph(r, 14, 8), i % 2 ? sand2 : sand, x + ox, 0, z + oz, decor, false);
+    d.scale.y = h / r;
+  });
+  addCol(x, z, 30, 20);
+  sign('DUNAS DO NAMIBE', 9, '#b3945e', '#3a2a10', 'DESERTO', x, 3.4, z + 12.4, 0);
+}
+function landRio(x, z, nome, sub) {   // rio + ponte (Dande, Kwanza, Cubango)
+  const water = new T.Mesh(new T.PlaneGeometry(150, 16), mat('#2a7ab8', { roughness: .2, metalness: .3 }));
+  water.rotation.x = -Math.PI / 2; water.position.set(x, .12, z); worldScene.add(water);
+  const deck = mat('#b8b0a0', { roughness: .8 }), rail = mat('#394048', { roughness: .6, metalness: .3 });
+  mesh(bx(7, .8, 20), deck, x, 2.2, z, decor);
+  [[-3.2], [3.2]].forEach(([ox]) => mesh(bx(.3, .8, 20), rail, x + ox, 3, z, decor, false));
+  [[-6], [0], [6]].forEach(([oz]) => mesh(bx(5, 2.4, 1.6), mat('#8a8578'), x, 1, z + oz, decor, false));
+  addCol(x, z, 8, 20);
+  sign(nome, 9, '#0d3f8f', '#fff', sub, x + 6, 3.6, z, -Math.PI / 2);
+}
+function landMontanha(x, z) {   // Morro do Moco (Huambo)
+  const rock = mat('#8a7a62', { roughness: 1 });
+  const cone = mesh(cyl(.4, 15, 20, 10), rock, x, 10, z, decor);
+  mesh(cyl(.2, 4, 5, 8), mat('#7a6a52'), x, 22, z, decor, false);
+  mesh(bx(.4, 3, .4), mat('#f2f2f2'), x, 26, z, decor, false);
+  mesh(bx(1.8, .4, .4), mat('#f2f2f2'), x, 26.6, z, decor, false);
+  addCol(x, z, 24, 24);
+  sign('MORRO DO MOCO', 9, '#5a4a3a', '#fff', 'PONTO MAIS ALTO DE ANGOLA', x, 4.4, z + 14.4, 0);
+}
+function landQueda(x, z) {   // Quedas de Kalandula (Malanje)
+  const cliff = mat('#a88a62', { roughness: 1 });
+  mesh(bx(34, 14, 8), cliff, x, 7, z - 4, decor);
+  mesh(bx(26, 4, 6), mat('#8a6f4a'), x, 16, z - 4, decor, false);
+  const fall = new T.Mesh(new T.PlaneGeometry(22, 13), new T.MeshStandardMaterial({ color: '#bfe8ff', transparent: true, opacity: .75, roughness: .1 }));
+  fall.position.set(x, 7.5, z + .4); worldScene.add(fall);
+  const pool = mesh(cyl(11, 11, .4, 18), mat('#3f9fd8', { roughness: .15, metalness: .4 }), x, .2, z + 9, decor, false);
+  mesh(cyl(3, 3.4, .5, 12), mat('#e8f4f8', { transparent: true, opacity: .8 }), x, .45, z + 6, decor, false);
+  addCol(x, z, 34, 10);
+  sign('QUEDAS DE KALANDULA', 9, '#0d3f8f', '#fff', 'MALANJE', x, 4.4, z + 8.4, 0);
+}
+function landCafe(x, z) {   // plantação de café (Uíge, Cuanza Sul)
+  const leaf = mat('#2f6e28', { roughness: .9 }), soil = mat('#6a4a2e', { roughness: 1 });
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) {
+    mesh(bx(2.2, .5, 2.2), soil, x - 20 + c * 5, .25, z - 10 + r * 5, decor, false);
+    mesh(sph(1.1, 8, 6), leaf, x - 20 + c * 5, 1.1, z - 10 + r * 5, decor, false);
+  }
+  addCol(x, z, 44, 24);
+  sign('PLANTAÇÃO DE CAFÉ', 9, '#2f4a1f', '#ffd76a', 'ROBUSTA', x, 3.4, z + 14.4, 0);
+}
+function landBarragem(x, z) {   // barragem no rio (Cuanza Norte)
+  const conc = mat('#b8b8b0', { roughness: .8 });
+  mesh(bx(40, 12, 5), conc, x, 6, z, decor);
+  mesh(bx(40, 2, 6), mat('#9a9a92'), x, 12.5, z, decor, false);
+  const res = new T.Mesh(new T.PlaneGeometry(40, 26), mat('#2a7ab8', { roughness: .2, metalness: .3 }));
+  res.rotation.x = -Math.PI / 2; res.position.set(x, 11.6, z - 16); worldScene.add(res);
+  const spill = new T.Mesh(new T.PlaneGeometry(10, 11), new T.MeshStandardMaterial({ color: '#bfe8ff', transparent: true, opacity: .7 }));
+  spill.position.set(x, 6, z + 2.8); worldScene.add(spill);
+  addCol(x, z, 40, 6);
+  sign('BARRAGEM', 9, '#0d3f8f', '#fff', 'ENERGIA E ÁGUA', x, 4.4, z + 5.4, 0);
+}
+function landFronteira(x, z, pais) {   // posto de fronteira (Cunene/Namíbia, Moxico Leste)
+  const white = mat('#f2f2f2', { roughness: .7 }), red = mat('#c8102e', { roughness: .7 });
+  mesh(bx(10, 3.4, 4), white, x, 1.7, z, decor);
+  mesh(bx(10.6, .5, 4.6), red, x, 3.6, z, decor, false);
+  mesh(bx(2.6, 2.2, .2), mat('#1d3557'), x - 2, 1.6, z + 2.1, decor, false);
+  mesh(bx(2.6, 2.2, .2), mat('#1d3557'), x + 2, 1.6, z + 2.1, decor, false);
+  mesh(cyl(.06, .06, 7, 6), mat('#888'), x - 7, 3.5, z, decor, false);
+  mesh(cyl(.06, .06, 7, 6), mat('#888'), x + 7, 3.5, z, decor, false);
+  mesh(bx(1.6, 1, .05), red, x - 7, 6.4, z, decor, false);
+  mesh(bx(1.6, 1, .05), mat('#1f63c9'), x + 7, 6.4, z, decor, false);
+  mesh(bx(5, .18, .18), red, x, 1.1, z + 5, decor, false);
+  addCol(x, z, 12, 5);
+  sign('FRONTEIRA', 9, '#0d3f8f', '#fff', pais, x, 4.6, z + 3.4, 0);
+}
+function landCampos(x, z) {   // campos agrícolas + moinho (Bié, planalto)
+  const cols = ['#7a9a3a', '#c9a83a', '#a86a2a', '#5a8a3a'];
+  for (let i = 0; i < 4; i++) groundPatch(x - 22 + i * 11, z - 10, x - 12 + i * 11, z + 10, cols[i], .03);
+  mesh(cyl(.18, .3, 9, 8), mat('#c8ccd2', { metalness: .5, roughness: .4 }), x + 26, 4.5, z, decor, false);
+  const blades = new T.Group(); blades.position.set(x + 26, 9, z); decor.add(blades);
+  for (let i = 0; i < 4; i++) { const b = mesh(bx(.5, 3.4, .08), mat('#e8ecef'), 0, 1.6, 0, blades, false); b.rotation.z = i * Math.PI / 2; }
+  addCol(x + 26, z, 2, 2);
+  sign('CAMPOS DO PLANALTO', 9, '#3a5a1f', '#fff', 'AGRICULTURA', x, 3.4, z + 13.4, 0);
+}
+function landComboio(x, z) {   // caminho de ferro + comboio (Moxico, Benguela)
+  const rail = mat('#6a6a66', { roughness: .4, metalness: .6 }), wood = mat('#5a4632', { roughness: 1 });
+  for (let i = 0; i < 26; i++) mesh(bx(.5, .14, 2.4), wood, x - 60 + i * 4.8, .1, z, decor, false);
+  [-.75, .75].forEach(oz => mesh(bx(124, .12, .14), rail, x, .22, z + oz, decor, false));
+  const loco = mat('#c8102e', { roughness: .5 }), wag = mat('#1f63c9', { roughness: .5 });
+  mesh(bx(7, 2.6, 2.4), loco, x - 30, 1.7, z, decor);
+  mesh(bx(2, 1.6, 2.2), loco, x - 26, 3.4, z, decor, false);
+  mesh(bx(6, 2.2, 2.3), wag, x - 20, 1.5, z, decor, false);
+  mesh(bx(6, 2.2, 2.3), wag, x - 12, 1.5, z, decor, false);
+  addCol(x - 30, z, 8, 3);
+  sign('CAMINHO DE FERRO', 9, '#3a3f45', '#ffd76a', 'BENGUELA RAILWAY', x, 3.4, z + 5.4, 0);
+}
+function landParque(x, z) {   // parque nacional (Cuando)
+  const post = mat('#6a4a2e', { roughness: 1 });
+  for (let i = 0; i <= 10; i++) { mesh(cyl(.09, .09, 1.6, 6), post, x - 20 + i * 4, .8, z - 12, decor, false); mesh(cyl(.09, .09, 1.6, 6), post, x - 20 + i * 4, .8, z + 12, decor, false); }
+  mesh(bx(40, .12, .12), post, x, 1.4, z - 12, decor, false); mesh(bx(40, .12, .12), post, x, 1.4, z + 12, decor, false);
+  for (let i = 0; i < 8; i++) { const tx = x - 18 + (i * 37 % 36), tz = z - 9 + (i * 53 % 18); (i % 2 ? treeA : baobab)(tx, tz, .9 + (i % 3) * .25); }
+  addCol(x, z, 42, 26);
+  sign('PARQUE NACIONAL', 9, '#1f4a2a', '#ffd76a', 'FAUNA E FLORA', x, 3.4, z + 15.4, 0);
+}
+function landCentralidade(x, z) {   // centralidade nova: blocos iguais e palmeiras (Ícolo e Bengo)
+  const cores = ['#e0d6c2', '#d9c9a8', '#c9d4d9'];
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+    const bx2 = x - 18 + c * 18, bz2 = z - 8 + r * 16;
+    bldg(bx2, bz2, 12, 10, 12, { face: cores[(r + c) % 3], glass: '#3a4a5a' });
+  }
+  for (let i = 0; i < 5; i++) palm(x - 24 + i * 12, z + 12, .9);
+  sign('NOVA CENTRALIDADE', 9, '#0d3f8f', '#fff', 'CASAS NOVAS', x, 4.4, z + 20.4, 0);
+}
+const PROV_LAND = {
+  'Cabinda': (P, PX, PZ) => landDerrick(PX + 205, PZ + 30),
+  'Zaire': (P, PX, PZ) => landDerrick(PX + 205, PZ - 20),
+  'Benguela': (P, PX, PZ) => { landFarol(PX + 60, PZ - 150); landComboio(PX, PZ + 150); },
+  'Ícolo e Bengo': (P, PX, PZ) => landCentralidade(PX - 205, PZ + 20),
+  'Lunda Norte': (P, PX, PZ) => landMina(PX - 60, PZ - 165),
+  'Huíla': (P, PX, PZ) => landMesa(PX, PZ - 170),
+  'Namibe': (P, PX, PZ) => landDunas(PX + 150, PZ + 160),
+  'Bengo': (P, PX, PZ) => landRio(PX - 40, PZ - 160, 'RIO DANDE', 'CAXITO'),
+  'Lunda Sul': (P, PX, PZ) => landMina(PX + 60, PZ - 165),
+  'Huambo': (P, PX, PZ) => landMontanha(PX, PZ - 175),
+  'Cuanza Sul': (P, PX, PZ) => landRio(PX + 40, PZ - 160, 'RIO KWANZA', 'SUMBE'),
+  'Malanje': (P, PX, PZ) => landQueda(PX, PZ - 165),
+  'Uíge': (P, PX, PZ) => landCafe(PX, PZ + 160),
+  'Cuanza Norte': (P, PX, PZ) => landBarragem(PX, PZ - 165),
+  'Cunene': (P, PX, PZ) => landFronteira(PX, PZ + 160, 'ANGOLA · NAMÍBIA'),
+  'Bié': (P, PX, PZ) => landCampos(PX, PZ + 160),
+  'Moxico': (P, PX, PZ) => landComboio(PX, PZ - 165),
+  'Cubango': (P, PX, PZ) => landRio(PX, PZ - 160, 'RIO CUBANGO', 'MENONGUE'),
+  'Moxico Leste': (P, PX, PZ) => { landComboio(PX - 40, PZ - 165); landFronteira(PX + 90, PZ - 165, 'ANGOLA · ZÂMBIA'); },
+  'Cuando': (P, PX, PZ) => landParque(PX, PZ + 160),
+};
+function provLandmark(P, PX, PZ) { const f = PROV_LAND[P.n]; if (f) try { f(P, PX, PZ); } catch (e) { console.error('provLandmark', P.n, e); } }
+
 /* ---------------- construção da cidade da província ---------------- */
 function provBuild(P) {
   if (PROV.built[P.n]) return PROV.built[P.n];
@@ -122,6 +303,21 @@ function provBuild(P) {
   fl2.position.set(qx + 17.3, 10.2, qz); worldScene.add(fl2);
   lamp(qx - 18, qz - 10, Math.PI / 4); lamp(qx + 18, qz + 10, -Math.PI * .75);
   sign('PRAÇA DA INDEPENDÊNCIA', 7.5, '#7a1f2b', '#ffd76a', P.cap.toUpperCase(), qx - 21.6, 2.7, qz, -Math.PI / 2);
+  /* monumento da província no canto da praça: obelisco com chama eterna */
+  const mx = qx - 15, mz = qz - 8;
+  mesh(bx(2.6, .8, 2.6), mat('#b8b0a0', { roughness: .8 }), mx, .4, mz, decor);
+  mesh(cyl(.7, 1.1, 5.2, 4), mat('#d8d2c2', { roughness: .7 }), mx, 3.4, mz, decor);
+  mesh(cyl(.1, .7, 1.4, 4), mat('#d8d2c2', { roughness: .7 }), mx, 6.6, mz, decor, false);
+  mesh(sph(.34, 10, 8), new T.MeshStandardMaterial({ color: '#ff7a1a', emissive: '#ff5a00', emissiveIntensity: 1.5 }), mx, 7.6, mz, decor, false);
+  addCol(mx, mz, 3, 3);
+  sign('MONUMENTO', 5.5, '#7a1f2b', '#ffd76a', P.cap.toUpperCase() + ' · ' + P.n.toUpperCase(), mx, 2.2, mz + 2.2, 0);
+  /* árvores e bancos ao longo da avenida principal */
+  for (let k = 0; k < 7; k++) {
+    const tx = PX - 120 + k * 40, side = k % 2 ? 1 : -1;
+    if (Math.abs(tx - PX) < 14) continue;
+    (P.mar ? palm : treeA)(tx, PZ + side * 10.5, .85 + (k % 3) * .12);
+    if (k % 2 === 0) { mesh(bx(2.2, .5, .7), bancoM, tx + 14, .25, PZ - side * 8.6, decor, false); }
+  }
   /* vida nos passeios: paragem, zungueiras, publicidade e lixo */
   if (typeof paragem === 'function') {
     paragem(PX + 46, PZ + 7.4, Math.PI); paragem(PX - 20, PZ - 7.4, 0);
@@ -188,6 +384,8 @@ function provBuild(P) {
     if (P.mar && rz < PZ - 130) continue;
     bldg(rx, rz, rr(10, 16), rr(10, 16), rr(10, rico ? 30 : 16), { face: pick2(cores), nocol: true, noTop: true });
   }
+  /* marco da província (petróleo, diamantes, rio, montanha…) */
+  provLandmark(P, PX, PZ);
   worldScene.add(mergeStatic(decor)); decor = null;
   WALK.push({ x0: PX - 165, x1: PX + 165, z0: PZ - 125, z1: PZ + 125 });
   const B = { PX, PZ, pos, hits };

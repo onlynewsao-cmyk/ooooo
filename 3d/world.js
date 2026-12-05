@@ -142,6 +142,39 @@ function shade(hex, f) { const c = new T.Color(hex); c.multiplyScalar(f); return
 /* Estampas das camisolas (envolvem o tronco; a frente fica no centro da textura) */
 function printTex(kind) {
   const key = 'pr_' + kind; if (_tx[key]) return _tx[key];
+  if (/^y2k\d*$/.test(kind)) {
+    const palette = [
+      ['#201735', '#ec4e9b', '#2cbcc5', '#ffcb00', '#f8ebff'], ['#101d3a', '#36a9e1', '#a7f3e7', '#f2eeff', '#ffcb00'],
+      ['#283325', '#a8c93a', '#f2df59', '#e6ff9a', '#f7f1dd'], ['#2a183f', '#aa84e8', '#e7b3f2', '#ffe5f8', '#c6e6ff'],
+      ['#3a2237', '#ff735f', '#ffc46b', '#fff0d4', '#f7d3c9'], ['#151923', '#c42e77', '#586d8a', '#f2f2f2', '#81e9ea'],
+      ['#2f1b12', '#ffcb00', '#c8102e', '#f2d9a0', '#f8ebd5'], ['#392019', '#ff8a35', '#ffca5c', '#f2f2f2', '#ffe0b8'],
+      ['#19343c', '#d8f0ed', '#49b8b0', '#ffffff', '#badcf0'], ['#25123d', '#8d45be', '#ff6ec7', '#f5e8ff', '#dfb8ff'],
+    ];
+    const names = ['LUANDA 2000', 'KIANDA FUTURE', 'AFRO CYBER CLUB', 'NEON KAMBA', 'Y2K STREET', 'KUDURO DIGITAL', 'ANGOLA X-TREME', 'CHROME GENERATION', 'BAÍA DO FUTURO', 'PÚRPURA 2000'];
+    const n = Math.max(0, (parseInt(kind.slice(3), 10) || 1) - 1) % palette.length, [bg, a, b, accent, shine] = palette[n];
+    return _tx[key] = ctex(512, 256, (x, w, h) => {
+      const C = 256, g = x.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, bg); g.addColorStop(.42, a); g.addColorStop(.74, b); g.addColorStop(1, bg);
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+      x.globalAlpha = .38; x.strokeStyle = shine; x.lineWidth = 3;
+      const motif = n % 5;
+      if (motif === 0 || motif === 3) {
+        for (let i = -5; i < 12; i++) { x.beginPath(); x.moveTo(i * 54, 0); x.lineTo(i * 54 - 110, h); x.stroke(); }
+      } else if (motif === 1) {
+        for (let yy = 0; yy < h; yy += 32) for (let xx = 0; xx < w; xx += 32) if ((xx / 32 + yy / 32) % 2 === 0) { x.fillStyle = shine; x.fillRect(xx, yy, 16, 16); }
+      } else if (motif === 2) {
+        for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? a : b; x.fillRect(0, i * 34, w, 14); }
+      } else {
+        for (let i = 0; i < 28; i++) { x.beginPath(); x.arc((i * 73) % w, (i * 47) % h, 8 + i % 9, 0, 7); x.stroke(); }
+      }
+      x.globalAlpha = 1;
+      x.fillStyle = accent;
+      for (let i = 0; i < 5; i++) { const px = 35 + (i * 103 + n * 29) % 442, py = 26 + (i * 61 + n * 17) % 202, r = 5 + (i + n) % 8; x.beginPath(); for (let q = 0; q < 10; q++) { const ang = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * .38 : r; x.lineTo(px + Math.cos(ang) * rr, py + Math.sin(ang) * rr); } x.closePath(); x.fill(); }
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 38px system-ui,Arial Black,Arial'; x.lineJoin = 'round'; x.lineWidth = 6; x.strokeStyle = bg; x.strokeText(names[n], C, 123, 395); x.fillStyle = shine; x.fillText(names[n], C, 123, 395);
+      x.font = '900 16px system-ui,Arial'; x.fillStyle = accent; x.fillText(`KIANDA FUTURE CLUB · 20${String((n + 1) % 10).padStart(2, '0')}`, C, 185, 340);
+      x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 3; x.beginPath(); x.moveTo(24, 228); x.quadraticCurveTo(C, 190 + n, 488, 228); x.stroke();
+    });
+  }
   return _tx[key] = ctex(512, 256, (x, w, h) => {
     const C = 256;
     const txt = (s, y, size, fill, stroke, lw, maxW = 150) => { x.font = `900 ${size}px system-ui,Arial Black,Arial`; while (x.measureText(s).width > maxW && size > 8) { size--; x.font = `900 ${size}px system-ui,Arial Black,Arial`; } x.textAlign = 'center'; x.textBaseline = 'middle'; if (stroke) { x.lineJoin = 'round'; x.lineWidth = lw || 6; x.strokeStyle = stroke; x.strokeText(s, C, y); } x.fillStyle = fill; x.fillText(s, C, y); };

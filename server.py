@@ -114,7 +114,8 @@ def _sys(txt, sh=None):
 # ----- escala: cidades paralelas (shards), cache agregada por segundo -----
 SHARD_CAP = int(os.environ.get('SHARD_CAP', 250))
 SAVE_S = max(10, int(os.environ.get('SAVE_S', 15)))        # o cliente grava no servidor no máximo 1 vez a cada SAVE_S s
-ANO_GAP = 20*60   # segundos mínimos entre anos fechados (o cliente pede 25 min; o servidor dá margem)
+ANO_GAP = 20*60   # intervalo mínimo entre anos antes da idade adulta
+ANO_ADULT_GAP = 31*24*60*60   # depois dos 18 anos, pelo menos 31 dias reais entre aniversários
 POLL_MUL = max(1.0, min(3.0, float(os.environ.get('POLL_MUL', 1))))   # >1 = clientes perguntam menos vezes (menos tráfego)   # jogadores por cidade paralela
 VIEW = 140                                          # só recebes jogadores a menos de 140 m (na rua)
 MAX_PS = 24                                         # e no máximo os 24 mais perto
@@ -791,6 +792,11 @@ class H(SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.path.startswith('/api/'):
             self.send_header('Cache-Control', 'no-store')
+        # cabeçalhos de segurança (anti-clickjacking, anti-sniffing, etc.)
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Frame-Options', 'SAMEORIGIN')
+        self.send_header('Referrer-Policy', 'strict-origin-when-cross-origin')
+        self.send_header('Permissions-Policy', 'microphone=(self), camera=(self)')
         super().end_headers()
 
     # ---------- utilitários ----------
@@ -1891,6 +1897,14 @@ class H(SimpleHTTPRequestHandler):
             who = self.mp_uid()
             if not who:
                 return self.send_json(401, {'erro': 'Sessão inválida. Entra outra vez.'})
+            # limite de tamanho do save (anti-lixo / anti-enchimento da BD)
+            try:
+                _sv = json.dumps(d.get('save') or {}, separators=(',', ':'))
+                _mt = json.dumps(d.get('meta') or {}, separators=(',', ':'))
+                if len(_sv) > 600_000 or len(_mt) > 200_000:
+                    return self.send_json(413, {'erro': 'Save demasiado grande. Limpa o diário ou os bens.'})
+            except Exception:
+                pass
             sets, args = [], []
             if 'save' in d:
                 sets.append('save=?'); args.append(json.dumps(d['save'], separators=(',', ':')) if d['save'] else None)
@@ -1915,7 +1929,7 @@ class H(SimpleHTTPRequestHandler):
             except Exception:
                 pass
             return self.send_json(200, {'ok': True})
-        if p == '/api/ano':   # fechar o ano: o servidor é a autoridade no limite de 3 por dia real
+        if p == '/api/ano':   # cadência de idade: 3/dia e 20 min antes dos 18; 31 dias por ano depois
             who = self.mp_uid()
             if not who:
                 return self.send_json(401, {'erro': 'Sessão inválida. Entra outra vez.'})
@@ -1923,14 +1937,31 @@ class H(SimpleHTTPRequestHandler):
             with db() as c:
                 r = c.execute('SELECT dia,n,ts FROM anos WHERE uid=?', (uid,)).fetchone()
                 dia, n, ts = (r[0], int(r[1]), float(r[2])) if r else (None, 0, 0)
+                svrow = c.execute('SELECT save FROM users WHERE id=?', (uid,)).fetchone()
+                saved_age = 0
+                if svrow and svrow[0]:
+                    try:
+                        saved_age = int(_num(json.loads(svrow[0]).get('idade'), 0, 150))
+                    except Exception:
+                        saved_age = 0
+                try:
+                    requested_age = int(_num(d.get('idade', saved_age), 0, 150))
+                except Exception:
+                    requested_age = saved_age
+                age = max(saved_age, requested_age)
                 if dia != hoje:
                     n = 0
-                if n >= 3:
-                    return self.send_json(200, {'ok': 0, 'n': n, 'max': 3})
-                if ts and now - ts < ANO_GAP:
-                    return self.send_json(200, {'ok': 0, 'cedo': 1, 'espera': int(ANO_GAP - (now - ts))})
+                if age >= 18:
+                    if ts and now - ts < ANO_ADULT_GAP:
+                        return self.send_json(200, {'ok': 0, 'adulto': 1, 'idade': age,
+                                                    'espera': int(ANO_ADULT_GAP - (now - ts)), 'dias': 31})
+                else:
+                    if n >= 3:
+                        return self.send_json(200, {'ok': 0, 'n': n, 'max': 3})
+                    if ts and now - ts < ANO_GAP:
+                        return self.send_json(200, {'ok': 0, 'cedo': 1, 'espera': int(ANO_GAP - (now - ts))})
                 c.execute('INSERT INTO anos(uid,dia,n,ts) VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET dia=?,n=?,ts=?', (uid, hoje, n + 1, now, hoje, n + 1, now))
-            return self.send_json(200, {'ok': 1, 'n': n + 1})
+            return self.send_json(200, {'ok': 1, 'n': n + 1, 'idade': age})
         with db() as c:
             if p == '/api/register':
                 if not _rl_ok('reg', self.client_address[0], 5, 600):

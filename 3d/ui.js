@@ -419,13 +419,16 @@ function weddingUI() {
     <button class="btn btn-ghost" onclick="closeModal()">Agora não</button></div>`);
 }
 function roupaUI() {
-  const cur = curOutfit();
-  let h = noteBox(`👗 A vestir: <b>${OUTFITS[cur].ico} ${OUTFITS[cur].t}</b>. Desbloqueias roupas novas a estudar, trabalhar e viver.`);
-  h += list(Object.entries(OUTFITS).filter(([id]) => id !== 'bebe').map(([id, o]) => {
-    const tem = G.roupas.includes(id), kidBlock = G.idade < 13 && !o.kid;
-    if (tem) return btnItem(o.ico, o.t + (cur === id ? ' <span class="tag">a vestir</span>' : ''), kidBlock ? 'Disponível aos 13 anos' : 'Toca para vestir', '', `wear('${id}')`, kidBlock || cur === id || G.idade < 3);
-    return `<div class="item lock"><div class="ico">🔒</div><div class="tx"><div class="t1">${o.t}</div><div class="t2">${o.how || 'Bloqueada'}${SHOP_OUTFITS[id] ? ' · ou compra na Loja de Roupa (Mercado)' : ''}</div></div></div>`;
-  }));
+  const cur = curOutfit(), owned = Object.entries(OUTFITS).filter(([id]) => id !== 'bebe' && G.roupas.includes(id));
+  const locked = Object.entries(OUTFITS).filter(([id]) => id !== 'bebe' && !G.roupas.includes(id) && !/^y2k_\d+$/.test(id));
+  const y2kOwned = owned.filter(([id]) => id.startsWith('y2k_')).length;
+  let h = noteBox(`👗 A vestir: <b>${OUTFITS[cur].ico} ${OUTFITS[cur].t}</b>. Tens <b>${owned.length}</b> peças no guarda-roupa. A cápsula Y2K tem 120 looks; <b>${y2kOwned}</b> são teus.`);
+  h += sec('As tuas roupas') + (owned.length ? list(owned.map(([id, o]) => {
+    const kidBlock = G.idade < 13 && !o.kid;
+    return btnItem(o.ico, o.t + (cur === id ? ' <span class="tag">a vestir</span>' : ''), kidBlock ? 'Disponível aos 13 anos' : 'Toca para vestir', '', `wear('${id}')`, kidBlock || cur === id || G.idade < 3);
+  })) : noteBox('Ainda não tens roupa desbloqueada. Vai à Loja de Roupa no Mercado ou vive novas experiências.'));
+  if (locked.length) h += sec('Outros estilos desbloqueáveis') + list(locked.map(([id, o]) => `<div class="item lock"><div class="ico">🔒</div><div class="tx"><div class="t1">${o.ico} ${o.t}</div><div class="t2">${o.how || 'Bloqueada'}${SHOP_OUTFITS[id] ? ' · também à venda no Mercado' : ''}</div></div></div>`));
+  h += list([btnItem('🛍️', 'Visitar a Loja de Roupa', 'Mais de 100 looks Y2K e outros estilos', '', "goTeleport('mercado')")]);
   return h;
 }
 function diarioUI() {
@@ -628,7 +631,9 @@ function negociosUI() {
   h += list(NEG.map(N => { const f = negReq(N), tem = G.negocios.some(n => n.id === N.id); return btnItem(N.ico, N.t + (tem ? ' <span class="tag">tens</span>' : ''), (f.length ? reqTxt(f) : `Lucro base ~${kzShort(N.base * .65)}/ano`) + (N.bonus ? ` · bónus com técnico de ${TECNICOS.find(t => t.id === N.bonus).t}` : ''), kzShort(N.p), `openNeg('${N.id}')`, f.length || tem); }));
   return h;
 }
-let lookTok = 0;
+let lookTok = 0, boutiqueCat = 'y2k', boutiquePage = 0;
+function boutiqueSetCat(cat) { boutiqueCat = cat; boutiquePage = 0; renderPanel(true); }
+function boutiqueSetPage(page) { boutiquePage = Math.max(0, page | 0); renderPanel(true); }
 function fillLooks() {
   const tok = ++lookTok, imgs = [...document.querySelectorAll('img[data-look]')].filter(i => !i.src);
   const next = i => { if (tok !== lookTok || i >= imgs.length) return; const im = imgs[i];
@@ -637,15 +642,24 @@ function fillLooks() {
 }
 function boutiqueUI() {
   setTimeout(fillLooks, 0);
-  const cur = curOutfit(), lojaR = naLoja('mercado');
-  let h = energyBar() + noteBox(`🛍️ <b>Loja de Roupa</b> · Estilos novos dão <b>aparência</b> e mudam o teu visual no mundo 3D. O que compras fica no guarda-roupa (Casa).<br>${lojaR ? '📍 Estás no Mercado: <b>preço de loja</b>.' : `🛵 A comprar à distância: <b>+10% de entrega</b> (mín. ${kzShort(DIST_MIN.bem)}). Vai à Loja de Roupa no Mercado do Roque para o preço de loja.`}`);
-  h += `<div class="looks">${Object.entries(SHOP_OUTFITS).map(([id, p]) => {
+  const cur = curOutfit(), lojaR = naLoja('mercado'), PAGE_SIZE = 12;
+  const all = Object.entries(SHOP_OUTFITS);
+  const y2k = all.filter(([id]) => id.startsWith('y2k'));
+  const others = all.filter(([id]) => !id.startsWith('y2k'));
+  const source = boutiqueCat === 'y2k' ? y2k : boutiqueCat === 'outros' ? others : all;
+  const pages = Math.max(1, Math.ceil(source.length / PAGE_SIZE)); boutiquePage = Math.min(boutiquePage, pages - 1);
+  const items = source.slice(boutiquePage * PAGE_SIZE, (boutiquePage + 1) * PAGE_SIZE);
+  let h = energyBar() + noteBox(`🛍️ <b>Loja de Roupa</b> · Estilos novos dão <b>aparência</b> e mudam o teu visual no mundo 3D. O que compras fica no guarda-roupa (Casa).<br>✨ A cápsula tem <b>120 looks Y2K</b> criados em 12 cortes e 10 paletas; inclui ainda ${y2k.length - 120} looks Y2K especiais.${lojaR ? '<br>📍 Estás no Mercado: <b>preço de loja</b>.' : `<br>🛵 A comprar à distância: <b>+10% de entrega</b> (mín. ${kzShort(DIST_MIN.bem)}). Vai à Loja de Roupa do Mercado do Roque para o preço de loja.`}`);
+  h += `<div class="agchips" style="margin:10px 0 4px"><button class="chip ${boutiqueCat === 'y2k' ? 'on' : ''}" onclick="boutiqueSetCat('y2k')">🪩 Y2K (${y2k.length})</button><button class="chip ${boutiqueCat === 'outros' ? 'on' : ''}" onclick="boutiqueSetCat('outros')">✨ Outros (${others.length})</button><button class="chip ${boutiqueCat === 'todos' ? 'on' : ''}" onclick="boutiqueSetCat('todos')">Todas (${all.length})</button></div>`;
+  h += `<div class="info" style="text-align:center;padding:7px">Página <b>${boutiquePage + 1}/${pages}</b> · ${source.length} modelos · ${G.roupas.filter(id => id.startsWith('y2k_')).length} Y2K no teu guarda-roupa</div>`;
+  h += `<div class="looks">${items.map(([id, p]) => {
     const O = OUTFITS[id], tem = G.roupas.includes(id), kid = G.idade < 13 && !O.kid, veste = cur === id;
     const lock = id === 'executivo' && G.edu < 4 && G.dinheiro < 20000000;
     const total = p + (lojaR || tem ? 0 : taxaDist('bem', p));
-    const btn = veste ? `<button class="lkb on" disabled>A vestir</button>` : tem ? `<button class="lkb" ${kid ? 'disabled' : ''} onclick="wear('${id}')">Vestir</button>` : `<button class="lkb buy" ${kid || G.dinheiro < total ? 'disabled' : ''} onclick="buyOutfit('${id}')">${kzShort(total)}</button>`;
-    return `<div class="look ${veste ? 'on' : ''}"><img data-look="${id}" alt=""><div class="lkt"><b>${O.t}</b><small>${kid ? 'A partir dos 13 anos' : lock ? 'Só licenciados ou 20M Kz' : tem ? 'No teu guarda-roupa' : 'Disponível'}</small>${btn}</div></div>`;
+    const btn = veste ? `<button class="lkb on" disabled>A vestir</button>` : tem ? `<button class="lkb" ${kid ? 'disabled' : ''} onclick="wear('${id}')">Vestir</button>` : `<button class="lkb buy" ${kid || lock || G.dinheiro < total ? 'disabled' : ''} onclick="buyOutfit('${id}')">${kzShort(total)}</button>`;
+    return `<div class="look ${veste ? 'on' : ''}"><img data-look="${id}" alt="${esc(O.t)}"><div class="lkt"><b>${esc(O.t)}</b><small>${kid ? 'A partir dos 13 anos' : lock ? 'Só licenciados ou 20M Kz' : tem ? 'No teu guarda-roupa' : 'Disponível'}</small>${btn}</div></div>`;
   }).join('')}</div>`;
+  h += `<div class="agchips" style="justify-content:center;margin:10px 0">${boutiquePage ? `<button class="chip" onclick="boutiqueSetPage(${boutiquePage - 1})">← Anterior</button>` : ''}${boutiquePage + 1 < pages ? `<button class="chip" onclick="boutiqueSetPage(${boutiquePage + 1})">Seguinte →</button>` : ''}</div>`;
   return h;
 }
 

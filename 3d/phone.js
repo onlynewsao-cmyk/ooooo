@@ -122,9 +122,11 @@ function phoneUpdatePager() {
   phonePage = Math.min(phonePage, Math.max(0, track.children.length - 1));
   phoneSetPage(phonePage);
 }
+let phoneSwiped = false;   // true logo após um deslize: o clique seguinte é engolido
 function phoneSwipeStart(e) {
-  if (e.pointerType !== 'touch' || !phoneApp) return;
-  if (e.target.closest('button,input,textarea,select,[contenteditable="true"]')) return;
+  if (!phoneApp) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
   const rect = phoneBodyNode.getBoundingClientRect();
   phoneGesture = { x: e.clientX, y: e.clientY, localX: e.clientX - rect.left, t: Date.now() };
 }
@@ -133,6 +135,7 @@ function phoneSwipeEnd(e) {
   const g = phoneGesture; phoneGesture = null;
   const dx = e.clientX - g.x, dy = e.clientY - g.y;
   if (Date.now() - g.t > 900 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+  phoneSwiped = true; setTimeout(() => { phoneSwiped = false; }, 400);
   if (phoneApp === 'home') phoneSetPage(phonePage + (dx < 0 ? 1 : -1));
   else if (dx > 0 && g.localX < 54) phoneBack();
 }
@@ -141,6 +144,8 @@ if (phoneBodyNode) {
   phoneBodyNode.addEventListener('pointerdown', phoneSwipeStart, { passive: true });
   phoneBodyNode.addEventListener('pointerup', phoneSwipeEnd, { passive: true });
   phoneBodyNode.addEventListener('pointercancel', () => { phoneGesture = null; }, { passive: true });
+  /* depois de um deslize, o toque que acabou no ícone não abre a app */
+  phoneBodyNode.addEventListener('click', e => { if (phoneSwiped) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 const apHead = (t, sub, right) => `<div class="aphead"><button onclick="phoneBack()" aria-label="Voltar">‹</button><div style="flex:1;min-width:0"><h3>${t}</h3>${sub ? `<div class="apsub">${sub}</div>` : ''}</div>${right || ''}</div>`;
 const appIcon = a => `<button class="app ${appOk(a) ? '' : 'off'}" onclick="phoneOpen('${a.id}')"><i style="background:${a.bg}">${a.ico}${a.id === 'mensagens' && unread() ? `<span class="bd">${unread()}</span>` : ''}${!appOk(a) ? '<em>🔒</em>' : ''}</i><span>${a.t}</span></button>`;
@@ -409,7 +414,7 @@ function telNovo() {   // ao comprar telemóvel (ou ao entrar com um sem número
 function smsThreads() {   // conversas com jogadores reais (chave 'p'+número no inbox)
   const th = {};
   (G.inbox || []).forEach(m => {
-    if (!m.key || m.key[0] !== 'p') return;
+    if (!m.key || !/^p\d/.test(m.key)) return;   // 'p'+número = jogador; 'pai'/'par' são família
     const num = m.key.slice(1);
     if (!th[num]) th[num] = { num, nome: (G.telNomes || {})[num] || num, last: null, un: 0 };
     if (!m.out && m.de && m.de !== 'Eu') th[num].nome = m.de;

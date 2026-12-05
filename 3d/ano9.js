@@ -7,7 +7,8 @@
    • Uma só energia: as "ações" passam a gastar a Energia do corpo (10 por ação).
    ========================================================= */
 const A9 = {
-  MIN_MS: 25 * 60e3,          // tempo mínimo de jogo ativo por ano
+  MIN_MS: 25 * 60e3,          // tempo mínimo de jogo ativo por ano antes dos 18
+  MIN_ADULT_MS: 31 * 24 * 60 * 60e3, // depois dos 18: um aniversário por cada ~31 dias reais
   MIN_PRESO_MS: 6 * 60e3,     // na cadeia o ano passa mais depressa (só espera)
   MAX_DIA: 3,                 // anos por dia real
   COST: 10,                   // energia por ação
@@ -27,16 +28,39 @@ const A9_FONTES = [
 function a9Hoje() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function a9G() {
   if (!G) return null;
-  if (!G.ano9) G.ano9 = { p: 0, ms: 0, dia: a9Hoje(), n: 0, fontes: {}, tot: 0 };
+  if (!G.ano9) G.ano9 = { p: 0, ms: 0, dia: a9Hoje(), n: 0, fontes: {}, tot: 0, lastYearTs: 0 };
   const a = G.ano9; if (a.dia !== a9Hoje()) { a.dia = a9Hoje(); a.n = 0; }
   if (!a.fontes) a.fontes = {};
+  if (!Number.isFinite(a.lastYearTs)) a.lastYearTs = 0;
+  // Saves anteriores não têm o carimbo: clientes online consultam o servidor;
+  // contas locais começam o primeiro intervalo adulto a partir de hoje.
+  if (G.idade >= 18 && !a.lastYearTs) {
+    const online = typeof Acc !== 'undefined' && Acc.online && Acc.token;
+    a.lastYearTs = online ? Date.now() - A9.MIN_ADULT_MS : Date.now();
+  }
   return a;
 }
 function a9Min() { return G && G.preso > 0 ? A9.MIN_PRESO_MS : A9.MIN_MS; }
+function a9WaitTxt(ms) {
+  let s = Math.max(0, Math.ceil(ms / 1000));
+  const d = Math.floor(s / 86400); s %= 86400;
+  const h = Math.floor(s / 3600); s %= 3600;
+  const m = Math.ceil(s / 60);
+  if (d) return `${d} dia(s)${h ? ` e ${h} h` : ''}`;
+  if (h) return `${h} h${m ? ` ${m} min` : ''}`;
+  return `${Math.max(1, m)} min`;
+}
+function a9WaitShort(ms) {
+  const h = Math.ceil(Math.max(0, ms) / 3600000);
+  return h >= 24 ? `${Math.ceil(h / 24)}d` : `${Math.max(1, h)}h`;
+}
 function a9Estado() {
-  const a = a9G(); if (!a) return { p: 0, falta: 0, cap: false, ready: false, n: 0 };
-  const falta = Math.max(0, a9Min() - a.ms), cap = a.n >= A9.MAX_DIA;
-  return { p: Math.floor(a.p), falta, cap, n: a.n, ready: a.p >= 100 && falta <= 0 && !cap };
+  const a = a9G(); if (!a) return { p: 0, falta: 0, cap: false, ready: false, n: 0, adultWait: 0 };
+  const falta = Math.max(0, a9Min() - a.ms), adult = !!(G && G.idade >= 18);
+  const adultWait = adult ? Math.max(0, A9.MIN_ADULT_MS - (Date.now() - a.lastYearTs)) : 0;
+  const cap = !adult && a.n >= A9.MAX_DIA;
+  return { p: Math.floor(a.p), falta, cap, n: a.n, adultWait, adult,
+    ready: a.p >= 100 && falta <= 0 && !cap && adultWait <= 0 };
 }
 function a9Add(k, pts) {
   if (!G || !G.vivo || !pts) return; const a = a9G();
@@ -70,10 +94,13 @@ function a9Hud() {
   const e = a9Estado();
   b.classList.toggle('a9ok', e.ready); b.classList.toggle('a9wait', !e.ready);
   b.style.setProperty('--p', e.p + '%');
-  const html = e.ready ? '<span class="a9w">Fechar o </span>ano ⏩' : e.cap ? '<span class="a9w">Amanhã </span>🌙' : `<span class="a9w">Ano </span>${e.p}%`;
+  const adultTxt = e.adultWait > 0 ? a9WaitShort(e.adultWait) : '';
+  const html = e.ready ? '<span class="a9w">Fechar o </span>ano ⏩' : e.adultWait > 0 ? `<span class="a9w">Próximo ano </span>🗓️ ${adultTxt}` : e.cap ? '<span class="a9w">Amanhã </span>🌙' : `<span class="a9w">Ano </span>${e.p}%`;
   if (b.dataset.a9 !== html || !b.querySelector('.a9w')) { b.innerHTML = html; b.dataset.a9 = html; }
+  if (e.adultWait > 0) b.title = `Depois dos 18 anos, fecha-se um ano a cada 31 dias. Faltam ${a9WaitTxt(e.adultWait)}.`;
+  else b.title = e.ready ? 'O teu ano está pronto para fechar.' : 'Enche a barra do ano e cumpre o tempo mínimo de jogo.';
   if (h) {
-    const sub = e.cap ? `${A9.MAX_DIA}/${A9.MAX_DIA} hoje` : e.ready ? 'pronto!' : e.falta > 0 ? `⏱️ ${a9MinCurto(e.falta)}` : 'vive mais';
+    const sub = e.adultWait > 0 ? `🗓️ ${adultTxt}` : e.cap ? `${A9.MAX_DIA}/${A9.MAX_DIA} hoje` : e.ready ? 'pronto!' : e.falta > 0 ? `⏱️ ${a9MinCurto(e.falta)}` : 'vive mais';
     const hh = `<div class="a9h" title="Barra do ano"><div class="a9bar"><i style="width:${e.p}%"></i></div><small>${sub}</small></div>`;
     if (h.dataset.a9 !== hh || !h.querySelector('.a9h')) { h.innerHTML = hh; h.dataset.a9 = hh; }
   }
@@ -86,10 +113,11 @@ function a9Modal() {
   const a = a9G(), e = a9Estado(), min = a9Min();
   const tempoPct = Math.min(100, Math.round((1 - e.falta / min) * 100));
   const fontes = A9_FONTES.map(([k, ico, t, v]) => `<div class="a9f"><span class="a9fi">${ico}</span><div class="a9ft"><b>${t}</b><small>${v}</small></div><em>${Math.round(a.fontes[k] || 0)}%</em></div>`).join('');
-  const msg = e.cap ? `🌙 Já viveste <b>${A9.MAX_DIA} anos hoje</b>. Para que todos os jogadores envelheçam a um ritmo parecido, o próximo ano fecha <b>amanhã</b>. Podes continuar a jogar: o que fizeres continua a contar.`
-    : e.ready ? '✅ O teu ano está completo!'
-      : G.preso > 0 ? `🔒 Na cadeia, cada ano demora <b>${Math.round(A9.MIN_PRESO_MS / 60e3)} minutos</b> reais. Espera, ou paga a fiança.`
-        : `Para fechar o ano precisas de <b>encher a barra</b> e de jogar pelo menos <b>${Math.round(min / 60e3)} minutos</b> neste ano. Se saíres do jogo, o tempo pára — ninguém envelhece offline.`;
+  const msg = e.adultWait > 0 ? `🗓️ Depois dos 18 anos, vives <b>um ano de jogo por cada 31 dias reais</b>. O próximo aniversário fica disponível daqui a <b>${a9WaitTxt(e.adultWait)}</b>. Podes continuar a jogar normalmente enquanto esperas.`
+    : e.cap ? `🌙 Já viveste <b>${A9.MAX_DIA} anos hoje</b>. Para que todos os jogadores envelheçam a um ritmo parecido, o próximo ano fecha <b>amanhã</b>. Podes continuar a jogar: o que fizeres continua a contar.`
+      : e.ready ? '✅ O teu ano está completo!'
+        : G.preso > 0 ? `🔒 Na cadeia, cada ano demora <b>${Math.round(A9.MIN_PRESO_MS / 60e3)} minutos</b> reais. Espera, ou paga a fiança.`
+          : `Para fechar o ano precisas de <b>encher a barra</b> e de jogar pelo menos <b>${Math.round(min / 60e3)} minutos</b> neste ano. Se saíres do jogo, o tempo pára — ninguém envelhece offline.`;
   openModal(`<div class="mico">🗓️</div><h3>O teu ano · ${G.idade} anos</h3>
     <div class="a9m">
       <div class="a9row"><span>Viver o ano</span><b>${e.p}%</b></div><div class="a9big"><i style="width:${e.p}%"></i></div>
@@ -110,13 +138,20 @@ function a9Modal() {
     if (!window.A9_DEV && typeof Acc !== 'undefined' && Acc.online && Acc.token) {
       if (A9.srvBusy) return;
       A9.srvBusy = true;
-      fetch('/api/ano', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Acc.token }, body: '{}' })
+      fetch('/api/ano', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Acc.token }, body: JSON.stringify({ idade: G.idade }) })
         .then(r => (r.ok ? r.json() : null)).then(d => {
           A9.srvBusy = false;
           if (!d || d.ok) { if (d && d.ok) { const a = a9G(); a.n = Math.max(0, d.n - 1); } return _aui.apply(this, arguments); }  /* o hook do ageUpLogic faz a.n++ → fica igual ao do servidor */
           const a = a9G();
-          if (d.cedo) { a.p = 0; a.ms = 0; toast(`⏱️ O servidor pede calma: fechaste anos demasiado seguidos. Espera ${Math.max(1, Math.ceil((d.espera || 0) / 60))} min.`); }
-          else { a.n = A9.MAX_DIA; toast(`🌙 O servidor confirma: já viveste ${A9.MAX_DIA} anos hoje. Amanhã há mais.`); }
+          if (d.adulto) {
+            const wait = Math.max(0, Number(d.espera) || 0) * 1000;
+            a.lastYearTs = Date.now() - Math.max(0, A9.MIN_ADULT_MS - wait);
+            toast(`🗓️ Depois dos 18 anos, um ano demora 31 dias reais. Faltam ${a9WaitTxt(wait)}.`);
+          } else if (d.cedo) {
+            toast(`⏱️ O servidor pede calma: fechaste anos demasiado seguidos. Espera ${a9MinTxt(Math.max(0, Number(d.espera) || 0) * 1000)}.`);
+          } else {
+            a.n = A9.MAX_DIA; toast(`🌙 O servidor confirma: já viveste ${A9.MAX_DIA} anos hoje. Amanhã há mais.`);
+          }
           a9Hud(); save();
         }).catch(() => { A9.srvBusy = false; return _aui.apply(this, arguments); });
       return;
@@ -127,7 +162,7 @@ function a9Modal() {
   const _al = ageUpLogic;
   ageUpLogic = function () {
     const r = _al.apply(this, arguments);
-    try { if (r !== 'dead' && G && G.vivo) { const a = a9G(); a.p = 0; a.ms = 0; a.fontes = {}; a.n++; a.tot = (a.tot || 0) + 1; } } catch (e) { console.error(e); }
+    try { if (r !== 'dead' && G && G.vivo) { const a = a9G(); a.p = 0; a.ms = 0; a.fontes = {}; a.n++; a.tot = (a.tot || 0) + 1; a.lastYearTs = Date.now(); } } catch (e) { console.error(e); }
     return r;
   };
   // nova vida / carregar jogo: instala a energia única
