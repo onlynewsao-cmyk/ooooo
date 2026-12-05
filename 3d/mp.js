@@ -272,6 +272,7 @@ async function mpTick() {
     MP.last = { x: p.x, z: p.z }; MP.lastT = now;
     const cfg = playerCfg(), ck = JSON.stringify(cfg);
     const body = { room, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +playerYaw.toFixed(3), mv, em: player.emoteT > 0 ? player.emote : null, nick: G.nome, since: MP.since, mu: (typeof SND !== 'undefined') && SND.RADIO.on ? [SND.RADIO.idx, +SND.RADIO.pos().toFixed(1)] : null }; body.dv = typeof DEV_ID !== 'undefined' ? DEV_ID : '';
+    if ((typeof phoneApp !== 'undefined' && phoneApp === 'dapulop') || (typeof V2 !== 'undefined' && V2.ride && V2.ride.social)) { if (MP.ticks % 3 === 0) body.all = 1; }
     if (MP.inv) body.inv = 1;   // 👑 modo invisível do Criador
     if (typeof LIVE !== 'undefined') Object.assign(body, LIVE.mpBody());
     if (ck !== MP.cfgKey || MP.needCfg || MP.ticks % 200 === 0) { body.cfg = cfg; MP.cfgKey = ck; }
@@ -295,9 +296,11 @@ async function mpTick() {
     if (d.move) { MP.sh = 0; MP.shWant = d.move; MP.since = 0; wait = 60; return; }   // a cidade pedida está noutro servidor
     if (typeof LIVE !== 'undefined') try { LIVE.onMp(d, (performance.now() - t0) / 2000); } catch (e) { console.error(e); }
     MP.me = d.me; MP.nick = d.nick; MP.online = d.online; MP.needCfg = !!d.needCfg; MP.pm = +d.pm || 1;
+    if (typeof welcomeMaybeInvite === 'function') welcomeMaybeInvite();
     if (d.sh) { if (MP.sh && MP.sh !== d.sh) { for (const id of [...MP.others.keys()]) mpRemove(id); MP.since = 0; mpSys(`Estás agora em Luanda ${d.sh}.`); } MP.sh = d.sh; MP.shOn = d.shOn; MP.shards = d.shards || []; MP.shCap = d.shCap; localStorage.setItem('pe3d_sh', d.sh); }
     const on = document.getElementById('mpOn'); if (on) on.textContent = d.online;
     if (MP.room === room) mpApply(d.players || []);
+    if (typeof djUpdateOnline === 'function' && (phoneApp === 'dapulop' || (typeof V2 !== 'undefined' && V2.ride && V2.ride.social)) && Array.isArray(d.all)) djUpdateOnline(d.all);
     {   // salas: ao entrar num prédio diz quantas pessoas lá estão; avisa quando entra alguém
       const nn = (d.players || []).length, iv = room.split('@')[0] !== 'rua' && !room.startsWith('casa#');
       if (MP.roomN === -1) { if (iv) toast(nn ? `👥 ${nn === 1 ? '1 pessoa está' : nn + ' pessoas estão'} aqui em ${mpRoomName(room)} — falem no chat ou por voz.` : `🚪 ${mpRoomName(room)}: és o(a) único(a) aqui dentro por agora.`); }
@@ -384,6 +387,25 @@ function mpMusic() {
   const key = best.id + ':' + o.mu[0];
   if (MP.heard !== key) { MP.heard = key; const T = R.TRACKS[o.mu[0]]; if (T) mpSys(`🎵 Estás a ouvir “${T.t}” do telemóvel de ${o.nick}`); }
 }
+
+/* Ao regressar à aba, força um poll imediato: não esperar pelo timer
+   throttled em background para reconciliar os jogadores visíveis. */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  try {
+    if (typeof SND !== 'undefined' && SND.resumeIfSuspended) SND.resumeIfSuspended();
+    if (typeof MP !== 'undefined' && MP && typeof mpTick === 'function') {
+      MP.lastRun = 0;
+      if (!MP.busy) mpTick();
+    }
+  } catch (e) { console.warn('Falha ao retomar jogo após voltar à aba', e); }
+});
+window.addEventListener('pageshow', () => {
+  if (!document.hidden && typeof MP !== 'undefined' && MP && !MP.busy) {
+    MP.lastRun = 0;
+    mpTick();
+  }
+});
 
 /* ---------------- arranque ---------------- */
 (function mpBoot() {

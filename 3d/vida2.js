@@ -519,19 +519,20 @@ function v2TaxiModel(cls) {
   return g;
 }
 function v2Sit(h, seat) { const P = h.P; P.legL.rotation.x = P.legR.rotation.x = -1.45; P.body.position.y = (seat || .47) + .06 - .92; P.armL.rotation.x = P.armR.rotation.x = -.6; }
-function v2Taxi(id, clsId) {
+function v2Taxi(id, clsId, socialOpts) {
   if (!G || !LOC_POS[id] || mode !== 'game') return;
   if (G.preso > 0) return toast('🔒 Estás preso(a)!');
   if (V2.ride) return toast('🚕 Já estás numa viagem.');
   if (typeof inInt !== 'undefined' && inInt) ivExit(true);
   if (typeof TR !== 'undefined' && TR) return toast('Termina primeiro a viagem atual.');
   const C = P2_RIDE.find(x => x.id === clsId) || P2_RIDE[1], L = LOC_POS[id];
+  const social = socialOpts && socialOpts.social ? socialOpts : null;
   const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z);
   if (d < 6) return toast('Já estás aí! 😄');
   if (C.id === 'moto' && G.idade < 16) return toast('🧒 Kupapata só a partir dos 16 anos.');
   const pts = v2Route(playerPos, id, true);
-  if (!pts || pts.length < 1) { return p2RideOld(id); }
-  const cost = Math.round(rideCost(d) * C.m / 100) * 100; if (!pay(cost)) return;
+  if (!pts || pts.length < 1) { if (social) { delete LOC_POS[id]; return toast('Não encontrei uma rota de rua para este encontro.'); } return p2RideOld(id); }
+  const cost = social ? 0 : Math.round(rideCost(d) * C.m / 100) * 100; if (!social && !pay(cost)) return;
   if (typeof closePhone === 'function') closePhone(); closePanel(); autoGo = null; v2WalkEnd();
   const mot = pick(P2_MOT), car = C.id === 'moto' ? 'Moto Kwanza 125' : C.id === 'xl' ? 'Kandonga Van azul e branca' : C.id === 'conf' ? 'Palanca SUV preto' : pick(P2_CARROS), plate = `LD-${R(10, 99)}-${R(10, 99)}-${String.fromCharCode(65 + R(0, 25))}${String.fromCharCode(65 + R(0, 25))}`;
   const g = v2TaxiModel(C.id); worldScene.add(g);
@@ -542,9 +543,9 @@ function v2Taxi(id, clsId) {
   g.position.set(sx, 0, sz); g.rotation.y = Math.atan2(-dz, dx);
   let driver = null;
   if (C.id === 'moto') { driver = makeHuman(randomNPCcfg()); driver.g.scale.multiplyScalar(BODY_S * .92); v2Sit(driver, .62); worldScene.add(driver.g); }
-  V2.ride = { id, C, cost, mot, car, plate, g, driver, pts: [[p0[0], p0[1]]].concat(pts.slice(1)), all: pts, i: 0, phase: 'arrive', sp: 0, t: 0, len: v2PathLen(pts, { x: p0[0], z: p0[1] }), done: 0, cam0: { camDist, camPitch } };
+  V2.ride = { id, C, cost, mot, car, plate, g, driver, pts: [[p0[0], p0[1]]].concat(pts.slice(1)), all: pts, i: 0, phase: 'arrive', sp: 0, t: 0, len: v2PathLen(pts, { x: p0[0], z: p0[1] }), done: 0, cam0: { camDist, camPitch }, social, fast: !!social };
   SND.play('car');
-  toast(`${C.ico} ${mot} vem a caminho num ${car}…`);
+  toast(social ? `👋 Táxi gratuito a caminho para encontrares ${social.nick}…` : `${C.ico} ${mot} vem a caminho num ${car}…`);
   v2RideUI();
 }
 function v2RideUI() {
@@ -553,8 +554,8 @@ function v2RideUI() {
   if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="v2Ride" class="hidden"></div>'); el = document.getElementById('v2Ride'); }
   const L = LOC_POS[R_.id], pc = Math.round(Math.min(1, R_.done / Math.max(1, R_.len)) * 100);
   const ph = { arrive: `${R_.C.ico} O táxi está a chegar…`, board: '🚪 A entrar no carro…', drive: `${R_.C.ico} A caminho de <b>${L.n}</b>`, alight: '📍 Chegaste!' }[R_.phase];
-  el.innerHTML = `<div class="v2r-top"><div class="v2r-av">${R_.C.ico}</div><div class="v2r-tx"><b>${R_.mot} · ⭐ 4,${(R_.plate.charCodeAt(9) % 4) + 6}</b><span>${R_.car} · ${R_.plate}</span></div><div class="v2r-pr">${kzShort(R_.cost)}</div></div>
-    <div class="v2r-st">${ph}</div><div class="v2bar"><i style="width:${pc}%"></i></div>
+  el.innerHTML = `<div class="v2r-top"><div class="v2r-av">${R_.C.ico}</div><div class="v2r-tx"><b>${R_.mot} · ⭐ 4,${(R_.plate.charCodeAt(9) % 4) + 6}</b><span>${R_.car} · ${R_.plate}</span></div><div class="v2r-pr">${R_.social ? 'GRÁTIS' : kzShort(R_.cost)}</div></div>
+    <div class="v2r-st">${R_.social ? (R_.phase === 'drive' ? `👋 A caminho de <b>${esc(R_.social.nick)}</b>` : ph) : ph}</div><div class="v2bar"><i style="width:${pc}%"></i></div>
     <div class="btns">${R_.phase === 'drive' || R_.phase === 'arrive' ? `<button class="chip" onclick="v2RideSkip()">⏩ Saltar viagem</button>` : ''}</div>`;
   el.classList.remove('hidden');
 }
@@ -576,12 +577,13 @@ function v2RideEnd(abort) {
   V2.leaving = { g: R_.g, driver: R_.driver, t: 0, yaw: R_.g.rotation.y };
   G.rideAno = G.rideAno || {};
   if ((R_.C.id === 'conf' || R_.C.id === 'xl') && G.rideAno.conf !== G.ano) { G.rideAno.conf = G.ano; fx({ felicidade: 1 }); }
-  if (typeof P2 !== 'undefined') P2.lastRide = { mot: R_.mot, car: R_.car, cost: R_.cost };
+  if (typeof P2 !== 'undefined' && !R_.social) P2.lastRide = { mot: R_.mot, car: R_.car, cost: R_.cost };
   v2RideUI(); save(); refresh();
   if (!abort && L) {
-    toast(`${R_.C.ico} Chegaste a ${L.n}. Avalia ${R_.mot} na app Kandonga!`);
-    autoGo = { id: R_.id, t: 0, stuck: 0, path: [[L.x, L.z]] };
+    if (R_.social) toast(`👋 Chegaste ao encontro de ${R_.social.nick}! A viagem foi gratuita.`);
+    else { toast(`${R_.C.ico} Chegaste a ${L.n}. Avalia ${R_.mot} na app Kandonga!`); autoGo = { id: R_.id, t: 0, stuck: 0, path: [[L.x, L.z]] }; }
   }
+  if (R_.social) delete LOC_POS[R_.id];
 }
 function v2RideTick(dt) {
   const R_ = V2.ride;
@@ -592,24 +594,34 @@ function v2RideTick(dt) {
   const g = R_.g, yaw = g.rotation.y;
   const moveTo = (tx, tz, vmax) => {
     const dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz);
-    R_.sp = Math.min(vmax, R_.sp + dt * 14); const st = Math.min(d, R_.sp * dt);
+    R_.sp = Math.min(vmax, R_.sp + dt * (R_.fast ? 34 : 14)); const st = Math.min(d, R_.sp * dt);
     if (d > .01) { g.position.x += dx / d * st; g.position.z += dz / d * st; let df = Math.atan2(-dz, dx) - g.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); g.rotation.y += df * Math.min(1, dt * 7); }
     return { d, st };
   };
   if (R_.phase === 'arrive') {
-    const p = R_.pts[0], r = moveTo(p[0], p[1], 16);
+    const p = R_.pts[0], r = moveTo(p[0], p[1], R_.fast ? 28 : 16);
     if (r.d < 3) R_.sp = Math.max(3, R_.sp - dt * 30);
     if (r.d < .4) { R_.phase = 'board'; R_.sp = 0; R_.bt = 0; }
   } else if (R_.phase === 'board') {
-    R_.bt += dt;
+    R_.bt += dt * (R_.fast ? 5 : 1);
     const side = 1.7 * BODY_S, tx = g.position.x + Math.sin(yaw) * side, tz = g.position.z + Math.cos(yaw) * side;
     const dx = tx - playerPos.x, dz = tz - playerPos.z, d = Math.hypot(dx, dz);
     if (d > .3 && R_.bt < 3.5) { const st = Math.min(d, 6 * dt); playerPos.x += dx / d * st; playerPos.z += dz / d * st; playerYaw = Math.atan2(dx, dz); }
     else { R_.phase = 'drive'; R_.sp = 0; if (player) player.g.visible = R_.C.id === 'moto'; SND.play('car'); toast(`🚪 Entraste. ${R_.mot}: "Bom dia! Vamos para ${LOC_POS[R_.id].n}, né?"`); }
   } else if (R_.phase === 'drive') {
+    if (R_.social && performance.now() - (R_.social.routeT || 0) > 1100) {
+      R_.social.routeT = performance.now();
+      const live = typeof DJ_ONLINE !== 'undefined' && DJ_ONLINE.find(o => o.id === R_.social.playerId && o.room === MP.room && o.room.startsWith('rua'));
+      const L = LOC_POS[R_.id];
+      if (live && L && Math.hypot(live.x - L.x, live.z - L.z) > 9) {
+        L.x = live.x; L.z = live.z;
+        const fresh = v2Route({ x: g.position.x, z: g.position.z }, R_.id, true);
+        if (fresh && fresh.length) { R_.pts = fresh; R_.i = 0; R_.len = R_.done + v2PathLen(fresh, { x: g.position.x, z: g.position.z }); }
+      }
+    }
     if (R_.i < R_.pts.length) {
       const p = R_.pts[R_.i], nxt = R_.pts[R_.i + 1];
-      let vmax = R_.C.id === 'moto' ? 26 : 22;
+      let vmax = R_.fast ? 42 : R_.C.id === 'moto' ? 26 : 22;
       const dd = Math.hypot(p[0] - g.position.x, p[1] - g.position.z);
       if (nxt && dd < 10) vmax = Math.max(9, dd * 1.6);
       if (!nxt && dd < 14) vmax = Math.max(3, dd * 1.4);
@@ -642,6 +654,14 @@ function v2RidePose() {
     player.g.visible = true; player.g.position.set(g.position.x - fx_ * .55 * BODY_S, .14, g.position.z - fz * .55 * BODY_S); player.g.rotation.y = y + Math.PI / 2; v2Sit(player, .66);
   } else player.g.visible = false;
 }
+function v2SocialTaxi(nick, x, z, playerId) {
+  if (typeof inInt !== 'undefined' && inInt) return toast('Sai primeiro do interior para chamar o táxi.');
+  const key = `dapulo_${Date.now()}_${playerId || 0}`;
+  LOC_POS[key] = { n: `ao encontro de ${String(nick).slice(0, 24)}`, x: Math.max(-400, Math.min(400, +x)), z: Math.max(-400, Math.min(400, +z)) };
+  v2Taxi(key, 'eco', { social: true, nick: String(nick).slice(0, 24), playerId: +playerId || 0 });
+  if (!V2.ride || V2.ride.id !== key) delete LOC_POS[key];
+}
+
 const p2RideOld = p2Ride;
 p2Ride = function (id) { return v2Taxi(id, (typeof P2 !== 'undefined' && P2.rideCls) || 'eco'); };
 rideTo = function (id) { return v2Taxi(id, 'eco'); };

@@ -35,6 +35,15 @@ function camCycle() {
 }
 camApply();
 let uiBlocked = false, nearLoc = null, dayT = 0.32, wTime = 0;
+const DAY_CYCLE_OPTIONS = [10, 15, 20, 30];
+let dayCycleMinutes = (() => { try { const n = +(localStorage.getItem('pe3d_day_cycle') || 15); return DAY_CYCLE_OPTIONS.includes(n) ? n : 15; } catch (e) { return 15; } })();
+function setDayCycleMinutes(n) {
+  n = +n; if (!DAY_CYCLE_OPTIONS.includes(n)) return;
+  dayCycleMinutes = n;
+  try { localStorage.setItem('pe3d_day_cycle', String(n)); } catch (e) { }
+  if (typeof toast === 'function') toast(`🕰️ O ciclo dia/noite agora dura ${n} minutos. A idade da personagem tem um ritmo separado.`);
+  if (typeof renderPhone === 'function' && phoneApp === 'definicoes') renderPhone(true);
+}
 const keys = {};
 const joy = { x: 0, y: 0, active: false };
 const colliders = [];
@@ -1290,7 +1299,7 @@ function tapRipple(x, y, ok) {
 function tapEnter(id) {
   if (!G || mode !== 'game' || uiBlocked || dying || busy) return;
   if (G.preso > 0 && id !== 'cela') return toast('🔒 Estás preso(a)! Não podes sair da cela.');
-  if (G.idade < 4 && !['casa', 'praia', 'igreja', 'clinica'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
+  if (G.idade < 4 && !['casa', 'praia', 'igreja', 'clinica', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
   const L = LOC_POS[id], d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z);
   if (d < 3.4) return openLocation(id);
   autoGo = { id, t: 0, stuck: 0, hard: 0, path: typeof v2Route === 'function' ? v2Route(playerPos, id) : null };
@@ -1409,8 +1418,8 @@ function wthTick(dt) {
 
 function updateWorld(dt) {
   wTime += dt;
-  // ciclo dia/noite (6 min)
-  dayT = (dayT + dt / 360) % 1;
+  // Ciclo dia/noite ajustável (10–30 min; padrão 15 min) para dar mais tempo à exploração.
+  dayT = (dayT + dt / (dayCycleMinutes * 60)) % 1;
   const wxd = (typeof MP !== 'undefined' && MP.wx) || 'auto';   // 👑 noite/dia eternos se o Criador quiser
   if (wxd === 'noite') dayT = 0.85; else if (wxd === 'dia') dayT = 0.30;
   wthTick(dt);

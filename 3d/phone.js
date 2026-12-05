@@ -2,6 +2,7 @@
    PRÓXIMA ENCARNAÇÃO — Telemóvel (smartphone moderno)
    ========================================================= */
 let chatKey = null, kambaProf = null, phoneHist = [];
+let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null, phonePublishResult = null;
 
 const WALLS = [
   { t: 'Luanda à noite', css: 'radial-gradient(120% 70% at 50% 0%,#5a1530 0%,#1a0b16 45%,#071425 100%)' },
@@ -61,17 +62,18 @@ function openPhone() {
   $('#phone').classList.remove('hidden'); renderPhone();
 }
 function closePhone() { if (!phoneApp) return; phoneApp = null; chatKey = null; $('#phone').classList.add('hidden'); uiBlocked = modalOpen || !!panelId; }
-function phoneHome() { if (!phoneApp) return; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; renderPhone(); }
-function phoneBack() { if (chatKey) { chatKey = null; renderPhone(); return; } phoneHome(); }
+function phoneHome() { if (!phoneApp) return; phoneNavDir = -1; phonePublishResult = null; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; renderPhone(); }
+function phoneBack() { if (chatKey) { chatKey = null; phoneNavDir = -1; renderPhone(); return; } phoneHome(); }
 function unlockPhone() {
   const s = $('#phBody'); s.classList.add('unlocking');
   setTimeout(() => { phoneApp = 'home'; renderPhone(); }, G.tel >= 4 ? 420 : 220);
 }
 function phoneOpen(id) {
   const A = APPS.find(a => a.id === id);
+  if (!A) return toast('📱 Esta aplicação ainda não está disponível.');
   if (G.tel < A.tel) return toast(A.tel >= 3 ? '✨ O Kamba IA só funciona em telemóveis topo de gama (Nova S25 Ultra ou superior).' : '📱 Esta app precisa de um smartphone. Compra um no Banco → Stand & Loja ou na Kitanda Online.');
   if (A.adult && !(plus18() && adulto())) return toast('🔞 A app Kamba é só para maiores de 18 com a opção +18 ativa.');
-  phoneApp = id; chatKey = null;
+  phoneNavDir = 1; phoneApp = id; chatKey = null;
   if (id === 'noticias') readNews();
   renderPhone();
 }
@@ -79,10 +81,10 @@ function phoneOpen(id) {
 /* ---------------- RENDER ---------------- */
 function renderPhone(keep) {
   if (!phoneApp || !G) return;
-  const ph = $('#ph'), b = $('#phBody'), st = b.scrollTop;
+  const ph = $('#ph'), b = $('#phBody'), st = b.scrollTop, previous = phoneLastApp;
   const m = G.tel;
   ph.className = 'ph m' + (m || 2);
-  b.classList.remove('unlocking');
+  b.classList.remove('unlocking', 'phone-enter-left', 'phone-enter-right', 'phone-enter-active');
   const wall = WALLS[G.wall || 0] || WALLS[0];
   const appView = !['home', 'lock', 'semtel'].includes(phoneApp);
   b.style.background = m === 1 ? '' : appView ? '#0b0b10' : wall.css;
@@ -95,11 +97,75 @@ function renderPhone(keep) {
   let h;
   if (m === 1 && phoneApp !== 'semtel') h = nokiaScreen();
   else h = (PHONE_VIEWS[phoneApp] || PHONE_VIEWS.home)();
-  b.innerHTML = h; b.scrollTop = keep ? st : 0;
+  b.innerHTML = h;
+  if (phoneApp === 'home') phoneUpdatePager();
+  b.scrollTop = keep ? st : 0;
+  if (previous && previous !== phoneApp) {
+    b.classList.add(phoneNavDir < 0 ? 'phone-enter-left' : 'phone-enter-right');
+    void b.offsetWidth;
+    requestAnimationFrame(() => { b.classList.add('phone-enter-active'); setTimeout(() => b.classList.remove('phone-enter-left', 'phone-enter-right', 'phone-enter-active'), 360); });
+  }
+  phoneLastApp = phoneApp; phoneNavDir = 1;
   updateBadge();
+}
+function phoneSetPage(n) {
+  const track = document.querySelector('#phBody .phpages');
+  if (!track) return;
+  const count = track.children.length;
+  phonePage = Math.max(0, Math.min(count - 1, n));
+  track.style.transform = `translateX(-${phonePage * 100}%)`;
+  document.querySelectorAll('#phBody .phdot').forEach((d, i) => { d.classList.toggle('on', i === phonePage); d.setAttribute('aria-current', i === phonePage ? 'page' : 'false'); });
+}
+function phoneUpdatePager() {
+  const track = document.querySelector('#phBody .phpages');
+  if (!track) return;
+  phonePage = Math.min(phonePage, Math.max(0, track.children.length - 1));
+  phoneSetPage(phonePage);
+}
+function phoneSwipeStart(e) {
+  if (e.pointerType !== 'touch' || !phoneApp) return;
+  if (e.target.closest('button,input,textarea,select,[contenteditable="true"]')) return;
+  const rect = phoneBodyNode.getBoundingClientRect();
+  phoneGesture = { x: e.clientX, y: e.clientY, localX: e.clientX - rect.left, t: Date.now() };
+}
+function phoneSwipeEnd(e) {
+  if (!phoneGesture) return;
+  const g = phoneGesture; phoneGesture = null;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (Date.now() - g.t > 900 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+  if (phoneApp === 'home') phoneSetPage(phonePage + (dx < 0 ? 1 : -1));
+  else if (dx > 0 && g.localX < 54) phoneBack();
+}
+const phoneBodyNode = document.getElementById('phBody');
+if (phoneBodyNode) {
+  phoneBodyNode.addEventListener('pointerdown', phoneSwipeStart, { passive: true });
+  phoneBodyNode.addEventListener('pointerup', phoneSwipeEnd, { passive: true });
+  phoneBodyNode.addEventListener('pointercancel', () => { phoneGesture = null; }, { passive: true });
 }
 const apHead = (t, sub, right) => `<div class="aphead"><button onclick="phoneBack()" aria-label="Voltar">‹</button><div style="flex:1;min-width:0"><h3>${t}</h3>${sub ? `<div class="apsub">${sub}</div>` : ''}</div>${right || ''}</div>`;
 const appIcon = a => `<button class="app ${appOk(a) ? '' : 'off'}" onclick="phoneOpen('${a.id}')"><i style="background:${a.bg}">${a.ico}${a.id === 'mensagens' && unread() ? `<span class="bd">${unread()}</span>` : ''}${!appOk(a) ? '<em>🔒</em>' : ''}</i><span>${a.t}</span></button>`;
+function bweLikePost(i) {
+  const f = G && G.feed && G.feed[i]; if (!f) return;
+  f.comments = f.comments || []; f.likes = Math.max(0, f.likes || 0);
+  f.liked = !f.liked; f.likes = Math.max(0, f.likes + (f.liked ? 1 : -1));
+  save(); renderPhone(true);
+}
+function bweStartComment(i) { if (!G || !G.feed || !G.feed[i]) return; G.bweCommenting = G.bweCommenting === i ? null : i; renderPhone(true); }
+function bweAddComment(ev, i) {
+  ev.preventDefault(); const f = G && G.feed && G.feed[i], input = ev.currentTarget.elements.comment;
+  const text = String(input && input.value || '').trim().slice(0, 160); if (!f || !text) return;
+  f.comments = f.comments || []; f.comments.push({ text, ano: G.ano }); if (f.comments.length > 20) f.comments.shift();
+  G.bweCommenting = null; save(); renderPhone(true);
+}
+async function bweSharePost(i) {
+  const f = G && G.feed && G.feed[i]; if (!f) return;
+  const text = `${f.caption || f.t || 'Publicação'} — ${G.nome} · Bwé Social`;
+  try { if (navigator.share) await navigator.share({ title: 'Bwé Social', text }); else if (navigator.clipboard) { await navigator.clipboard.writeText(text); toast('📋 Texto da publicação copiado.'); } else toast('Selecciona e copia o texto da publicação.'); } catch (e) { }
+}
+const bwePostCard = (f, i) => {
+  const comments = (f.comments || []).slice(-3);
+  return `<article class="bwepost"><div class="bwepost-head"><span class="cav sm">${f.ico || '📣'}</span><div><b>${esc(G.nome)}</b><small>${f.ano || G.ano} · ${f.viral ? '🚀 Em alta' : 'Publicação'}</small></div></div><div class="bwepost-media">${f.pid && typeof v5FStore === 'function' && v5FStore()[f.pid] ? `<img src="${v5FStore()[f.pid]}" alt="Foto publicada">` : `<span>${f.ico || '📣'}</span>`}</div><p class="bwepost-caption">${esc(f.caption || f.t || 'Nova publicação')}</p><div class="bwepost-actions"><button onclick="bweLikePost(${i})">${f.liked ? '❤️' : '🤍'} ${numShort(f.likes || 0)}</button><button onclick="bweStartComment(${i})">💬 ${(f.comments || []).length}</button><button onclick="bweSharePost(${i})">↗️ Partilhar</button></div>${comments.length ? `<div class="bwecomments">${comments.map(c => `<p><b>${esc(G.nome.split(' ')[0])}</b> ${esc(c.text || '')}</p>`).join('')}</div>` : ''}${G.bweCommenting === i ? `<form class="bwe-comment-form" onsubmit="bweAddComment(event,${i})"><input name="comment" maxlength="160" placeholder="Escreve um comentário…" aria-label="Comentário"><button type="submit">Enviar</button></form>` : ''}</article>`;
+};
 
 const PHONE_VIEWS = {
   semtel: () => `<div class="lockc" style="padding-top:70px"><div style="font-size:64px">📵</div><h3 style="margin:10px 0 6px">Não tens telemóvel</h3><p style="color:#bbb;font-size:13px;line-height:1.5">Compra um Tijolinho, um Faísca ou um Lumi no<br><b>Banco → Stand & Loja</b>.</p>
@@ -116,13 +182,14 @@ const PHONE_VIEWS = {
 
   home: () => {
     const w = weather(), inv = G.inv || { bodiva: 0, cripto: 0, dolar: 0 };
-    const grid = APPS.filter(a => !a.dock);
+    const grid = APPS.filter(a => !a.dock), size = 12;
+    const pages = [];
+    for (let i = 0; i < grid.length; i += size) pages.push(grid.slice(i, i + size));
+    const pager = `<div class="phhome-pager"><div class="phpages">${pages.map((items, i) => `<section class="phpage" aria-label="Página ${i + 1} de ${pages.length}"><div class="phhome">${items.map(appIcon).join('')}</div></section>`).join('')}</div><div class="phdots" aria-label="Páginas de aplicações">${pages.map((_, i) => `<button class="phdot ${i === phonePage ? 'on' : ''}" aria-label="Página ${i + 1}" onclick="phoneSetPage(${i})"></button>`).join('')}</div></div>`;
     return `<div class="widgets">
         <div class="widget"><div class="wt">${G.cidade.mun}</div><div class="wbig">${w.temp}°</div><div class="ws">${w.ico} ${w.t}</div></div>
         <div class="widget"><div class="wt">💳 Saldo</div><div class="wbig" style="font-size:20px;color:${G.dinheiro < 0 ? '#ff6b6b' : '#7ef0ad'}">${kzShort(G.dinheiro)}</div><div class="ws">🏦 ${kzShort(G.poupanca)}${inv.bodiva + inv.cripto + inv.dolar ? ' · 📈 ' + kzShort(inv.bodiva + inv.cripto + inv.dolar) : ''}</div></div>
-      </div>
-      <div class="phhome">${grid.map(appIcon).join('')}</div>
-      <div class="dock">${APPS.filter(a => a.dock).map(appIcon).join('')}</div>`;
+      </div>${pager}<div class="dock">${APPS.filter(a => a.dock).map(appIcon).join('')}</div>`;
   },
 
   telefone: () => apHead('Telefone', 'Contactos') + `<div class="clist">${contacts().map(c => `<div class="crow"><div class="cav">${c.ico}</div><div class="cinfo"><b>${esc(c.nome)}</b><span>${c.label}${c.rel != null ? ` · ❤️ ${c.rel}` : ''}</span></div>
@@ -157,10 +224,11 @@ const PHONE_VIEWS = {
     const friends = [...G.amigos, ...G.irmaos].slice(0, 4).map((f, i) => { const hh = phHash(f.nome + G.ano); return `<div class="post"><div class="pu"><span class="cav sm">${f.g === 'F' ? '👩🏿' : '🧑🏿'}</span><b>${esc(f.nome.split(' ')[0])}</b><small>${['há 2 h', 'há 5 h', 'ontem', 'há 3 dias'][i]}</small></div><div class="pimg" style="background:${['linear-gradient(135deg,#ff9a3d,#c2185b)', 'linear-gradient(135deg,#14b8a6,#1f63c9)', 'linear-gradient(135deg,#ffcb00,#2e8b57)', 'linear-gradient(135deg,#8a4dff,#ff6fb5)'][hh % 4]}">${['🏖️', '🍲', '🎉', '⚽', '💃', '🌅'][hh % 6]}</div><div class="pa">❤️ ${numShort(20 + hh % 900)} · 💬 ${hh % 60}</div><div class="pt">${['Domingo na Ilha com a família', 'Muamba da mãe é outra coisa 😋', 'Kizomba até de manhã 🎶', 'Petro campeão!! 🏆', 'Fim de semana no Mussulo', 'Pôr do sol em Luanda ❤️'][hh % 6]}</div></div>`; }).join('');
     return apHead('Bwé Social', handle) + `<div class="prof"><img src="${myShot()}" alt=""><div style="flex:1"><div class="n">${esc(G.nome)}${G.verificado ? ' <span style="color:#3fa9ff">✔</span>' : ''}</div>
       <div class="stats3"><div><b>${feed.length}</b>posts</div><div><b>${numShort(G.seg)}</b>seguidores</div><div><b>${numShort(40 + G.amigos.length * 30 + Math.round(G.seg * .02))}</b>a seguir</div></div></div></div>
+      ${phonePublishResult ? `<div class="pub-result"><span>${phonePublishResult.viral ? '🚀' : '✅'}</span><div><b>${phonePublishResult.viral ? 'Publicação viral!' : 'Publicado com sucesso'}</b><small>${phonePublishResult.followers >= 0 ? '+' : ''}${numShort(phonePublishResult.followers)} seguidores · ❤️ ${numShort(phonePublishResult.likes)} gostos</small></div><button onclick="phonePublishResult=null;renderPhone(true)" aria-label="Fechar resultado">✕</button></div>` : ''}
       ${energyBar()}
-      <div class="pgrid2">${POSTS.filter(P => P.id !== 'danca' && P.id !== 'humor').map(P => { const ok = !P.req || P.req(); return `<button class="pbtn sm" ${ok ? '' : 'disabled'} onclick="postSocial('${P.id}')">${P.ico} ${P.t.replace('Publicar uma ', '').replace('Mostrar a ', '')}</button>`; }).join('')}</div>
-      ${feed.length ? `<div class="igrid">${feed.slice(0, 9).map(f => `<div class="ig" style="background:${f.viral ? 'linear-gradient(135deg,#ff9a3d,#e1306c)' : 'linear-gradient(135deg,#2a2a35,#16161d)'}"><span>${f.ico}</span><small>${f.g >= 0 ? '+' : ''}${numShort(f.g)}</small></div>`).join('')}</div>` : ''}
-      <div class="apsec">Feed</div>${friends || '<p class="apnote">Faz amigos para veres as publicações deles.</p>'}
+      <div class="apsec">Criar publicação</div><div class="pgrid2">${POSTS.filter(P => P.id !== 'danca' && P.id !== 'humor').map(P => { const ok = !P.req || P.req(); return `<button class="pbtn sm" ${ok ? '' : 'disabled'} onclick="postSocial('${P.id}')">${P.ico} ${P.t.replace('Publicar uma ', '').replace('Mostrar a ', '')}</button>`; }).join('')}</div>
+      <div class="apsec">As minhas publicações${feed.length ? ` · ${feed.length}` : ''}</div>${feed.length ? feed.slice(0, 6).map((f, i) => bwePostCard(f, i)).join('') : '<div class="bwe-empty"><span>📸</span><b>A tua história começa aqui</b><small>Publica uma foto, uma dança ou uma ideia para partilhar com a cidade.</small></div>'}
+      <div class="apsec">Feed da comunidade</div>${friends || '<p class="apnote">Faz amigos para veres publicações deles. Segue pessoas pelo perfil e pelo chat da cidade.</p>'}
       <p class="apnote">Sem publicar pelo menos uma vez por ano, perdes 12% dos seguidores. 5k+ dá parcerias pagas; 50k+ abre a carreira de influenciador(a).</p>`;
   },
 

@@ -76,7 +76,7 @@ function vrOnMp(d) {
   VR.cadSrv = d.cad || 0;
   if (d.cad > 0 && !vrPreso()) vrJail(d.cad, 'O servidor diz que estás detido(a)', true);
   for (const e of d.ev || []) try { vrEvent(e); } catch (er) { console.error(er); }
-  if (panelId === 'cidade' && ['online', 'politica'].includes(panelTab.cidade || 'online')) vrRe();
+  if (panelId === 'cidade' && ['online', 'politica', 'comunidade'].includes(panelTab.cidade || 'online')) vrRe();
 }
 function vrEvent(e) {
   const v = vrG();

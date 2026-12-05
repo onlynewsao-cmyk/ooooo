@@ -30,6 +30,7 @@ const myShot = () => G ? avatarShot(playerCfg()) : '';
    ========================================================= */
 function setSession(r) {
   USER = r.user; meta = r.meta || { karmaBonus: 0, vidas: [] }; if (!meta.vidas) meta.vidas = [];
+  if (typeof welcomeLoginBegin === 'function') welcomeLoginBegin();
   G = r.save && r.save.v === 2 && r.save.vivo ? r.save : null;
   if (G && !G.semApelidos) { // vidas antigas: tirar os sobrenomes automáticos
     const first = (USER.nome || '').trim().split(/\s+/)[0];
@@ -675,7 +676,7 @@ const PANELS = {
 };
 function openLocation(id) {
   if (G.preso > 0 && id !== 'cela') return toast('🔒 Estás preso(a)! Não podes sair da cela.');
-  if (G.idade < 4 && !['casa', 'praia', 'igreja', 'clinica', 'diario'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
+  if (G.idade < 4 && !['casa', 'praia', 'igreja', 'clinica', 'diario', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
   openPanel(id);
 }
 function openPanel(id, tab) {

@@ -23,6 +23,7 @@ const LOC_POS = {
   obras:   { x: -90, z: 116.8, ico: '🏗️', n: 'Terrenos & Obras', zona: 'Viana' },
   casa:    { x: -30, z: 66.8,  ico: '🏠', n: 'A Minha Casa', zona: '' },
   cadeia:  { x: 90,  z: 116.8, ico: '🔒', n: 'Cadeia de Viana', zona: 'Viana' },
+  welcome: { x: 5, z: 53.2, ico: '👋', n: 'Welcome · Centro da Comunidade', zona: 'Centro' },
   praia:   { x: -100, z: -133, ico: '🏖️', n: 'Praia da Ilha', zona: 'Ilha' },
   farra:   { x: -55, z: -121.5, ico: '💃', n: 'Discoteca Kizomba', zona: 'Ilha' },
   cela:    { x: 90,  z: 136,   ico: '🔒', n: 'Cela', zona: 'Viana' },
@@ -49,7 +50,7 @@ function placeCasa() {
 const HIT_BOXES = {
   empresa: [-30, -64, 22, 22, 70], banco: [30, -60, 26, 24, 20], emprego: [-30, -17, 30, 20, 16], escola: [30, -16, 36, 22, 12],
   clinica: [90, -17, 30, 20, 12], mercado: [-30, 34, 40, 30, 4], igreja: [30, 30, 16, 22, 20], ginasio: [90, 36, 40, 34, 10],
-  shopping: [150, 34, 40, 30, 10], obras: [-90, 130, 30, 22, 8], casa: [-30, 75, 14, 12, 7], cadeia: [90, 132, 34, 28, 8],
+  shopping: [150, 34, 40, 30, 10], obras: [-90, 130, 30, 22, 8], casa: [-30, 75, 14, 12, 7], cadeia: [90, 132, 34, 28, 8], welcome: [5, 45.5, 16, 12, 10],
   praia: [-100, -136, 50, 10, 2], farra: [-55, -128, 20, 10, 9], imobiliaria: [-90, 36, 28, 16, 16],
 };
 function locFace(id) { const L = LOC_POS[id], h = HIT_BOXES[id]; if (!h) return 0; return Math.atan2(h[0] - L.x, h[1] - L.z); }
@@ -578,6 +579,13 @@ function buildWorld() {
   sign('CENTRO HABITACIONAL', 22, '#c8102e', '#ffffff', 'DO MUSSEQUE À MANSÃO · TODAS AS CASAS AQUI', -150, 7.4, 48.45, 0);
   treeA(-166, 30); treeA(-134, 30); baobab(-171, 22, .9); palm(-170, 46, .9); palm(-130, 46, .9);
   for (let i = 0; i < 6; i++) mesh(bx(3, .45, 1), mat('#8a5a3a'), -162 + i * 4.8, .45, 38, decor);
+  // Welcome — centro de recepção e comunidade, em frente à praça central.
+  bldg(5, 45.5, 16, 12, 10, { face: '#f1eee4', glass: '#16845d', base: '#176b50', noTop: true, noShops: true });
+  mesh(bx(3.2, 2.2, .16), mat('#17352b'), 5, 2.3, 51.78, decor);
+  mesh(bx(1.15, .75, .12), mat('#ffcb00'), 5, 4.5, 51.7, decor);
+  sign('WELCOME', 14, '#0b6848', '#ffffff', 'PONTO DE ENCONTRO DA CIDADE', 5, 6.5, 51.83, 0);
+  canopy(5, 53.0, 7, 2.4, 3.0, '#0b6848', '#ffcb00', 0);
+  [-4, 4].forEach(x => { mesh(bx(.25, 2.8, .25), mat('#ffcb00', { emissive: '#ffcb00', emissiveIntensity: .2 }), 5 + x, 1.4, 52.0, decor, false); });
   // Mercado do Roque Santeiro
   for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
     const x = -48 + i * 7, z = 24 + j * 7.5;

@@ -8,13 +8,21 @@ Cria 2 contas de teste, põe-nas na mesma cidade paralela e testa: registo, logi
 presença (mp), chat, anúncios, amigos, grupos, eleições, crime/prisão/fiança e logout.
 Imprime OK/FALHOU por passo e termina com código 1 se algo falhar.
 """
-import json, random, string, sys, time, urllib.error, urllib.request
+import json, random, re, string, sys, time, urllib.error, urllib.request
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8080').rstrip('/')
 FAL = []
 
 
 def req(path, body=None, tok=None, sh=None, method=None):
+    # O servidor exige um CAPTCHA de uso único no registo. O teste lê a pergunta
+    # emitida pelo próprio servidor e responde-lhe, sem desactivar a protecção.
+    if path == '/api/register' and body is not None:
+        cc, challenge = req('/api/captcha')
+        m = re.fullmatch(r'Quanto é (\d+) ([+−]) (\d+)\?', challenge.get('pergunta', '')) if cc == 200 else None
+        if m:
+            a, op, b = m.groups()
+            body = dict(body, cap_id=challenge['id'], cap_res=str(int(a) + (int(b) if op == '+' else -int(b))))
     u = BASE + path + (('&' if '?' in path else '?') + f'sh={sh}' if sh else '')
     h = {'Content-Type': 'application/json', 'Accept-Encoding': 'identity'}
     if tok:
@@ -89,9 +97,17 @@ def main():
     c, d = B.mp(1, 1, want=A.sh)
     ok('mp B na mesma cidade', c == 200 and B.sh == A.sh, (c, B.sh, A.sh, d.get('erro')))
     time.sleep(.3)
-    c, d = A.mp(0, 0)
+    c, d = A.mp(0, 0, all=1)
     ok('A vê B por perto', c == 200 and any(p.get('id') == B.id for p in d.get('players', [])), [p.get('id') for p in d.get('players', [])])
+    far = next((p for p in d.get('all', []) if p.get('id') == B.id), {})
+    ok('lista online do Dá um Pulo inclui localização', bool(far) and far.get('x') == 1 and far.get('z') == 1 and far.get('room') == 'rua', far)
     ok('contagem online', d.get('online', 0) >= 2, d.get('online'))
+    c, d = req('/api/welcome', {'op': 'links'}, A.tok, A.sh)
+    ok('links do Welcome são visíveis a jogadores autenticados', c == 200 and d.get('ok') and isinstance(d.get('links'), list), d)
+    c, d = req('/api/welcome', {'op': 'save_links', 'links': []}, A.tok, A.sh)
+    ok('não-admin não pode editar links do Welcome', c == 404, c)
+    c, d = req('/api/welcome', {'op': 'teleport_all'}, A.tok, A.sh)
+    ok('não-admin não pode teletransportar a cidade', c == 404, c)
     c, d = req('/api/chat', {'txt': 'Olá kamba, bom dia!', 'scope': 'todos'}, A.tok, A.sh)
     ok('chat enviar', c == 200 and d.get('ok'), (c, d))
     c, d = req('/api/chat', {'txt': 'és um idiota', 'scope': 'todos'}, A.tok, A.sh)

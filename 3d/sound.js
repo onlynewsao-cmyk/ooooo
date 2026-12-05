@@ -305,7 +305,11 @@ const SND = (() => {
     } catch (e) { }
   }
 
-  return { play, vib, cfg, setOpt, RADIO, stepTick, unlock, crowd, engine, tripAmb, voice, voxBuf, rain, get ctx() { return ctx; }, get mus() { return gMus; } };
+  function resumeIfSuspended() {
+    if (!ctx || ctx.state !== 'suspended') return Promise.resolve(false);
+    return ctx.resume().then(() => ctx.state === 'running').catch(() => false);
+  }
+  return { play, vib, cfg, setOpt, RADIO, stepTick, unlock, resumeIfSuspended, crowd, engine, tripAmb, voice, voxBuf, rain, get ctx() { return ctx; }, get mus() { return gMus; } };
 })();
 const RADIO = SND.RADIO;
 

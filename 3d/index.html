@@ -4,9 +4,32 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0a0a0c">
-<title>Próxima Encarnação</title>
-
-<meta name="description" content="Próxima Encarnação: explora Luanda e vive uma vida completa, online, no navegador.">
+<title>Jogar Próxima Encarnação — Simulador de Vida Online em Angola</title>
+<meta name="description" content="Joga Próxima Encarnação grátis: cria o teu avatar, explora Luanda 3D, estuda, trabalha, constrói negócios e convive online.">
+<meta name="keywords" content="jogo online Angola, simulador de vida, jogo de vida grátis, Luanda 3D, jogo multiplayer, RPG angolano, Próxima Encarnação">
+<meta name="author" content="Dark Net AO">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://p01--novaencarnacao--5qcclvr68d6l.code.run/3d/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Próxima Encarnação">
+<meta property="og:locale" content="pt_AO">
+<meta property="og:url" content="https://p01--novaencarnacao--5qcclvr68d6l.code.run/3d/">
+<meta property="og:title" content="Jogar Próxima Encarnação — Simulador de Vida Online em Angola">
+<meta property="og:description" content="Cria o teu avatar, explora Luanda 3D, estuda, trabalha, constrói negócios e vive uma vida online em Angola.">
+<meta property="og:image" content="https://p01--novaencarnacao--5qcclvr68d6l.code.run/img/capa.jpg">
+<meta property="og:image:secure_url" content="https://p01--novaencarnacao--5qcclvr68d6l.code.run/img/capa.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1730">
+<meta property="og:image:height" content="909">
+<meta property="og:image:alt" content="Capa de Próxima Encarnação: Luanda, personagens e a frase Uma vida. Infinitas escolhas.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Jogar Próxima Encarnação — Simulador de Vida Online em Angola">
+<meta name="twitter:description" content="Cria o teu avatar, explora Luanda 3D, estuda, trabalha, constrói negócios e vive uma vida online em Angola.">
+<meta name="twitter:image" content="https://p01--novaencarnacao--5qcclvr68d6l.code.run/img/capa.jpg">
+<meta name="twitter:image:alt" content="Próxima Encarnação — uma vida, infinitas escolhas.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"Próxima Encarnação","url":"https://p01--novaencarnacao--5qcclvr68d6l.code.run/3d/","image":"https://p01--novaencarnacao--5qcclvr68d6l.code.run/img/capa.jpg","description":"Simulador de vida online ambientado em Luanda, Angola. Cria um avatar, estuda, trabalha, explora a cidade e joga com outras pessoas.","genre":["Simulação","RPG","Vida"],"gamePlatform":["Web Browser","Android","iOS","Windows"],"applicationCategory":"GameApplication","playMode":"MultiPlayer","inLanguage":"pt-AO","offers":{"@type":"Offer","price":"0","priceCurrency":"AOA"}}
+</script>
 <style>
 :root{--red:#d2122e;--red2:#8e0b1f;--yel:#ffcb00;--yel2:#ffa600;--bg:#0a0a0c;--card:rgba(22,22,28,.92);--line:#2c2c36;--mut:#9a9aa8;--green:#2ecc71}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -360,9 +383,8 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .kpi{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:11px;color:var(--mut)}
 .kpi b{display:block;font-size:15px;color:#fff;margin-top:2px}
 /* PHONE */
-#phone{position:fixed;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);animation:fadein .2s}
-.phx{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);font-size:16px}
-.ph{--frame:#1b1b1f;width:min(372px,94vw);height:min(770px,94vh);background:#000;border-radius:52px;border:11px solid var(--frame);box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #444,inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;overflow:hidden;position:relative;animation:phup .35s cubic-bezier(.2,.9,.3,1.2)}
+#phone{position:fixed;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);animation:fadein .2s;height:100vh;height:100dvh;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
+.ph{--frame:#1b1b1f;box-sizing:border-box;width:min(372px,94vw);height:min(770px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:min(480px,calc(100dvh - 20px));background:#000;border-radius:52px;border:11px solid var(--frame);box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #444,inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;overflow:hidden;position:relative;animation:phup .35s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes phup{from{transform:translateY(60px) scale(.94);opacity:0}to{transform:none;opacity:1}}
 .ph.m3{--frame:#46494f;box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #7b7f86}
 .ph.m4{--frame:#bfa98a;border-radius:58px;box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #e3d3bb}
@@ -375,11 +397,18 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .phbar{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:12px 26px 4px;font-size:12.5px;font-weight:700;color:#fff;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.4)}
 .ph.m4 .phbar{padding:16px 24px 4px}.phbar .batin{width:29px;height:14px;display:block}.phbar svg,.phbar b,.phbar .pbr,.phbar .pbt{flex:none}.ph.m4 .phbar .pbr{gap:4px}
 .batt{display:inline-block;width:22px;height:11px;border:1.5px solid #fff;border-radius:3px;vertical-align:-1px;padding:1px}.batt i{display:block;height:100%;background:#fff;border-radius:1px}
-.phscreen{flex:1;overflow-y:auto;overflow-x:hidden;padding:44px 14px 30px;color:#fff;touch-action:pan-y;user-select:text;transition:transform .35s,opacity .35s}
+.phscreen{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:44px 14px 56px;color:#fff;touch-action:pan-y;user-select:text;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
 .ph.m4 .phscreen{padding-top:52px}
 .phscreen.unlocking{transform:translateY(-40px);opacity:0}
-.phnav{display:flex;justify-content:center;padding:8px 0 9px;background:transparent;position:absolute;bottom:0;left:0;right:0;z-index:3}
-.phnav button{width:128px;height:5px;border-radius:3px;background:rgba(255,255,255,.85)}
+.phscreen.phone-enter-left,.phscreen.phone-enter-right{opacity:.35}
+.phscreen.phone-enter-left{transform:translateX(-24px)}
+.phscreen.phone-enter-right{transform:translateX(24px)}
+.phscreen.phone-enter-active{transform:translateX(0);opacity:1}
+.phnav{display:flex;align-items:center;justify-content:center;position:absolute;bottom:0;left:0;right:0;z-index:5;height:50px;padding:0 6px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.68) 35%,rgba(0,0,0,.92));}
+.phnav .ph-homebar{display:grid;place-items:center;width:132px;height:44px;border:0;border-radius:22px;background:transparent;touch-action:manipulation}
+.phnav .ph-homebar::after{content:"";display:block;width:112px;height:5px;border-radius:8px;background:rgba(255,255,255,.9)}
+.phnav .ph-close{position:absolute;right:4px;bottom:3px;width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(22,22,28,.92);color:#fff;font-size:15px;display:grid;place-items:center;box-shadow:0 2px 10px #0008;touch-action:manipulation}
+.phnav .ph-close:active{transform:scale(.92)}
 #hbPhone{position:relative}
 .bd{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;font-style:normal;box-shadow:0 0 0 2px #000}
 /* lock */
@@ -397,7 +426,14 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .widgets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 4px 16px}
 .widget{background:rgba(255,255,255,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:22px;padding:12px 14px;font-size:12.5px;line-height:1.6;border:1px solid rgba(255,255,255,.08)}
 .wt{font-size:12px;font-weight:700;opacity:.9}.wbig{font-size:34px;font-weight:300;line-height:1.1}.ws{font-size:11px;opacity:.85}
-.phhome{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:0 2px}
+.phhome{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(76px,auto);gap:12px 6px;padding:0 2px}
+.phhome-pager{overflow:hidden;touch-action:pan-y;position:relative;margin:0 -2px}
+.phpages{display:flex;transition:transform .34s cubic-bezier(.22,.75,.25,1);will-change:transform}
+.phpage{flex:0 0 100%;width:100%;min-width:0}
+.phdots{display:flex;justify-content:center;align-items:center;gap:4px;min-height:25px}
+.phdot{width:20px;height:20px;position:relative;display:grid;place-items:center;background:transparent}
+.phdot::after{content:"";width:6px;height:6px;border-radius:50%;background:#85858f;transition:all .2s}
+.phdot.on::after{width:16px;border-radius:5px;background:#fff}
 .app{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;color:#fff;font-weight:500;text-shadow:0 1px 3px rgba(0,0,0,.6);min-width:0}
 .app span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app i{font-style:normal;width:58px;height:58px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:29px;box-shadow:0 6px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);position:relative;transition:transform .12s}
@@ -450,6 +486,8 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .bwe-f{margin-left:auto}
 .bwe-f.on{border-color:#2e8b57;background:rgba(46,139,87,.18);color:#7ef0ad}
 .bwe-x{margin-left:auto;background:none;border:none;cursor:pointer;font-size:14px}
+.bwepost{margin:9px 0 13px;border:1px solid #292933;border-radius:16px;background:#14141b;overflow:hidden}.bwepost-head{display:flex;align-items:center;gap:9px;padding:10px}.bwepost-head>div{display:flex;flex-direction:column;gap:2px}.bwepost-head b{font-size:12.5px}.bwepost-head small{font-size:10px;color:#9696a1}.bwepost-media{height:150px;display:grid;place-items:center;background:radial-gradient(circle at 50% 25%,#343044,#17171f 70%);font-size:60px}.bwepost-media img{width:100%;height:100%;object-fit:cover}.bwepost-caption{padding:10px 11px 2px;margin:0;font-size:13px;line-height:1.45}.bwepost-actions{display:flex;gap:4px;padding:8px}.bwepost-actions button{flex:1;border-radius:10px;background:#202029;padding:8px 4px;font-size:11px;color:#eee}.bwecomments{padding:0 11px 8px;font-size:11.5px;color:#ccc}.bwecomments p{margin:4px 0}.bwe-comment-form{display:flex;gap:6px;padding:8px;border-top:1px solid #292933}.bwe-comment-form input{min-width:0;flex:1;border:1px solid #33333e;border-radius:9px;background:#202029;padding:8px;color:#fff;font-size:12px}.bwe-comment-form button{border-radius:9px;background:#0a84ff;padding:0 12px;font-weight:800}.bwe-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:18px 14px;border:1px dashed #383843;border-radius:14px;color:#eee}.bwe-empty>span{font-size:28px}.bwe-empty small{font-size:11px;color:#999;line-height:1.45}.pub-result{display:flex;align-items:center;gap:10px;padding:11px;margin:2px 0 12px;border:1px solid #326b4a;border-radius:13px;background:linear-gradient(120deg,#102a1d,#161c22)}.pub-result>span{font-size:22px}.pub-result>div{display:flex;flex-direction:column;gap:3px;flex:1}.pub-result b{font-size:12.5px}.pub-result small{font-size:10.5px;color:#a7d8b8}.pub-result button{width:30px;height:30px;border-radius:50%;background:#ffffff12;color:#fff}
+.pub-success{text-align:center}.pub-success-icon{font-size:38px;margin:2px 0 8px}.pub-success h3{margin:4px 0 10px}.pub-success>p{font-size:12.5px;color:#bbb}.pub-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}.pub-metrics span{display:flex;flex-direction:column;gap:2px;padding:10px 4px;background:#ffffff0c;border-radius:12px;font-size:15px}.pub-metrics b{font-size:14px}.pub-metrics small{font-size:10px;color:#999}
 .kv{height:320px;border-radius:18px;background:linear-gradient(180deg,#1b1b25,#000);position:relative;overflow:hidden;margin-bottom:10px}
 .kvbg{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;animation:bob 1.2s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(-12px) rotate(4deg)}}
@@ -488,7 +526,7 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .walls{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.walls button{aspect-ratio:9/16;border-radius:8px;border:2px solid transparent}.walls button.on{border-color:#0a84ff}
 .phscreen .item{background:#121218;border-color:#22222c}.phscreen .info{background:#121218}
 /* Nokia */
-.ph.m1{--frame:#1d2b4a;width:min(290px,90vw);height:min(600px,92vh);border-radius:44px 44px 60px 60px;border-width:16px;background:#1d2b4a}
+.ph.m1{--frame:#1d2b4a;width:min(290px,90vw);height:min(600px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:44px 44px 60px 60px;border-width:16px;background:#1d2b4a}
 .ph.m1 .phbar{position:static;color:#1f2a12;text-shadow:none;background:#b8cf8a;padding:6px 10px;font-family:ui-monospace,monospace;font-size:11px;border-radius:8px 8px 0 0}
 .ph.m1 .phscreen{flex:none;height:44%;background:#b8cf8a!important;color:#1f2a12;padding:4px 10px 10px;font-family:ui-monospace,monospace;font-size:13px;border-radius:0 0 8px 8px;box-shadow:inset 0 0 18px rgba(0,0,0,.25)}
 .nkh{text-align:center;font-weight:800;border-bottom:2px solid #1f2a12;margin-bottom:6px;padding-bottom:2px}
@@ -499,7 +537,9 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .phkeys{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 8px 10px}
 .phkeys button{background:#2c3e66;border-radius:14px;font-size:12px;font-weight:700;color:#dde6ff;height:36px}.phkeys .nkd{border-radius:50%;background:#3c5288}
 .phkeys i{font-style:normal;background:#2c3e66;border-radius:12px;color:#c7d3f5;font-size:12px;display:grid;place-items:center;height:32px}
-@media (max-width:820px){.ph{height:min(720px,88vh)}.phx{top:auto;bottom:10px;right:50%;transform:translateX(50%)}}
+@media (max-width:820px){.ph{height:min(720px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));width:min(372px,96vw);border-radius:42px}.phnav{height:48px}.phscreen{padding-bottom:60px}}
+@media (max-height:560px){.ph{height:calc(100dvh - 12px);border-radius:28px}.phbar{padding-top:7px}.phscreen{padding-top:36px}.ph.m4 .phscreen{padding-top:42px}.phscreen.appv{padding-top:34px}}
+@media (prefers-reduced-motion:reduce){.ph,.phscreen,.phpages,.app i{animation:none!important;transition:none!important}}
 .cred{text-align:center}.cred .logo{font-size:40px;margin:6px 0 10px}
 .cred .who{font-size:13px;letter-spacing:4px;text-transform:uppercase;color:var(--mut);margin-top:16px}
 .cred .who b{display:block;font-size:26px;letter-spacing:2px;color:var(--red);font-weight:900;margin-top:6px}
@@ -752,6 +792,7 @@ b.g,i.g{color:#30d158}b.r,i.r{color:#ff6b6b}
 /* definições */
 .swbox{background:#15151c;border-radius:14px;overflow:hidden}.swrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-bottom:1px solid #1f1f28;text-align:left}.swrow>div{flex:1;min-width:0}.swrow b{display:block;font-size:13.5px}.swrow small{font-size:11px;color:#888}.swrow input{flex:1;accent-color:#0a84ff}
 .tg{width:44px;height:26px;border-radius:13px;background:#39393f;position:relative;flex:none;transition:.2s}.tg::after{content:'';position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.4)}.tg.on{background:#30d158}.tg.on::after{left:20px}
+.cyclebox{background:#15151c;border:1px solid #252530;border-radius:14px;padding:12px;margin-bottom:14px}.cyclebox>b{display:block;font-size:13.5px}.cyclebox>small{display:block;color:#999;font-size:11px;line-height:1.45;margin-top:4px}.cycleopts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.cycleopt{background:#24242c;border:1px solid #373741;border-radius:10px;padding:8px 3px;font-size:11px;font-weight:800;color:#ddd}.cycleopt.on{background:rgba(255,203,0,.18);border-color:#ffcb00;color:#ffdc56}
 #p2ban{position:fixed;top:10px;left:50%;width:min(380px,calc(100vw - 20px));transform:translate(-50%,-140%);z-index:9000;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:20px;background:rgba(28,28,34,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:transform .45s cubic-bezier(.3,1.35,.5,1)}
 #p2ban.on{transform:translate(-50%,0)}
 #p2ban .bi{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#0a84ff,#5e5ce6);font-size:20px;flex:none}
@@ -1398,7 +1439,7 @@ body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1
 </div>
 
 <div id="panel" class="hidden"><div id="pHead"></div><div id="pBody"></div></div>
-<div id="phone" class="hidden" onclick="if(event.target.id==='phone')closePhone()"><div class="ph" id="ph"><div class="phisland"></div><div class="phbar" id="phBar"></div><div class="phscreen" id="phBody"></div><div class="phnav" id="phNav"><button onclick="phoneHome()" aria-label="Início"></button></div><div class="phkeys hidden" id="phKeys"><button onclick="nokiaKey('menu')">Menu</button><button class="nkd" onclick="nokiaKey('menu')">●</button><button onclick="nokiaKey('back')">Voltar</button><i>1</i><i>2 abc</i><i>3 def</i><i>4 ghi</i><i>5 jkl</i><i>6 mno</i><i>7 pqrs</i><i>8 tuv</i><i>9 wxyz</i></div></div><button class="phx" onclick="closePhone()" aria-label="Fechar">✕</button></div>
+<div id="phone" class="hidden" onclick="if(event.target.id==='phone')closePhone()"><div class="ph" id="ph"><div class="phisland"></div><div class="phbar" id="phBar"></div><div class="phscreen" id="phBody"></div><div class="phnav" id="phNav"><button class="ph-homebar" onclick="phoneHome()" aria-label="Início"></button><button class="ph-close" onclick="closePhone()" aria-label="Fechar telemóvel">✕</button></div><div class="phkeys hidden" id="phKeys"><button onclick="nokiaKey('menu')">Menu</button><button class="nkd" onclick="nokiaKey('menu')">●</button><button onclick="nokiaKey('back')">Voltar</button><i>1</i><i>2 abc</i><i>3 def</i><i>4 ghi</i><i>5 jkl</i><i>6 mno</i><i>7 pqrs</i><i>8 tuv</i><i>9 wxyz</i></div></div></div>
 <div id="modal" class="hidden"><div id="modalBox"></div></div>
 <div id="death" class="hidden"></div>
 <div id="fade"></div>
@@ -1451,5 +1492,6 @@ body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1
 <script src="anim7.js"></script>
 <script src="ano9.js"></script>
 <script src="ondas.js"></script>
+<script src="welcome.js"></script>
 </body>
 </html>

@@ -57,6 +57,7 @@ function p2Bar() {
     { id: 'relogio', ico: '⏰', t: 'Relógio', bg: 'linear-gradient(#2b2b30,#000)', tel: 2 },
     { id: 'notas', ico: '📝', t: 'Notas', bg: 'linear-gradient(#ffe066,#f4b400)', tel: 2 },
     { id: 'lanterna', ico: '🔦', t: 'Lanterna', bg: 'linear-gradient(#5c6b7a,#1f2933)', tel: 2 },
+    { id: 'dapulop', ico: '👋', t: 'Dá um Pulo', bg: 'linear-gradient(145deg,#28c76f,#087f5b)', tel: 2 },
   );
 })();
 
@@ -105,7 +106,7 @@ function p2NowWidget(big) {
   const _lock = PHONE_VIEWS.lock;
   PHONE_VIEWS.lock = () => _lock().replace('<button class="unlock"', p2NowWidget(true) + '<button class="unlock"');
   const _home = PHONE_VIEWS.home;
-  PHONE_VIEWS.home = () => { const h = _home(); const i = h.indexOf('<div class="phhome">'); return i < 0 ? h : h.slice(0, i) + p2NowWidget() + h.slice(i); };
+  PHONE_VIEWS.home = () => { const h = _home(); const i = h.indexOf('<div class="phhome-pager"'); return i < 0 ? h : h.slice(0, i) + p2NowWidget() + h.slice(i); };
 })();
 
 /* =========================================================
@@ -118,6 +119,7 @@ function p2Reply(k, txt) {
   const has = re => re.test(t);
   if (kind === 'chefe') return pick(['Ok. Amanhã às 8h no escritório.', 'Recebido. Foca-te nos resultados.', 'Fala comigo depois da reunião.', has(/aumento|salario|salário/) ? 'Aumento só com resultados. Vamos ver no fim do ano.' : 'Certo, obrigado pela mensagem.']);
   if (kind === 'unitel' || kind === 'darkcell') return pick(['DarkCell: a tua mensagem foi recebida. Ativa a Semana Bwé na app DarkCell!', 'Obrigado por escolheres a DarkCell. Mais rede, mais Angola! 📶']);
+  if (has(/liga-me|liga me|chamada|ligar-me/)) return kind === 'pais' ? pick(['Vi o teu pedido. Quando sair do trabalho ligo-te, filho(a) ❤️', 'Agora estou ocupado(a), mas já te ligo.']) : kind === 'par' ? pick(['Vi! Ligo-te assim que puder, amor ❤️', 'Já te ligo, meu bem 😘']) : pick(['Vi o teu pedido! Já te ligo quando puder 📞', 'Kkkk acabaram os créditos? Já ligo, mano 😂']);
   if (kind === 'marca') return pick(['Ótimo! A nossa equipa vai enviar a proposta. 🤝', 'Adoramos o teu conteúdo! Continua a publicar.']);
   if (has(/\b(ol[aá]|oi|bom dia|boa tarde|boa noite|mbote|tudo bem|como est[aá]s|wi)\b/)) return kind === 'pais' ? pick([`Olá ${me}! Estou bem, graças a Deus. E tu, já comeste? 🍲`, 'Oi filho(a)! Por aqui tudo bem. Tens saudades da comida da mãe? 😄']) : kind === 'par' ? pick(['Oi amor 🥰 Estava agora a pensar em ti!', 'Olá meu bem ❤️ Como foi o teu dia?']) : pick(['Mbote mano! Tudo fixe, e contigo? 😎', 'Ei! Bwé de tempo, tudo bem?', 'Oi! Tudo tranquilo por aqui.']) /* mbote=gíria */;
   if (has(/dinheiro|kumbu|kz|emprest|ajud|transfer/)) {
@@ -260,6 +262,22 @@ function p2Pac(id) {
   if (id === 'ilim') { G.pacoteAno = G.ano; fx({ felicidade: 1 }); } else G.dadosCap = (G.dadosCap || 2048) + P.mb;
   toast(`📶 Pacote ${P.t} ativado!`); SND.play('good'); save(); refresh(); renderPhone(true);
 }
+function p2CallMeDialog() {
+  const people = contacts().filter(c => c.call), players = smsThreads();
+  const rows = [...people.map(c => `<button class="crow" onclick="p2CallMe('${c.key}')"><span class="cav">${c.ico}</span><span class="cinfo"><b>${esc(c.nome)}</b><span>Enviar pedido pela rede móvel</span></span><span>›</span></button>`), ...players.map(p => `<button class="crow" onclick="p2CallMe('p${p.num}')"><span class="cav">📶</span><span class="cinfo"><b>${esc(p.nome)}</b><span>Jogador · ${fmtTel(p.num)}</span></span><span>›</span></button>`)];
+  openModal(`<div class="callme"><div style="font-size:34px">📞</div><h3>Pedir uma chamada</h3><p>Escolhe um contacto. O pedido fica na conversa para poderes acompanhar a resposta.</p><div class="clist">${rows.join('') || '<p class="apnote">Ainda não tens contactos disponíveis. Adiciona amigos ou guarda um número na Fala Já.</p>'}</div><div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button></div></div>`);
+}
+function p2CallMe(key) {
+  closeModal();
+  if (String(key).startsWith('p')) {
+    const num = String(key).slice(1);
+    smsSendTxt(num, '📞 Liga-me grátis quando puderes!').then(ok => { if (ok) { phoneApp = 'mensagens'; chatKey = 'p' + num; phoneNavDir = 1; renderPhone(); } });
+    return;
+  }
+  const person = personByKey(key); if (!person) return toast('Este contacto já não está disponível.');
+  p2Push(key, { o: 1, txt: '📞 Liga-me grátis quando puderes!' }); p2AfterSend(key, 'liga-me');
+  phoneApp = 'mensagens'; chatKey = key; phoneNavDir = 1; renderPhone();
+}
 PHONE_VIEWS.darkcell = () => {
   const ilim = G.pacoteAno === G.ano, cap = G.dadosCap || 2048, used = Math.min(cap, G.dadosMB || 0), s = p2Sig();
   const pct = ilim ? 100 : Math.max(0, 100 - used / cap * 100);
@@ -271,7 +289,7 @@ PHONE_VIEWS.darkcell = () => {
     + (nv === 'pobre' && !ilim ? '<div class="apwarn">📶 A rede é fraca nas províncias pobres. O Ilimitado 5G melhora o sinal.</div>' : '')
     + (!ilim && used >= cap ? '<div class="apwarn">⚠️ Ficaste sem dados! Compra um pacote.</div>' : '')
     + `<div class="apsec">Pacotes</div><div class="list">${P2_PAC.map(P => btnItem(P.id === 'ilim' ? '🚀' : '📶', P.t + (P.id === 'ilim' && ilim ? ' <span class="tag">ativo</span>' : ''), P.d, P.p.toLocaleString('pt-PT') + ' Kz', `p2Pac('${P.id}')`, P.id === 'ilim' && ilim)).join('')}</div>`
-    + `<div class="apsec">DarkCell Money</div><div class="list">${G.mae.vivo ? btnItem('💸', 'Enviar dinheiro à mãe', 'Transferência por telemóvel', '', "helpParent('mae')") : ''}${G.pai.vivo ? btnItem('💸', 'Enviar dinheiro ao pai', 'Transferência por telemóvel', '', "helpParent('pai')") : ''}${btnItem('📞', 'Liga-me grátis', 'Manda um "liga-me" a um amigo', 'Grátis', "toast('📲 Mandaste um liga-me. Agora espera sentado(a) 😂')")}</div>`;
+    + `<div class="apsec">DarkCell Money</div><div class="list">${G.mae.vivo ? btnItem('💸', 'Enviar dinheiro à mãe', 'Transferência por telemóvel', '', "helpParent('mae')") : ''}${G.pai.vivo ? btnItem('💸', 'Enviar dinheiro ao pai', 'Transferência por telemóvel', '', "helpParent('pai')") : ''}${btnItem('📞', 'Pedir uma chamada', 'Envia um pedido real para a conversa do contacto', 'Grátis', 'p2CallMeDialog()')}</div>`;
 };
 
 /* =========================================================
@@ -380,6 +398,35 @@ function p2Rate(n) {
   else toast(`⭐ Avaliaste ${r.mot} com ${n} estrela${n > 1 ? 's' : ''}.`);
   save(); refresh(); renderPhone(true);
 }
+/* Dá um Pulo — presença em tempo real e encontro gratuito de táxi. */
+let DJ_ONLINE = [], DJ_SELECTED = null, DJ_RENDER_T = 0;
+function djUpdateOnline(rows) {
+  DJ_ONLINE = (rows || []).filter(p => p && p.id != null && String(p.id) !== String(MP.me) && Number.isFinite(+p.x) && Number.isFinite(+p.z))
+    .map(p => ({ id: +p.id, nick: String(p.nick || 'Jogador').slice(0, 24), room: String(p.room || ''), x: +p.x, z: +p.z }))
+    .sort((a, b) => a.nick.localeCompare(b.nick, 'pt'));
+  if (phoneApp === 'dapulop' && Date.now() - DJ_RENDER_T > 900) { DJ_RENDER_T = Date.now(); renderPhone(true); }
+}
+function djGo(id) {
+  const p = DJ_ONLINE.find(x => x.id === +id); if (!p) return toast('Essa pessoa já não está online ou mudou de zona. Actualiza a lista.');
+  if (!MP.room.startsWith('rua') || p.room !== MP.room) return toast('O encontro de táxi só funciona quando ambos estão na rua, na mesma zona.');
+  if (typeof v2SocialTaxi !== 'function') return toast('O táxi de encontro ainda não está disponível.');
+  phoneApp = 'home'; renderPhone();
+  v2SocialTaxi(p.nick, p.x, p.z, p.id);
+}
+PHONE_VIEWS.dapulop = () => {
+  if (G.tel < 2) return apHead('Dá um Pulo') + '<div class="apwarn">Precisas de um smartphone para usar esta app.</div>';
+  const p = DJ_SELECTED && DJ_ONLINE.find(x => x.id === DJ_SELECTED);
+  if (p) { const canMeet = MP.room.startsWith('rua') && p.room === MP.room;
+    return apHead('Dá um Pulo', 'Encontro na cidade', '<button class="phBack" onclick="DJ_SELECTED=null;renderPhone()">‹ Voltar</button>')
+      + `<div style="text-align:center;padding:24px 12px"><div style="font-size:48px">🟢</div><h2 style="margin:8px 0">${esc(p.nick)}</h2><p style="color:#a9acb8">Está online ${String(p.room || '').startsWith('rua') ? 'na rua' : 'noutro local'}.</p>${canMeet ? `<button class="pbtn" onclick="djGo(${p.id})">🚕 Ir ao encontro</button><p class="apnote">Viagem rápida e gratuita. O táxi acompanha a posição partilhada durante o percurso.</p>` : '<div class="apnote">O táxi de encontro está disponível quando ambos estão na rua, na mesma zona.</div>'}</div>`;
+  }
+  const list = DJ_ONLINE.map(o => `<button class="crow" style="width:100%;text-align:left" onclick="DJ_SELECTED=${o.id};renderPhone()"><div class="cav" style="background:linear-gradient(140deg,#33d17a,#087f5b)">👤</div><div class="cinfo"><b>${esc(o.nick)}</b><span>🟢 Online · ${o.room.startsWith('rua') ? 'na rua' : 'noutro local'}</span></div><span style="color:#22c55e">›</span></button>`).join('');
+  return apHead('Dá um Pulo', 'Jogadores online na tua cidade')
+    + `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 4px;color:#adb2c0"><span>🟢 ${DJ_ONLINE.length} disponíveis</span><button class="chip" onclick="DJ_SELECTED=null;renderPhone(true)">Actualizar</button></div>`
+    + (list || `<div class="apnote" style="text-align:center;padding:28px 14px">${Acc.online && Acc.token ? 'Ainda não há outros jogadores online nesta cidade.' : 'Entra na tua conta e liga-te ao multijogador para veres quem está online.'}</div>`)
+    + '<div class="apnote">Lista em tempo real na tua cidade paralela. O táxi grátis e rápido está disponível se ambos estiverem na rua, na mesma zona.</div>';
+};
+
 PHONE_VIEWS.yango = () => {
   if (G.idade < 12) return apHead('Kandonga') + '<div class="apwarn">🧒 Menores de 12 anos não podem andar sozinhos de Kandonga.</div>';
   const C = P2_RIDE.find(x => x.id === P2.rideCls) || P2_RIDE[1];
@@ -702,8 +749,9 @@ function p2Opt(k) { SND.setOpt(k, !SND.cfg[k]); if (k === 'mus' && !SND.cfg.mus 
   PHONE_VIEWS.definicoes = () => {
     const sw = (k, l, d) => `<button class="swrow" onclick="p2Opt('${k}')"><div><b>${l}</b><small>${d}</small></div><i class="tg ${SND.cfg[k] ? 'on' : ''}"></i></button>`;
     const som = `<div class="apsec">Som</div><div class="swbox">${sw('sfx', 'Efeitos sonoros', 'Botões, dinheiro, portas, passos')}${sw('mus', 'Música da rádio', 'Kizomba FM')}${sw('amb', 'Ambiente da cidade', 'Trânsito, pássaros e grilos')}${sw('vib', 'Vibração', 'Em notificações (telemóveis)')}<div class="swrow"><div><b>Volume</b></div><input type="range" min="0" max="1" step=".05" value="${SND.cfg.vol}" oninput="SND.setOpt('vol',+this.value)"></div></div>`;
+    const ciclo = `<div class="apsec">Ritmo do mundo</div><div class="cyclebox"><b>Dia e noite</b><small>Define quanto demora um ciclo visual completo. Não acelera a idade nem o avanço do ano.</small><div class="cycleopts">${DAY_CYCLE_OPTIONS.map(n => `<button class="cycleopt ${dayCycleMinutes === n ? 'on' : ''}" onclick="setDayCycleMinutes(${n})">${n} min</button>`).join('')}</div><small>O padrão foi abrandado para 15 minutos. A idade continua limitada pelas regras do ano.</small></div>`;
     const h = _def(), head = apHead('Definições');
-    return h.startsWith(head) ? head + h.slice(head.length).replace('<div class="list" style="margin-top:12px">', som + '<div class="list" style="margin-top:12px">') : h + som;
+    return h.startsWith(head) ? head + h.slice(head.length).replace('<div class="list" style="margin-top:12px">', som + ciclo + '<div class="list" style="margin-top:12px">') : h + som + ciclo;
   };
 })();
 

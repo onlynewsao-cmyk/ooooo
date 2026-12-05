@@ -79,6 +79,7 @@ EVQ = {}             # uid -> eventos pendentes (roubado, preso, alerta, pedido 
 LASTCRIME = {}
 GTAG = {}            # uid -> (tag, gid, tipo) ou None
 ADMC = {}            # uid -> 1/0 em cache: é admin? (presença, leaderboard, painel)
+WELCOME_TP_T = {}    # uid -> último teletransporte colectivo (anti-spam do Welcome)
 CRIME_T = {  # tipo: (estrelas, prob. sucesso, saque mín, saque máx, prob. polícia NPC, nome)
     'npc': (1, .75, 2000, 15000, .10, 'roubo a um peão'),
     'loja': (2, .60, 20000, 120000, .18, 'assalto a uma cantina'),
@@ -1039,7 +1040,7 @@ class H(SimpleHTTPRequestHandler):
                                             'wl': cr['wl'], 'cad': max(0, round(cr['cad'] - now)), 'ev': EVQ.pop(uid, []),
                                             'gov': GOV[0], 'polOn': A['pol'],
                                             'eleicao': {'ronda': el['ronda'], 'fim': max(0, round(el['fim'] - now)), 'n': el['n']},
-                                            'all': [{k: o.get(k) for k in ('id', 'nick', 'room', 'job', 'wl', 'pol', 'gt', 'cad', 'vh')}
+                                            'all': [{k: o.get(k) for k in ('id', 'nick', 'room', 'job', 'wl', 'pol', 'gt', 'cad', 'vh', 'x', 'z')}
                                                     for o in PLAYERS.values() if o.get('sh') == sh and (not o.get('inv') or ADMC.get(uid))][:200] if d.get('all') else None,
                                             'wx': WX['modo'] if WX['fim'] > now else 'auto'})
             nick = NICKC.get(uid, (None, nome_conta))[1]
@@ -1304,8 +1305,9 @@ class H(SimpleHTTPRequestHandler):
             else:
                 for o in pols:
                     _ev(o['id'], {'t': 'alerta', 'de': nick, 'id': uid, 'tipo': tipo, 'tn': tnome, 'wl': cr['wl'], 'x': st['x'], 'z': st['z'], 'room': st['room']})
-            if v > 0 and not alvo.get('adm'):   # o Criador não pode ser roubado
-                alvo['kz'] = max(0, int(_num(alvo.get('kz'), 0, 1e15)) - v)
+            if v > 0 and (not alvo or not alvo.get('adm')):   # crimes contra a cidade não têm vítima; o Criador não pode ser roubado
+                if alvo:
+                    alvo['kz'] = max(0, int(_num(alvo.get('kz'), 0, 1e15)) - v)
                 st['kz'] = min(1e15, int(_num(st.get('kz'), 0, 1e15)) + v)
             return J({'ok': True, 'sucesso': ok, 'v': v, 'wl': cr['wl'], 'wl0': wl0, 'preso': preso, 'secs': secs,
                       'pol': len(pols), 'perto': len(perto), 'seg': seg, 'vitima': alvo['nick'] if alvo else None})
@@ -2012,6 +2014,64 @@ class H(SimpleHTTPRequestHandler):
             u = self.user(c, 'u.id, u.nome, u.email, u.adulto, u.avatar, u.adm')
             if not u:
                 return self.send_json(401, {'erro': 'Sessão inválida. Entra outra vez.'})
+            if p == '/api/welcome':
+                op = str(d.get('op') or 'links')
+                if op == 'links':
+                    r = c.execute('SELECT v FROM kv WHERE k=?', ('welcome:links',)).fetchone()
+                    try:
+                        links = json.loads(r[0]) if r else []
+                    except Exception:
+                        links = []
+                    return self.send_json(200, {'ok': True, 'links': links if isinstance(links, list) else []})
+                if op == 'save_links':
+                    if not u['adm']:
+                        return self.send_json(404, {'erro': 'Não encontrado'})
+                    raw = d.get('links') if isinstance(d.get('links'), list) else []
+                    if len(raw) > 20:
+                        return self.send_json(400, {'erro': 'O limite é 20 ligações.'})
+                    hosts = {'chat.whatsapp.com', 'whatsapp.com', 'www.whatsapp.com', 'facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.me', 'discord.gg', 't.me', 'telegram.me', 'instagram.com', 'www.instagram.com'}
+                    platforms = {'whatsapp', 'facebook', 'discord', 'telegram', 'instagram', 'other'}
+                    links, ids = [], set()
+                    for item in raw:
+                        if not isinstance(item, dict):
+                            return self.send_json(400, {'erro': 'Formato de ligação inválido.'})
+                        name = re.sub(r'[^\w À-ÿ&.,()\-]', '', str(item.get('name') or '').strip())[:60]
+                        platform = str(item.get('platform') or 'other')
+                        url = str(item.get('url') or '').strip()[:400]
+                        match = re.fullmatch(r'https://([a-z0-9.-]+)(?::443)?(/[\w\-./?&=%#]*)?', url, re.I)
+                        if platform not in platforms or len(name) < 2 or not match or match.group(1).lower() not in hosts:
+                            return self.send_json(400, {'erro': 'Nome inválido ou link não permitido. Usa HTTPS de WhatsApp, Facebook, Discord, Telegram ou Instagram.'})
+                        limpo, _, bloqueado, _ = filtrar(name)
+                        if bloqueado:
+                            return self.send_json(400, {'erro': 'Esse nome não pode ser publicado.'})
+                        lid = re.sub(r'[^a-f0-9]', '', str(item.get('id') or '').lower())[:16] or secrets.token_hex(5)
+                        while lid in ids:
+                            lid = secrets.token_hex(5)
+                        ids.add(lid)
+                        links.append({'id': lid, 'name': limpo[:60], 'platform': platform, 'url': url})
+                    packed = json.dumps(links, ensure_ascii=False, separators=(',', ':'))
+                    c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', ('welcome:links', packed))
+                    _aud(u, f'actualizou ligações do Welcome ({len(links)} links)')
+                    return self.send_json(200, {'ok': True, 'links': links})
+                if op == 'teleport_all':
+                    if not u['adm']:
+                        return self.send_json(404, {'erro': 'Não encontrado'})
+                    now_tp = time.time()
+                    if now_tp - WELCOME_TP_T.get(u['id'], 0) < 15:
+                        return self.send_json(429, {'erro': 'Espera 15 segundos antes de voltar a reunir a cidade.'})
+                    WELCOME_TP_T[u['id']] = now_tp
+                    event = {'t': 'welcome_teleport', 'by': str(u['nome'])[:24]}
+                    with MP_LOCK:
+                        targets = {pid for pid, st in PLAYERS.items() if now_tp - st.get('t', 0) < MP_TIMEOUT}
+                        targets.update(CL.get('on', set()))
+                        for pid in targets:
+                            if pid in PLAYERS or not CLUSTER:
+                                q = EVQ.setdefault(pid, []); q.append(event); del q[:-20]
+                            else:
+                                c.execute('INSERT INTO evq(uid, e, t) VALUES(?,?,?)', (pid, json.dumps(event, ensure_ascii=False), now_tp))
+                    _aud(u, f'teletransportou {len(targets)} jogadores online para Welcome')
+                    return self.send_json(200, {'ok': True, 'n': len(targets)})
+                return self.send_json(400, {'erro': 'Operação inválida.'})
             if p == '/api/admin/entrar':
                 if not ADMIN_KEY or str(d.get('chave', '')) != ADMIN_KEY:
                     return self.send_json(403, {'erro': 'Chave de administrador errada.'})

@@ -588,7 +588,7 @@ function canAct() {
 }
 function pay(v) { if (G.criador) { G.dinheiro = Math.max(0, G.dinheiro - v); return true; } if (G.dinheiro < v) { toast('💸 Não tens kumbu suficiente! Precisas de ' + kz(v)); return false; } G.dinheiro -= v; return true; }
 function after(txt, cls, anim) {
-  if (txt) { addLog(txt, cls || ''); toast(strip(txt)); }
+  if (txt) { addLog(txt, cls || ''); if (!window.PE_SILENT_ACTION_TOAST) toast(strip(txt)); }
   if (anim && typeof playerEmote === 'function') playerEmote(anim);
   checkUnlocks(); checkConq();
   if (G.stats.saude <= 0) return die('excesso de esforço');
@@ -1219,22 +1219,44 @@ const POSTS = [
 ];
 function postSocial(id) {
   if (G.tel < 2) return toast('Precisas de um smartphone.');
-  const P = POSTS.find(x => x.id === id); if (P.req && !P.req()) return toast('Ainda não tens conteúdo para isso.');
-  doAct(0, () => {
-    const q = ([0, 0, 1, 1.4, 1.9, 2.2][G.tel] || 1) * (G.bens.includes('starlink') ? 1.15 : 1);
-    let g = (20 + G.stats[P.k] * 3 + G.seg * .04) * q * (talento('arte') ? 1.8 : 1) * (Math.random() * 1.2 + .4);
-    let t = '', fam = 0;
-    if (id === 'polemica') {
-      if (chance(.45)) { g *= 4; fam = R(2, 5); t = '🔥 A tua opinião incendiou as redes! Toda a gente está a comentar. '; fx({ karma: -3 }); }
-      else { g = -G.seg * .08; t = '😬 Cancelaram-te! Perdeste seguidores. '; fx({ felicidade: -8 }); }
-    } else if (chance(.05)) { g *= 20; fam = R(5, 10); t = '🚀 VIRALIZOU! O teu post está em todo o lado! '; }
-    else t = pick(['Publicaste e choveram likes.', 'Os comentários estão a bombar.', 'Os amigos partilharam o teu post.']) + ' ';
-    g = Math.round(g); G.seg = Math.max(0, G.seg + g); G.posts++;
-    G.feed = G.feed || []; G.feed.unshift({ ico: P.ico, t: P.t, g, ano: G.ano, viral: g > 2000 }); if (G.feed.length > 24) G.feed.pop();
-    if (G.seg >= 100000 && !G.verificado) { G.verificado = true; t += '✅ A tua conta foi VERIFICADA! '; }
-    if (G.seg >= 20000) unlockOutfit('kuduro');
-    return `${P.ico} ${t}${g >= 0 ? '+' : ''}${numShort(g)} seguidores (total ${numShort(G.seg)}). ` + fx({ fama: fam || (g > 500 ? 1 : 0), felicidade: g > 0 ? R(1, 4) : 0 });
-  }, id === 'danca' ? 'dance' : 'cheer');
+  const P = POSTS.find(x => x.id === id); if (!P) return toast('Esta publicação ainda não está disponível.');
+  if (P.req && !P.req()) return toast('Ainda não tens conteúdo para isso.');
+  const captions = {
+    selfie: `📸 Um momento da minha vida em ${G.cidade.mun}. #Luanda #ProximaEncarnacao`,
+    danca: '💃 O desafio de kuduro está lançado! Quem dança melhor? #KuduroChallenge',
+    humor: '😂 A vida em Luanda dá sempre uma história para contar. #HumorAO',
+    luxo: '✨ A trabalhar pelos meus sonhos — cada conquista conta. #VidaEmLuanda',
+    dica: '💡 Uma dica que aprendi no caminho: investe sempre em ti. #CarreiraAO',
+    polemica: '🔥 Tenho uma opinião e quero ouvir a tua. Vamos conversar com respeito.',
+  };
+  let published = null;
+  window.PE_SILENT_ACTION_TOAST = true;
+  try {
+    doAct(0, () => {
+      const q = ([0, 0, 1, 1.4, 1.9, 2.2][G.tel] || 1) * (G.bens.includes('starlink') ? 1.15 : 1);
+      let g = (20 + G.stats[P.k] * 3 + G.seg * .04) * q * (talento('arte') ? 1.8 : 1) * (Math.random() * 1.2 + .4);
+      let t = '', fam = 0;
+      if (id === 'polemica') {
+        if (chance(.45)) { g *= 4; fam = R(2, 5); t = '🔥 A tua opinião incendiou as redes! Toda a gente está a comentar. '; fx({ karma: -3 }); }
+        else { g = -G.seg * .08; t = '😬 Cancelaram-te! Perdeste seguidores. '; fx({ felicidade: -8 }); }
+      } else if (chance(.05)) { g *= 20; fam = R(5, 10); t = '🚀 VIRALIZOU! O teu post está em todo o lado! '; }
+      else t = pick(['Publicaste e choveram likes.', 'Os comentários estão a bombar.', 'Os amigos partilharam o teu post.']) + ' ';
+      g = Math.round(g); G.seg = Math.max(0, G.seg + g); G.posts++;
+      const post = { id: 'pe' + Date.now().toString(36), ico: P.ico, t: P.t, caption: captions[id] || P.t, g, likes: Math.max(0, Math.round(Math.abs(g) * (1.8 + Math.random() * 2.8))), comments: [], liked: false, ano: G.ano, viral: g > 2000 };
+      G.feed = G.feed || []; G.feed.unshift(post); if (G.feed.length > 24) G.feed.pop();
+      published = { id: post.id, caption: post.caption, followers: g, total: G.seg, viral: post.viral, likes: post.likes };
+      if (G.seg >= 100000 && !G.verificado) { G.verificado = true; t += '✅ A tua conta foi VERIFICADA! '; }
+      if (G.seg >= 20000) unlockOutfit('kuduro');
+      return `${P.ico} ${t}${g >= 0 ? '+' : ''}${numShort(g)} seguidores (total ${numShort(G.seg)}). ` + fx({ fama: fam || (g > 500 ? 1 : 0), felicidade: g > 0 ? R(1, 4) : 0 });
+    }, id === 'danca' ? 'dance' : 'cheer');
+  } finally { window.PE_SILENT_ACTION_TOAST = false; }
+  if (!published) return;
+  phonePublishResult = published;
+  if (phoneApp) {
+    phoneNavDir = 1; phoneApp = 'bwe'; chatKey = null; renderPhone();
+  } else {
+    openModal(`<div class="pub-success"><div class="pub-success-icon">${published.viral ? '🚀' : '✅'}</div><h3>${published.viral ? 'A tua publicação viralizou!' : 'Publicado no Bwé Social'}</h3><p>${esc(published.caption)}</p><div class="pub-metrics"><span>❤️ <b>${numShort(published.likes)}</b><small>gostos</small></span><span>👥 <b>${published.followers >= 0 ? '+' : ''}${numShort(published.followers)}</b><small>seguidores</small></span><span>⭐ <b>${numShort(published.total)}</b><small>total</small></span></div><div class="choices"><button class="btn btn-yel" onclick="closeModal();openPhone()">Abrir o telemóvel</button><button class="btn btn-ghost" onclick="closeModal()">Continuar</button></div></div>`);
+  }
 }
 
 /* ---------------- TELEMÓVEL ---------------- */

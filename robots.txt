@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://jogar.proximaencarnacao.ao/sitemap.xml
+Sitemap: https://p01--novaencarnacao--5qcclvr68d6l.code.run/sitemap.xml
