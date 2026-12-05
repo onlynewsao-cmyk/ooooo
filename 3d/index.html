@@ -262,6 +262,11 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:#ccc;line-height:1.4;margin:6px 0 10px;cursor:pointer;background:rgba(255,203,0,.06);border:1px solid #4a3d10;border-radius:10px;padding:9px 10px}
 .chk input{width:18px;height:18px;accent-color:var(--yel);flex-shrink:0;margin-top:1px}
 .aerr{color:#ff7b7b;font-size:12.5px;min-height:16px;margin:2px 0 8px;text-align:center}
+.capbox{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,rgba(255,196,0,.10),rgba(255,107,0,.08));border:1.5px dashed rgba(255,196,0,.55);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.capq{flex:1;font-size:14.5px;font-weight:600;letter-spacing:.4px;color:#ffe9b0}
+.capref{flex:none;width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,196,0,.4);background:rgba(255,196,0,.12);color:#ffd75e;font-size:17px;cursor:pointer;transition:.15s}
+.capref:hover{background:rgba(255,196,0,.25);transform:rotate(-40deg)}
+.capref:active{transform:rotate(-180deg) scale(.92)}
 .amode{font-size:11px;color:var(--mut);text-align:center;margin-top:10px}
 .hello{text-align:center;margin-bottom:12px;font-size:14px;color:#ccc}.hello b{color:var(--yel)}
 .menucard .menu{width:100%}
@@ -1320,6 +1325,7 @@ body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1
       <form id="fLogin" onsubmit="doLogin(event)">
         <div class="fld"><label for="lEmail">E-mail</label><div class="inp"><svg><use href="#icMail"/></svg><input id="lEmail" type="email" autocomplete="email" placeholder="o.teu@email.com" required></div></div>
         <div class="fld"><label for="lPass">Senha</label><div class="inp"><svg><use href="#icLock"/></svg><input id="lPass" type="password" autocomplete="current-password" placeholder="A tua senha" required><button type="button" class="eye" onclick="togglePass('lPass',this)" aria-label="Mostrar senha"><svg><use href="#icEye"/></svg></button></div></div>
+        <div class="fld hidden" id="lCapFld"><label for="lCap">Verificação anti-robô</label><div class="capbox"><span class="capq" id="lCapQ">🤖 A carregar…</span><button type="button" class="capref" onclick="loadCaptcha('l')" title="Outra pergunta" aria-label="Outra pergunta">↻</button></div><div class="inp"><svg><use href="#icLock"/></svg><input id="lCap" inputmode="numeric" autocomplete="off" placeholder="A tua resposta"></div></div>
         <div class="aerr" id="lErr"></div>
         <button class="btn btn-pri big abtn" type="submit"><svg><use href="#icPlay"/></svg>Entrar no jogo</button>
         <div class="aalt">Ainda não tens conta? <a onclick="authTab('reg')">Cria uma grátis</a></div>
@@ -1332,6 +1338,7 @@ body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1
           <div class="fld"><label for="rPass2">Confirmar</label><div class="inp"><svg><use href="#icLock"/></svg><input id="rPass2" type="password" autocomplete="new-password" placeholder="repete" required></div></div>
         </div>
         <label class="chk"><input type="checkbox" id="r18"><span><b>Tenho 18 anos ou mais (+18)</b><br>Toda a gente pode jogar, estudar e trabalhar. O +18 só liga namoros, encontros, casino, apostas e bebidas.</span></label>
+        <div class="fld"><label for="rCap">Verificação anti-robô</label><div class="capbox"><span class="capq" id="rCapQ">🤖 A carregar…</span><button type="button" class="capref" onclick="loadCaptcha('r')" title="Outra pergunta" aria-label="Outra pergunta">↻</button></div><div class="inp"><svg><use href="#icLock"/></svg><input id="rCap" inputmode="numeric" autocomplete="off" placeholder="A tua resposta"></div></div>
         <div class="aerr" id="rErr"></div>
         <button class="btn btn-pri big abtn" type="submit">Continuar — criar personagem<svg class="r"><use href="#icPlay"/></svg></button>
         <div class="aalt">Já tens conta? <a onclick="authTab('login')">Entrar</a></div>

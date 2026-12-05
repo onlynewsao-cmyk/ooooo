@@ -725,6 +725,55 @@ GZ = {}   # cache de ficheiros comprimidos: caminho -> (mtime, bytes)
 GZ_EXT = ('.js', '.html', '.css', '.json', '.svg', '.txt')
 
 
+# ---------- anti-robô: captcha matemático (verificado no servidor) + limite de tentativas ----------
+# A pergunta é gerada no servidor e a resposta fica na BD partilhada (kv) durante 10 min —
+# assim funciona com vários processos/nós e o cliente nunca vê a resposta.
+_RL = {}            # 'rota|ip' -> [timestamps]  (limite por processo; janelas curtas)
+_LOGIN_FAILS = {}   # ip -> nº de falhas seguidas (a partir de 3, o login exige captcha)
+
+
+def _rl_ok(rota, ip, maxn, win):
+    now = time.time()
+    k = rota + '|' + ip
+    lst = [t for t in _RL.get(k, []) if now - t < win]
+    if len(lst) >= maxn:
+        _RL[k] = lst
+        return False
+    lst.append(now)
+    _RL[k] = lst
+    return True
+
+
+def _cap_nova(c):
+    a, b = secrets.randbelow(8) + 2, secrets.randbelow(8) + 2
+    if a < b:
+        a, b = b, a
+    if secrets.randbelow(2):
+        q, r = f'{a} + {b}', a + b
+    else:
+        q, r = f'{a} − {b}', a - b
+    cid = secrets.token_urlsafe(12)
+    c.execute('INSERT OR REPLACE INTO kv VALUES(?,?)', ('cap:' + cid, json.dumps({'r': r, 'exp': time.time() + 600})))
+    return {'id': cid, 'pergunta': f'Quanto é {q}?'}
+
+
+def _cap_ok(c, d):
+    cid = str(d.get('cap_id') or '')[:40]
+    row = c.execute('SELECT v FROM kv WHERE k=?', ('cap:' + cid,)).fetchone() if cid else None
+    if cid:
+        try:
+            c.execute('DELETE FROM kv WHERE k=?', ('cap:' + cid,))   # cada captcha é de uso único
+        except Exception:
+            pass
+    if not row:
+        return False
+    try:
+        j = json.loads(row[0])
+    except Exception:
+        return False
+    return j.get('exp', 0) > time.time() and str(j.get('r')) == str(d.get('cap_res', '')).strip()
+
+
 class H(SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'   # ligações reutilizadas (keep-alive): menos trabalho por pedido
     disable_nagle_algorithm = True   # TCP_NODELAY: sem os 40 ms de atraso (Nagle + ACK atrasado) em cada resposta
@@ -1611,6 +1660,9 @@ class H(SimpleHTTPRequestHandler):
             return self.send_json(503, {'erro': 'O servidor está a ligar à base de dados. Tenta outra vez dentro de segundos.', 'degradado': True})
         if self.path.startswith('/api/') and '?' in self.path:
             self.path = self.path.split('?')[0]
+        if self.path == '/api/captcha':
+            with db() as c:
+                return self.send_json(200, _cap_nova(c))
         if self.path == '/api/ping':
             pj = {'ok': True, 'jogo': 'Próxima Encarnação', 'no': NODE, 'save_s': SAVE_S, 'pm': POLL_MUL,
                   'agora': time.time(), 'db': 'ok' if DB_OK else 'a_ligar'}
@@ -1879,6 +1931,10 @@ class H(SimpleHTTPRequestHandler):
             return self.send_json(200, {'ok': 1, 'n': n + 1})
         with db() as c:
             if p == '/api/register':
+                if not _rl_ok('reg', self.client_address[0], 5, 600):
+                    return self.send_json(429, {'erro': '⏳ Muitas contas criadas seguidas deste aparelho. Espera uns minutos e tenta outra vez.'})
+                if not _cap_ok(c, d):
+                    return self.send_json(400, {'erro': '🤖 A verificação anti-robô falhou ou expirou. Responde à pergunta outra vez.', 'captcha': 1})
                 nome = limpar_nome(d.get('nome', ''))
                 email = str(d.get('email', '')).strip().lower()[:120]
                 senha = str(d.get('senha', ''))
@@ -1911,10 +1967,21 @@ class H(SimpleHTTPRequestHandler):
                 _stat('reg', 1, c)
                 return self.send_json(200, {'token': tok, 'user': public(u), 'save': None, 'meta': None})
             if p == '/api/login':
+                ip = self.client_address[0]
+                if not _rl_ok('log', ip, 10, 300):
+                    return self.send_json(429, {'erro': '⏳ Muitas tentativas de entrada seguidas. Espera uns minutos e tenta outra vez.'})
+                if _LOGIN_FAILS.get(ip, 0) >= 3 and not _cap_ok(c, d):
+                    return self.send_json(401, {'erro': '🤖 Confirma que és pessoa: responde à pergunta de segurança.', 'captcha': 1})
                 email = str(d.get('email', '')).strip().lower()
                 u = c.execute('SELECT * FROM users WHERE email=?', (email,)).fetchone()
                 if not u or not hmac.compare_digest(u['hash'], hash_pw(str(d.get('senha', '')), u['salt'])):
-                    return self.send_json(401, {'erro': 'E-mail ou senha incorretos.'})
+                    _LOGIN_FAILS[ip] = _LOGIN_FAILS.get(ip, 0) + 1
+                    r401 = {'erro': 'E-mail ou senha incorretos.'}
+                    if _LOGIN_FAILS[ip] >= 3:
+                        r401['captcha'] = 1
+                        r401['erro'] += ' 🤖 Na próxima tentativa tens de responder à pergunta de segurança.'
+                    return self.send_json(401, r401)
+                _LOGIN_FAILS.pop(ip, None)
                 ban = _ban_info(c, u['id'])
                 if ban:
                     falta = ''

@@ -45,6 +45,7 @@ function goTitle() {
   document.querySelectorAll('.ntag').forEach(t => t.style.display = 'none');
   const logged = !!USER;
   $('#authBox').classList.toggle('hidden', logged); $('#menuBox').classList.toggle('hidden', !logged);
+  if (!logged) loadCaptcha($('#tReg').classList.contains('on') ? 'r' : 'l');   // captcha fresco sempre que o cartão de entrada aparece
   $('#ovTitle').classList.toggle('auth', !logged);
   $('#aMode').innerHTML = Acc.online ? '<svg style="width:14px;height:14px;color:#2ecc71"><use href="#icShield"/></svg> A tua conta e as tuas vidas ficam guardadas na nuvem.' : 'Modo local — a conta fica guardada neste navegador.';
   if (logged) {
@@ -53,10 +54,22 @@ function goTitle() {
     $('#btnContinue').classList.toggle('hidden', !G);
   }
 }
+/* ---------------- CAPTCHA anti-robô (verificado no servidor) ---------------- */
+const CAP = { l: null, r: null };
+async function loadCaptcha(w) {
+  try {
+    const d = await fetch('/api/captcha').then(r => r.json());
+    if (!d.id) throw 0;
+    CAP[w] = d.id;
+    const q = $('#' + w + 'CapQ'); if (q) q.textContent = '🤖 ' + d.pergunta;
+    const i = $('#' + w + 'Cap'); if (i) i.value = '';
+  } catch (e) { const q = $('#' + w + 'CapQ'); if (q) q.textContent = '🤖 Sem ligação — toca no ↻ para tentar outra vez'; }
+}
 function authTab(t) {
   $('#tLogin').classList.toggle('on', t === 'login'); $('#tReg').classList.toggle('on', t === 'reg');
   $('#fLogin').classList.toggle('hidden', t !== 'login'); $('#fReg').classList.toggle('hidden', t !== 'reg');
   $('#lErr').textContent = ''; $('#rErr').textContent = '';
+  loadCaptcha(t === 'reg' ? 'r' : 'l');   // pergunta nova em cada troca de separador
   const h = $('#aHead'), sb = $('#aSub');
   if (h) { h.textContent = t === 'reg' ? 'Cria a tua conta' : 'Bem-vindo(a) de volta'; sb.textContent = t === 'reg' ? 'Leva menos de um minuto. Depois crias o teu avatar.' : 'Entra para continuar a tua vida.'; }
 }
@@ -64,8 +77,13 @@ function togglePass(id, b) { const i = $('#' + id); if (!i) return; const show =
 async function doLogin(e) {
   e.preventDefault(); const err = $('#lErr'); err.textContent = '';
   const b = e.submitter || $('#fLogin button'); b.disabled = true; b.textContent = 'A entrar…';
-  try { const r = await Acc.login($('#lEmail').value.trim(), $('#lPass').value); setSession(r); $('#lPass').value = ''; goTitle(); toast(`👋 Bem-vindo(a) de volta, ${esc(USER.nome)}!`); }
-  catch (x) { err.textContent = x.message; }
+  const capVisivel = !$('#lCapFld').classList.contains('hidden');
+  const cap = capVisivel ? { cap_id: CAP.l, cap_res: $('#lCap').value.trim() } : {};
+  try { const r = await Acc.login($('#lEmail').value.trim(), $('#lPass').value, cap); setSession(r); $('#lPass').value = ''; $('#lCapFld').classList.add('hidden'); goTitle(); toast(`👋 Bem-vindo(a) de volta, ${esc(USER.nome)}!`); }
+  catch (x) {
+    err.textContent = x.message;
+    if (x.captcha) { $('#lCapFld').classList.remove('hidden'); loadCaptcha('l'); }
+  }
   b.disabled = false; b.textContent = '▶ Entrar';
 }
 function regNext(e) {
@@ -76,6 +94,8 @@ function regNext(e) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return err.textContent = 'E-mail inválido.';
   if (d.senha.length < 6) return err.textContent = 'A senha precisa de pelo menos 6 caracteres.';
   if (d.senha !== $('#rPass2').value) return err.textContent = 'As senhas não coincidem.';
+  if (!$('#rCap').value.trim()) return err.textContent = '🤖 Responde à pergunta anti-robô antes de continuar.';
+  d.cap_id = CAP.r; d.cap_res = $('#rCap').value.trim();
   regData = d; openCreator('reg');
 }
 async function doLogout() {
@@ -193,7 +213,7 @@ async function creatorDone() {
       if (G) { G.avatar = Object.assign({}, avatar); G.genero = avatar.genero; save(); }
       toast('✔ Avatar guardado!'); goTitle();
     }
-  } catch (x) { toast('❌ ' + esc(x.message)); b.disabled = false; renderCreator(); if (crMode === 'reg' && /e-mail|conta/i.test(x.message)) { goTitle(); authTab('reg'); $('#rErr').textContent = x.message; } }
+  } catch (x) { toast('❌ ' + esc(x.message)); b.disabled = false; renderCreator(); if (crMode === 'reg' && /e-mail|conta|robô|verifica/i.test(x.message)) { goTitle(); authTab('reg'); $('#rErr').textContent = x.message; } }
 }
 
 /* ---------------- NOVA VIDA / NASCIMENTO ---------------- */
