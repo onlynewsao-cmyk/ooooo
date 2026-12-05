@@ -101,6 +101,9 @@ const OUTFITS = {
   crianca:   { t: 'Roupa de criança', ico: '🧒', kid: true, spec: c => ({ shirt: c, pants: '#2b3a55', shorts: true, sleeves: 'short', shoes: '#f2f2f2', sole: '#ccc' }) },
   bata:      { t: 'Bata escolar', ico: '🥼', kid: true, how: 'Vai à escola', spec: c => ({ shirt: '#f6f6f6', shirtTex: 'bata', sleeveColor: '#f6f6f6', sleeves: 'long', pants: '#1f2f50', shoes: '#151515', extras: ['backpack'], backpackColor: c }) },
   casual:    { t: 'Casual', ico: '👕', kid: true, spec: c => ({ shirt: c, pants: '#2b3a55', sleeves: 'short', shoes: '#f2f2f2', sole: '#ccc' }) },
+  y2k_denim: { t: 'Y2K · Denim & Chrome', ico: '🪩', how: 'Colecção Y2K · 13+', spec: (c, av) => ({ shirt: '#d951a8', shirtTex: 'y2k', sleeves: av && av.genero === 'F' ? 'none' : 'short', crop: !!(av && av.genero === 'F'), pants: '#486b91', baggy: true, shoes: '#f2f2f2', sole: '#d951a8', platform: .07, belt: '#d8dce4', zipperColor: '#d8e2f2', extras: ['chainSilver', 'sunglasses', 'watch'] }) },
+  y2k_cargo: { t: 'Y2K · Cargo Tech', ico: '🛹', how: 'Colecção Y2K · 13+', spec: (c, av) => ({ shirt: '#39c6c9', shirtTex: 'y2k', sleeves: av && av.genero === 'F' ? 'short' : 'long', crop: !!(av && av.genero === 'F'), pants: '#343d54', baggy: true, cargo: true, cargoTrim: '#596b87', hardware: '#d7e2e8', shoes: '#151515', sole: '#b7d9e8', platform: .08, belt: '#ffcb00', zipperColor: '#d7e2e8', extras: ['chainSilver', 'sunglasses', 'pulseiras'] }) },
+  y2k_luanda: { t: 'Y2K · Luanda 2000', ico: '✨', how: 'Colecção Y2K com identidade de Luanda · 13+', spec: (c, av) => ({ shirt: '#ffcb00', shirtTex: 'y2k', sleeves: 'short', crop: !!(av && av.genero === 'F'), pants: '#c8102e', baggy: true, cargo: true, cargoTrim: '#ffcb00', hardware: '#e8e9ec', shoes: '#c8102e', sole: '#ffcb00', platform: .06, belt: '#151515', zipperColor: '#e8e9ec', extras: ['chain', 'sunglasses', 'pulseiras'] }) },
   luanda:    { t: 'T-shirt "Luanda Musseque"', ico: '🌴', char: 'kiluanje', how: 'Chega à adolescência (13 anos)', spec: () => fromChar('kiluanje') },
   estudante: { t: 'Look Universitário', ico: '🎓', char: 'ndalu', how: 'Entra na universidade', spec: () => fromChar('ndalu') },
   zungueira: { t: 'Pano & Bacia de Zungueira', ico: '🧺', char: 'tchissola', how: 'Trabalha a zungar ou abre uma banca', spec: () => fromChar('tchissola') },
@@ -112,13 +115,13 @@ const OUTFITS = {
   medico:    { t: 'Bata de Saúde', ico: '🩺', how: 'Trabalha na saúde', spec: () => ({ shirt: '#f4f6f8', shirtTex: 'medico', sleeveColor: '#f4f6f8', sleeves: 'long', pants: '#e9eef2', shoes: '#f2f2f2', sole: '#ccc', extras: ['watch'] }) },
   policia:   { t: 'Farda da Polícia Nacional', ico: '👮', how: 'Entra na Polícia ou nas FAA', spec: () => ({ shirt: '#22385f', shirtTex: 'policia', sleeveColor: '#22385f', sleeves: 'short', pants: '#1b2b48', shoes: '#0d0d0d', extras: ['watch'], policeCap: true }) },
 };
-const SHOP_OUTFITS = { luanda: 25000, estudante: 60000, zungueira: 18000, candongueiro: 35000, pescador: 22000, atleta: 120000, kuduro: 180000, executivo: 450000 };
+const SHOP_OUTFITS = { y2k_denim: 65000, y2k_cargo: 78000, y2k_luanda: 92000, luanda: 25000, estudante: 60000, zungueira: 18000, candongueiro: 35000, pescador: 22000, atleta: 120000, kuduro: 180000, executivo: 450000 };
 
 function avatarCfg(av, outfit, age, opt = {}) {
   const base = (CHARS.find(c => c.id === av.base) || CHARS[0]).model;
   const fem = av.genero === 'F';
   const O = OUTFITS[outfit] || OUTFITS.casual;
-  const cl = O.spec(av.roupa || '#c8102e');
+  const cl = O.spec(av.roupa || '#c8102e', av);
   const cfg = Object.assign({}, cl, { skin: av.pele || base.skin, fem, hair: base.hair, hairColor: base.hairColor === '#5f5c58' ? '#141414' : base.hairColor,
     braidColors: base.braidColors, wrap: base.wrap, capColor: base.capColor, bandColor: base.bandColor, build: base.build, height: base.height || 1 });
   if (cfg.hair === 'braids' && !cfg.braidColors) cfg.braidColors = ['#1a1010'];

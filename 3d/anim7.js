@@ -1,6 +1,6 @@
 /* =========================================================
    ANIMAÇÃO 2.0 (anim7)
-   · esqueleto com cotovelos, joelhos e cintura (o tronco dobra sem levar as pernas)
+   · rig articulado com ombros, cotovelos, pulsos, cintura, joelhos e tornozelos
    · andar/correr com passada ligada à velocidade real (sem "patinar"), pés sempre no chão
    · transições suaves entre parado ⇄ andar ⇄ correr ⇄ gestos
    · os 25 gestos/danças refeitos com mãos que chegam à cara, ao peito, à cintura…
@@ -50,6 +50,10 @@ function an7Rig(h) {
       }
       if (c.position.y < K) move(c, leg, shin, K);
     });
+    /* tornozelo/pé: sapatos e meias rodam num pivô próprio, não junto com a canela */
+    const foot = new T.Group(); foot.position.y = -.38;
+    [...shin.children].forEach(c => { if (c.position.y < -.25) move(c, shin, foot, foot.position.y); });
+    shin.add(foot); P['foot' + s] = foot;
     leg.add(shin); P['shin' + s] = shin;
   });
   /* bacia: tronco, anca, saia e cabeça rodam juntos na articulação da anca (nada se separa na cintura) */
@@ -70,7 +74,7 @@ function an7Rig(h) {
 (function () { const _mk = makeHuman; makeHuman = function () { const h = _mk.apply(this, arguments); try { an7Rig(h); } catch (e) { console.error('an7Rig', e); } return h; }; })();
 
 /* ---------------- poses ---------------- */
-const AN7_K = ['py', 'brx', 'bry', 'brz', 'crx', 'cry', 'crz', 'hrx', 'hry', 'hrz', 'aLx', 'aLy', 'aLz', 'aRx', 'aRy', 'aRz', 'fL', 'fR', 'lLx', 'lLz', 'lRx', 'lRz', 'kL', 'kR'];
+const AN7_K = ['py', 'brx', 'bry', 'brz', 'crx', 'cry', 'crz', 'hrx', 'hry', 'hrz', 'aLx', 'aLy', 'aLz', 'aRx', 'aRy', 'aRz', 'fL', 'fR', 'lLx', 'lLz', 'lRx', 'lRz', 'kL', 'kR', 'ftL', 'ftR', 'wLx', 'wLz', 'wRx', 'wRz'];
 const an7Z = () => { const o = {}; AN7_K.forEach(k => o[k] = 0); return o; };
 /* abdução do braço/perna: positivo = afastar do corpo (para os dois lados) */
 const abL = v => -v, abR = v => v;
@@ -93,8 +97,12 @@ function an7Gait(h, o, p, run) {
   o.lLx = -A * sp - (run ? .12 : 0); o.lRx = A * sp - (run ? .12 : 0);
   const K = run ? 1.55 : .8, st = run ? .22 : .06;
   o.kL = st + K * Math.pow(Math.max(0, cp), 1.4); o.kR = st + K * Math.pow(Math.max(0, -cp), 1.4);
+  o.ftL = .16 * Math.max(0, sp) - .07 * Math.max(0, -sp);
+  o.ftR = -.16 * Math.max(0, -sp) + .07 * Math.max(0, sp);
   const B = run ? .85 : .42;
   o.aLx = B * sp; o.aRx = -B * sp; o.aLz = abL(run ? .14 : .07); o.aRz = abR(run ? .14 : .07);
+  o.wLx = .08 + .06 * Math.max(0, -sp); o.wRx = .08 + .06 * Math.max(0, sp);
+  o.wLz = abL(.035 * sp); o.wRz = abR(.035 * sp);
   o.fL = (run ? -1.35 : -.22) - .35 * Math.max(0, -o.aLx); o.fR = (run ? -1.35 : -.22) - .35 * Math.max(0, -o.aRx);
   o.bry = -sp * (run ? .1 : .07); o.cry = sp * (run ? .16 : .1); o.brz = sp * .02; o.crz = -sp * .025;
   o.crx = (run ? .22 : .05) + (h.lean || 0); o.hry = -o.cry * .85 - o.bry; o.hrx = run ? -.14 : -.02;
@@ -142,8 +150,10 @@ function an7Apply(h, o, k) {
   L(P.head, 'x', o.hrx); L(P.head, 'y', o.hry); L(P.head, 'z', o.hrz);
   L(P.armL, 'x', o.aLx); L(P.armL, 'y', o.aLy); L(P.armL, 'z', o.aLz); L(P.armR, 'x', o.aRx); L(P.armR, 'y', o.aRy); L(P.armR, 'z', o.aRz);
   L(P.foreL, 'x', o.fL); L(P.foreR, 'x', o.fR);
+  L(P.handL, 'x', o.wLx); L(P.handL, 'z', o.wLz); L(P.handR, 'x', o.wRx); L(P.handR, 'z', o.wRz);
   L(P.legL, 'x', o.lLx); L(P.legL, 'z', o.lLz); L(P.legR, 'x', o.lRx); L(P.legR, 'z', o.lRz);
   L(P.shinL, 'x', o.kL); L(P.shinR, 'x', o.kR);
+  L(P.footL, 'x', o.ftL); L(P.footR, 'x', o.ftR);
 }
 /* sentado numa cadeira/banco/veículo (seat = altura do assento) */
 function an7SitPose(seat) { const o = an7Z(); o.py = (seat || .47) + .06 - .92; o.lLx = o.lRx = -1.45; o.kL = o.kR = 1.45; o.lLz = abL(.06); o.lRz = abR(.06); o.aLx = o.aRx = -.5; o.aLz = abL(.1); o.aRz = abR(.1); o.fL = o.fR = -.7; o.crx = -.04; return o; }

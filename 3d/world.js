@@ -147,6 +147,22 @@ function printTex(kind) {
     const txt = (s, y, size, fill, stroke, lw, maxW = 150) => { x.font = `900 ${size}px system-ui,Arial Black,Arial`; while (x.measureText(s).width > maxW && size > 8) { size--; x.font = `900 ${size}px system-ui,Arial Black,Arial`; } x.textAlign = 'center'; x.textBaseline = 'middle'; if (stroke) { x.lineJoin = 'round'; x.lineWidth = lw || 6; x.strokeStyle = stroke; x.strokeText(s, C, y); } x.fillStyle = fill; x.fillText(s, C, y); };
     const palm = (px, py, s, col) => { x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 5 * s; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 8 * s, py - 40 * s, px + 2 * s, py - 75 * s); x.stroke(); for (let i = 0; i < 6; i++) { const a = -Math.PI + i * Math.PI / 5; x.beginPath(); x.ellipse(px + 2 * s + Math.cos(a) * 20 * s, py - 75 * s + Math.sin(a) * 9 * s + 6 * s, 22 * s, 5 * s, a, 0, 7); x.fill(); } };
     switch (kind) {
+      case 'y2k': {
+        const g = x.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#20203f'); g.addColorStop(.38, '#b62d85'); g.addColorStop(.7, '#24b6bd'); g.addColorStop(1, '#17192b');
+        x.fillStyle = g; x.fillRect(0, 0, w, h);
+        x.globalAlpha = .78; x.strokeStyle = '#d8f5ff'; x.lineWidth = 4;
+        for (let i = 0; i < 9; i++) { const xx = 24 + i * 58; x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx - 76, h); x.stroke(); }
+        x.globalAlpha = 1;
+        x.fillStyle = '#ffcb00';
+        [[55, 45, 10], [440, 34, 8], [390, 210, 11], [90, 205, 7]].forEach(([px, py, r]) => {
+          x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .38 : r; x.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr); } x.closePath(); x.fill();
+        });
+        txt('LUANDA 2000', 138, 43, '#f7f2ff', '#17192b', 5, 210);
+        txt('KIANDA FUTURE CLUB', 190, 18, '#ffcb00', '#17192b', 3, 230);
+        x.strokeStyle = 'rgba(255,255,255,.72)'; x.lineWidth = 4; x.beginPath(); x.moveTo(32, 226); x.quadraticCurveTo(C, 194, 480, 225); x.stroke();
+        break;
+      }
       case 'luanda': {
         const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#f2b51e'); g.addColorStop(.55, '#d8361f'); g.addColorStop(1, '#2a1c16'); x.fillStyle = g; x.fillRect(0, 0, w, h);
         x.fillStyle = '#ffd84a'; x.beginPath(); x.arc(C, 92, 58, 0, 7); x.fill();
@@ -503,6 +519,13 @@ function makeHuman(cfg) {
       mesh(LG(-.88, -.84), skin, 0, 0, 0, leg, false);
       if (cfg.baggy) mesh(cyl(.105 * B, .105 * B, .06, 12), cmat(shade(cfg.pants, .7)), 0, -.8, 0, leg);
     }
+    if (cfg.cargo && !cfg.shorts) {
+      const pocket = cmat(shade(cfg.pants, .82));
+      const flap = cmat(cfg.cargoTrim || cfg.pants);
+      mesh(bx(.095 * B, .13, .035), pocket, side * .092 * B, -.24, .072, leg, false);
+      mesh(bx(.096 * B, .027, .04), flap, side * .092 * B, -.185, .078, leg, false);
+      mesh(sph(.008, 6, 5), cmat(cfg.hardware || '#d7e2e8', { metalness: .75, roughness: .25 }), side * .092 * B, -.185, .101, leg, false);
+    }
     if (cfg.pantsStripe) {
       const ox = side * ((cfg.shorts ? .118 : .098) * B);
       mesh(bx(.022, cfg.shorts ? .3 : .78, .08), cmat(cfg.pantsStripe[0]), ox, cfg.shorts ? -.16 : -.42, 0, leg, false);
@@ -514,7 +537,8 @@ function makeHuman(cfg) {
       const sh = mesh(caps(heel ? .06 : .072, .15, 12), shoeM, 0, heel ? -.86 : -.85, .055, leg); sh.rotation.x = Math.PI / 2; sh.scale.set(1.35 * fw, 1, heel ? .78 : .95);
       if (heel) { sh.rotation.x = Math.PI / 2 + .22; mesh(cyl(.016, .012, .1, 6), shoeM, 0, -.92, -.04, leg, false); mesh(bx(.07, .012, .1), cmat(shade(cfg.shoes, .55)), 0, -.905, .1, leg, false); }
       else {
-        const so = mesh(caps(.05, .2, 10), cmat(cfg.sole || '#f4f4f4'), 0, -.905, .05, leg, false); so.rotation.x = Math.PI / 2; so.scale.set(1.75, 1.08, .55);
+        const platform = Math.max(0, Math.min(.12, +cfg.platform || 0));
+        const so = mesh(caps(.05 + platform * .2, .2 + platform * .25, 10), cmat(cfg.sole || '#f4f4f4'), 0, -.905 - platform * .12, .05, leg, false); so.rotation.x = Math.PI / 2; so.scale.set(1.75 + platform, 1.08, .55 + platform * 2);
         if (cfg.shoes !== '#f2f2f2') mesh(sph(.03, 8, 6), cmat('#f4f4f4'), side * .075, -.85, .03, leg, false).scale.set(.4, 1, 1.6);
         for (let k = 0; k < 3; k++) mesh(bx(.07, .008, .012), cmat(contra(cfg.shoes)), 0, -.783 - k * .007, .07 + k * .04, leg, false);
       }
@@ -532,7 +556,7 @@ function makeHuman(cfg) {
     mesh(new T.SphereGeometry(.011, 6, 4), skinD, 0, 1.08, torsoFrontZ(fem, B, M01, 1.08) - .004, body, false);
   }
   const shirt = mesh(TG(hemY, 1.6, .007), torsoM, 0, 0, 0, body);
-  if ((!cfg.skirt || cfg.crop) && (tuck || cfg.crop || cfg.shorts)) { const bz = TG(.99, 1.0).userData.rAt(1.0) + .016; const bl = mesh(cyl(bz, bz, .045, 22), cmat(cfg.belt || (cfg.suit ? '#111' : '#2a1d14')), 0, 1.0, 0, body, false); bl.scale.z = .7; mesh(bx(.05, .04, .015), gold_(), 0, 1.0, bz * .7 + .004, body, false); }
+  if ((!cfg.skirt || cfg.crop) && (tuck || cfg.crop || cfg.shorts || cfg.belt)) { const bz = TG(.99, 1.0).userData.rAt(1.0) + .016; const bl = mesh(cyl(bz, bz, .045, 22), cmat(cfg.belt || (cfg.suit ? '#111' : '#2a1d14')), 0, 1.0, 0, body, false); bl.scale.z = .7; mesh(bx(.05, .04, .015), gold_(), 0, 1.0, bz * .7 + .004, body, false); }
   /* saia / vestido */
   if (cfg.skirt) {
     const yH = cfg.skirtLong ? .16 : .48, top = cfg.dress ? 1.06 : 1.09;
@@ -545,6 +569,11 @@ function makeHuman(cfg) {
   /* medidas de referência */
   const shR = TG(1.45, 1.46).userData.rAt(1.46);
   const fz = y => torsoFrontZ(fem, B, M01, y);
+  if (cfg.zipperColor) {
+    const zm = cmat(cfg.zipperColor, { metalness: .75, roughness: .25 });
+    mesh(bx(.008, cfg.crop ? .15 : .3, .009), zm, 0, cfg.crop ? 1.31 : 1.34, fz(cfg.crop ? 1.31 : 1.34) + .012, body, false);
+    mesh(sph(.012, 7, 5), zm, 0, (cfg.crop ? 1.24 : 1.18), fz(cfg.crop ? 1.24 : 1.18) + .018, body, false);
+  }
   if (cfg.collar) {
     const cm = cmat(shade(cfg.shirt, .85));
     [-1, 1].forEach(s => { const c = mesh(bx(.085, .02, .07), cm, s * .05, 1.555, .055, body, false); c.rotation.set(-.5, 0, s * .55); });
