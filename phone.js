@@ -294,7 +294,7 @@ const PHONE_VIEWS = {
 
   loja: () => apHead('Kitanda Online', 'Entrega grátis em Luanda') + lojaUI() + '<div class="apsec">Moda</div>' + boutiqueUI(),
   imoveis: () => apHead('Casa Já', 'App da Imobiliária · Centro Habitacional') + imobUI(),
-  mapa: () => apHead('Angola', 'Mapa das 21 províncias e instituições') + angolaApp(),
+  mapa: () => apHead('Angola', 'Explora as 21 províncias e viaja de autocarro ou avião') + angolaApp(),
 
   aulas: () => apHead('Aula Online', 'Aprende onde quiseres') + energyBar()
     + (G.estudo ? `<div class="apok">📚 A estudar ${esc(G.estudo.t)}: as aulas online contam para a nota do ano!</div>` : '')

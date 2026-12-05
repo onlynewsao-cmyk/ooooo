@@ -69,6 +69,7 @@ function angolaMapHTML() {
 }
 function angCardHTML() {
   const cur = cid(), P = PROVINCIAS.find(p => p.n === (angSelP || cur.n)) || cur, mine = P.n === cur.n, D = ANG_DADOS[P.n] || [0, 0];
+  const tripApp = typeof phoneApp !== 'undefined' && phoneApp === 'mapa';
   let h = `<div class="zhead" style="--zc:${ANG_COR[nivelCidade(P)]}"><b>${P.mar ? '🌊' : '📍'} ${P.n}</b><span>${ANG_NIVEL[nivelCidade(P)]}</span></div>`;
   h += `<div class="angstats"><div><small>Capital</small><b>${P.cap}</b></div><div><small>População</small><b>${fmtPop(D[0])}</b></div><div><small>Área</small><b>${D[1].toLocaleString('pt-PT')} km²</b></div><div><small>Casas e vida</small><b>${Math.round(P.custo * 100)}%</b></div><div><small>Salários</small><b>${Math.round(P.sal * 100)}%</b></div><div><small>Economia</small><b>${P.eco}</b></div></div>`;
   if (mine) {
@@ -77,11 +78,18 @@ function angCardHTML() {
   } else {
     const ctx = (typeof panelId !== 'undefined' && panelId) || '';
     let v = '';
-    if (G.visitando) v += `<span class="t2">🧳 Estás de viagem — volta primeiro a casa para viajares de novo.</span>`;
-    else if (ctx === 'aeroporto') { const p = viajarPreco(P.n, 'aviao'); v += chip(`✈️ Voar para ${P.n} e ficar · ${kzShort(p)}`, `viajarPara('${P.n}','aviao')`, G.dinheiro < p); }
-    else if (ctx === 'estacao') { const p = viajarPreco(P.n, 'bus'); v += chip(`🚌 Autocarro para ${P.n} · ${kzShort(p)}`, `viajarPara('${P.n}','bus')`, G.dinheiro < p); }
-    else v += `<span class="t2">🧳 Para visitar: apanha o 🚌 autocarro na <b>Estação</b> (separador Interprovincial) ou voa ✈️ no <b>Aeroporto</b> (separador Visitar &amp; Ficar).</span>`;
-    v += G.idade >= 18 ? chip(`📦 Mudar-me de vez · 150 mil`, `moveCity('${P.n}')`, G.dinheiro < 150000) : '<span class="t2">Só podes mudar de província a partir dos 18 anos.</span>';
+    if (G.visitando) {
+      v += `<span class="t2">🧳 Estás de visita — a tua casa fica em ${G.visitando.mun} (${G.visitando.prov}).</span>`;
+      v += chip(`🏠 Voltar para casa · ${G.visitando.prov}`, 'voltarParaCasa()', false);
+    } else if (ctx === 'aeroporto') { const p = viajarPreco(P.n, 'aviao'); v += chip(`✈️ Voar para ${P.n} e ficar · ${kzShort(p)}`, `viajarPara('${P.n}','aviao')`, !G.criador && G.dinheiro < p); }
+    else if (ctx === 'estacao') { const p = viajarPreco(P.n, 'bus'); v += chip(`🚌 Autocarro para ${P.n} · ${kzShort(p)}`, `viajarPara('${P.n}','bus')`, !G.criador && G.dinheiro < p); }
+    else if (tripApp) {
+      const bus = viajarPreco(P.n, 'bus'), air = viajarPreco(P.n, 'aviao');
+      v += chip(`🚌 Viajar de autocarro · ${kzShort(bus)}`, `viajarPara('${P.n}','bus')`, !G.criador && G.dinheiro < bus);
+      v += chip(`✈️ Viajar de avião · ${kzShort(air)}`, `viajarPara('${P.n}','aviao')`, !G.criador && G.dinheiro < air);
+      v += `<span class="t2">Bilhete de ida: ficas a visitar ${P.cap}. Podes regressar pelo mapa quando quiseres.</span>`;
+    } else v += `<span class="t2">🧳 Para visitar: usa a app <b>Angola</b> no telemóvel ou apanha o 🚌 autocarro na <b>Estação</b> / voa ✈️ no <b>Aeroporto</b>.</span>`;
+    if (!G.visitando) v += G.idade >= 18 ? chip(`📦 Mudar-me de vez · 150 mil`, `moveCity('${P.n}')`, !G.criador && G.dinheiro < 150000) : '<span class="t2">Só podes mudar de província a partir dos 18 anos.</span>';
     h += `<div class="btns" style="margin:8px 0">${v}</div>`;
   }
   h += sec(`As 13 instituições ${provDe(P.n)}`);
@@ -97,4 +105,8 @@ function angCidadesUI() {
   h += angolaMapHTML() + angCardHTML();
   return h;
 }
-function angolaApp() { return angolaMapHTML() + angCardHTML(); }
+function angolaApp() {
+  const cur = cid().n, sel = angSelP || cur;
+  const picker = `<div aria-label="Escolhe uma província de destino" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${PROVINCIAS.map(p => `<button class="chip ${p.n === sel ? 'on' : ''}" onclick="angSel('${p.n}')">${p.n === cur ? '📍 ' : ''}${p.n}</button>`).join('')}</div>`;
+  return picker + angolaMapHTML() + angCardHTML();
+}

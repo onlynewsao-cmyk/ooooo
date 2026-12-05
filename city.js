@@ -773,10 +773,13 @@ function buildWorld() {
   const nV = LITE ? 5 : GFX_HD ? (IS_MOBILE ? 10 : 18) : IS_MOBILE ? 8 : 12;
   for (let i = 0; i < nV; i++) {
     let path = loops[i % loops.length]; if (i % 2) path = path.slice().reverse();
+    path = trafficLanePath(path, 2); // faixas opostas separadas e trajectórias contínuas nas curvas
     const segs = []; let total = 0;
     for (let k = 0; k < path.length; k++) { const a = path[k], b = path[(k + 1) % path.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, L, s: total }); total += L; }
-    const v = i % 3 === 0 ? vanModel() : carModel(); v.scale.multiplyScalar(BODY_S); worldScene.add(v);
-    vans.push({ g: v, segs, total, d: (i * .37 % 1) * total, speed: 10 + Math.random() * 5, wait: 0 });
+    const isVan = i % 3 === 0, g = isVan ? vanModel() : carModel(); g.scale.multiplyScalar(BODY_S); worldScene.add(g);
+    const v = { g, segs, total, d: (i * .37 % 1) * total, speed: 10 + Math.random() * 5,
+      halfLength: (isVan ? 2.22 : 2.02) * BODY_S, halfWidth: (isVan ? .99 : .9) * BODY_S };
+    vans.push(v); trafficInit(v);
   }
 
   /* ----- peões: cidade só de jogadores reais (sem NPCs falsos na rua) ----- */

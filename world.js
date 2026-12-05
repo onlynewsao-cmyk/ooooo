@@ -1319,6 +1319,7 @@ function spawnPlayer(at) {
     else { playerYaw = locFace(at); playerPos.set(L.x - Math.sin(playerYaw) * 2.2, 0, L.z - Math.cos(playerYaw) * 2.2); camYaw = playerYaw + Math.PI + .3; }
   }
   dying = 0; if (camera.view && camera.view.enabled) camera.clearViewOffset(); player.g.rotation.set(0, 0, 0);
+  for (let i = 0; i < 3; i++) { collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS); }
   markers.cela.g.visible = G.preso > 0;
 }
 const ageStage = a => a < 3 ? 0 : a < 6 ? 1 : a < 9 ? 2 : a < 12 ? 3 : a < 15 ? 4 : a < 18 ? 5 : a < 55 ? 6 : a < 70 ? 7 : 8;
@@ -1416,7 +1417,7 @@ function setupInput() {
 }
 
 /* ---------- Loop ---------- */
-let hitCool = 0, mmFrame = 0;
+let mmFrame = 0;
 // O mundo só avança enquanto a página está visível. Não fazemos catch-up
 // do tempo passado em segundo plano quando o requestAnimationFrame regressa.
 function loop() {
@@ -1439,6 +1440,146 @@ function collide(p, r) {
     }
   }
   clampLand(p);
+}
+
+/* Colisão física do trânsito: caixas orientadas para os veículos e passos curtos
+   evitam que um frame rápido faça o jogador ou os carros atravessarem obstáculos. */
+const TRAFFIC_STEP = 1 / 60, TRAFFIC_GAP = .08, PLAYER_RADIUS = .45;
+function trafficAngleDelta(to, from) { return Math.atan2(Math.sin(to - from), Math.cos(to - from)); }
+function trafficState(v) { return { x: v.g.position.x, z: v.g.position.z, yaw: v.g.rotation.y }; }
+function trafficPoseAt(v, distance) {
+  const d = ((distance % v.total) + v.total) % v.total;
+  const s = v.segs.find(q => d >= q.s && d < q.s + q.L) || v.segs[v.segs.length - 1];
+  const k = Math.max(0, Math.min(1, (d - s.s) / s.L));
+  const dx = (s.b[0] - s.a[0]) / s.L, dz = (s.b[1] - s.a[1]) / s.L;
+  return { x: s.a[0] + (s.b[0] - s.a[0]) * k, z: s.a[1] + (s.b[1] - s.a[1]) * k, yaw: Math.atan2(-dz, dx) };
+}
+function trafficLanePath(path, offset = 2) {
+  const n = path.length;
+  return path.map((p, i) => {
+    const prev = path[(i + n - 1) % n], next = path[(i + 1) % n];
+    const ix = p[0] - prev[0], iz = p[1] - prev[1], ox = next[0] - p[0], oz = next[1] - p[1];
+    const il = Math.hypot(ix, iz) || 1, ol = Math.hypot(ox, oz) || 1;
+    const n1x = -iz / il, n1z = ix / il, n2x = -oz / ol, n2z = ox / ol;
+    const dot = (ix * ox + iz * oz) / (il * ol), miter = offset / Math.max(.25, 1 + dot);
+    return [p[0] + (n1x + n2x) * miter, p[1] + (n1z + n2z) * miter];
+  });
+}
+function trafficBoxesOverlap(a, va, b, vb) {
+  const afx = Math.cos(a.yaw), afz = -Math.sin(a.yaw), asx = Math.sin(a.yaw), asz = Math.cos(a.yaw);
+  const bfx = Math.cos(b.yaw), bfz = -Math.sin(b.yaw), bsx = Math.sin(b.yaw), bsz = Math.cos(b.yaw);
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const axes = [[afx, afz], [asx, asz], [bfx, bfz], [bsx, bsz]];
+  for (const [x, z] of axes) {
+    const ra = va.halfLength * Math.abs(afx * x + afz * z) + va.halfWidth * Math.abs(asx * x + asz * z);
+    const rb = vb.halfLength * Math.abs(bfx * x + bfz * z) + vb.halfWidth * Math.abs(bsx * x + bsz * z);
+    if (Math.abs(dx * x + dz * z) >= ra + rb + TRAFFIC_GAP) return false;
+  }
+  return true;
+}
+function trafficCircleHit(p, v, s, r) {
+  const fx = Math.cos(s.yaw), fz = -Math.sin(s.yaw), sx = Math.sin(s.yaw), sz = Math.cos(s.yaw);
+  const dx = p.x - s.x, dz = p.z - s.z, lx = dx * fx + dz * fz, lz = dx * sx + dz * sz;
+  const qx = Math.max(-v.halfLength, Math.min(lx, v.halfLength)), qz = Math.max(-v.halfWidth, Math.min(lz, v.halfWidth));
+  const ex = lx - qx, ez = lz - qz, safe = r + TRAFFIC_GAP;
+  return ex * ex + ez * ez < safe * safe;
+}
+function pushFromTraffic(p, v, s, r) {
+  const fx = Math.cos(s.yaw), fz = -Math.sin(s.yaw), sx = Math.sin(s.yaw), sz = Math.cos(s.yaw);
+  const dx = p.x - s.x, dz = p.z - s.z;
+  let lx = dx * fx + dz * fz, lz = dx * sx + dz * sz;
+  const qx = Math.max(-v.halfLength, Math.min(lx, v.halfLength)), qz = Math.max(-v.halfWidth, Math.min(lz, v.halfWidth));
+  const ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez, safe = r + TRAFFIC_GAP;
+  if (d2 >= safe * safe) return false;
+  if (d2 > 1e-8) { const d = Math.sqrt(d2), scale = safe / d; lx = qx + ex * scale; lz = qz + ez * scale; }
+  else {
+    const exits = [lx + v.halfLength + safe, v.halfLength + safe - lx, lz + v.halfWidth + safe, v.halfWidth + safe - lz];
+    const edge = exits.indexOf(Math.min(...exits));
+    if (edge === 0) lx = -v.halfLength - safe; else if (edge === 1) lx = v.halfLength + safe;
+    else if (edge === 2) lz = -v.halfWidth - safe; else lz = v.halfWidth + safe;
+  }
+  p.x = s.x + lx * fx + lz * sx; p.z = s.z + lx * fz + lz * sz;
+  return true;
+}
+function trafficStateAt(v, alpha = 1) {
+  const path = v.framePath;
+  if (!path || path.length < 2) return trafficState(v);
+  const t = Math.max(0, Math.min(1, alpha)) * (path.length - 1), i = Math.min(path.length - 2, Math.floor(t)), f = t - i;
+  const a = path[i], b = path[i + 1];
+  return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, yaw: a.yaw + trafficAngleDelta(b.yaw, a.yaw) * f };
+}
+function collideTraffic(p, r = PLAYER_RADIUS, alpha = 1) {
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (const v of vans) if (pushFromTraffic(p, v, trafficStateAt(v, alpha), r)) moved = true;
+    if (!moved) break;
+  }
+}
+function movePlayerWithCollisions(p, dx, dz, r = PLAYER_RADIUS) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .24));
+  for (let i = 0; i < steps; i++) {
+    p.x += dx / steps; p.z += dz / steps;
+    collide(p, r);
+    collideTraffic(p, r, (i + 1) / steps);
+    collide(p, r);
+  }
+}
+function trafficInit(v) {
+  const start = ((v.d % v.total) + v.total) % v.total, tries = Math.max(1, Math.ceil(v.total / 3));
+  let bestD = start, bestScore = Infinity;
+  for (let i = 0; i < tries; i++) {
+    const d = (start + i * 3) % v.total, pose = trafficPoseAt(v, d); let score = 0;
+    for (const other of vans) if (other !== v && trafficBoxesOverlap(pose, v, trafficState(other), other)) score++;
+    if (score < bestScore) { bestScore = score; bestD = d; }
+    if (!score) { bestD = d; break; }
+  }
+  v.d = bestD;
+  const pose = trafficPoseAt(v, v.d);
+  v.g.position.set(pose.x, 0, pose.z); v.g.rotation.y = pose.yaw; v.framePath = [trafficState(v)];
+}
+function trafficMoved(a, b) { return Math.hypot(a.x - b.x, a.z - b.z) > 1e-5 || Math.abs(trafficAngleDelta(b.yaw, a.yaw)) > 1e-5; }
+function trafficAdvance(dt) {
+  if (!vans.length) return;
+  const framePaths = vans.map(v => [trafficState(v)]), steps = Math.max(1, Math.ceil(dt / TRAFFIC_STEP)), h = dt / steps, count = vans.length;
+  for (let step = 0; step < steps; step++) {
+    const current = vans.map(trafficState);
+    const proposed = vans.map((v, i) => {
+      const dP = mode === 'game' && player ? Math.hypot(current[i].x - playerPos.x, current[i].z - playerPos.z) : Infinity;
+      const slow = mode === 'game' && dP < 6 ? .25 : 1;
+      const d = (v.d + v.speed * slow * h) % v.total, pose = trafficPoseAt(v, d);
+      pose.yaw = current[i].yaw + trafficAngleDelta(pose.yaw, current[i].yaw) * Math.min(1, h * 6); pose.d = d;
+      return pose;
+    });
+    const blocked = Array(count).fill(false);
+    if (mode === 'game' && player && !dying) for (let i = 0; i < count; i++) {
+      if (trafficCircleHit(playerPos, vans[i], proposed[i], PLAYER_RADIUS) && !trafficCircleHit(playerPos, vans[i], current[i], PLAYER_RADIUS)) blocked[i] = true;
+    }
+    for (let pass = 0; pass <= count; pass++) {
+      let changed = false;
+      const stop = i => { if (!blocked[i]) { blocked[i] = true; changed = true; } };
+      for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) {
+        const a = blocked[i] ? current[i] : proposed[i], b = blocked[j] ? current[j] : proposed[j];
+        if (!trafficBoxesOverlap(a, vans[i], b, vans[j])) continue;
+        const moveA = !blocked[i] && trafficMoved(current[i], proposed[i]), moveB = !blocked[j] && trafficMoved(current[j], proposed[j]);
+        if (!moveA && !moveB) continue;
+        const intoB = moveA && trafficBoxesOverlap(proposed[i], vans[i], current[j], vans[j]);
+        const intoA = moveB && trafficBoxesOverlap(current[i], vans[i], proposed[j], vans[j]);
+        if (intoB && intoA) { stop(i); stop(j); }
+        else if (intoB) stop(i);
+        else if (intoA) stop(j);
+        else if (moveA && moveB) stop(j); // desempate estável; o outro passa primeiro
+        else if (moveA) stop(i); else if (moveB) stop(j);
+      }
+      if (!changed) break;
+    }
+    for (let i = 0; i < count; i++) {
+      const v = vans[i], state = blocked[i] ? current[i] : proposed[i];
+      if (!blocked[i]) v.d = proposed[i].d;
+      v.g.position.set(state.x, 0, state.z); v.g.rotation.y = state.yaw;
+      framePaths[i].push(trafficState(v));
+    }
+  }
+  for (let i = 0; i < count; i++) vans[i].framePath = framePaths[i];
 }
 /* ---------------- TEMPO: aguaceiros tropicais que vêm e vão ---------------- */
 const WTH = { rain: 0, alvo: 0, proxT: 100 + Math.random() * 120 };
@@ -1517,22 +1658,8 @@ function updateWorld(dt) {
     m.badge.visible = d >= 14 && d < 170; m.badge.material.opacity = Math.min(.9, (d - 14) / 8); m.badge.position.y = 3.6 + Math.sin(wTime * 2 + m.t0) * .12;
     const near = d < 5; m.dm.opacity = near ? .85 + Math.sin(wTime * 4 + m.t0) * .12 : .55; const sc = 1 + Math.sin(wTime * 2.5 + m.t0) * .03 + (near ? .04 : 0); m.decal.scale.set(sc, sc, 1);
   });
-  // vans
-  vans.forEach(v => {
-    const dP = Math.hypot(v.g.position.x - playerPos.x, v.g.position.z - playerPos.z);
-    const slow = dP < 6 && mode === 'game' ? .25 : 1;
-    v.d = (v.d + v.speed * slow * dt) % v.total;
-    const sg = v.segs.find(s => v.d >= s.s && v.d < s.s + s.L) || v.segs[0];
-    const k = (v.d - sg.s) / sg.L; const dx = (sg.b[0] - sg.a[0]) / sg.L, dz = (sg.b[1] - sg.a[1]) / sg.L;
-    const x = sg.a[0] + (sg.b[0] - sg.a[0]) * k + (-dz) * 2, z = sg.a[1] + (sg.b[1] - sg.a[1]) * k + dx * 2;
-    v.g.position.set(x, 0, z);
-    const target = Math.atan2(-dz, dx); let diff = target - v.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); v.g.rotation.y += diff * Math.min(1, dt * 6);
-    if (mode === 'game' && dP < 2.6 * BODY_S && hitCool <= 0 && !dying) {
-      hitCool = 3; const push = new T.Vector3(playerPos.x - x, 0, playerPos.z - z).normalize().multiplyScalar(2.2); playerPos.add(push);
-      if (G && G.vivo) { const t = fx({ saude: -2 }); toast('🚐 Cuidado! O candongueiro quase te atropelou! ' + strip(t)); save(); refresh(); }
-    }
-  });
-  hitCool -= dt;
+  // trânsito com subpassos, faixas orientadas e cedência em cruzamentos
+  trafficAdvance(dt);
   // NPCs
   const xs = CITY_XS, zs = CITY_ZS; if (mmFrame % 90 === 0) placeCasa();
   npcs.forEach(n => {
@@ -1575,8 +1702,7 @@ function updateWorld(dt) {
       let mx = fx_ * iy + rx * ix, mz = fz * iy + rz * ix; if (agDir) { mx = agDir[0]; mz = agDir[1]; } const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml;
       const bx0 = playerPos.x, bz0 = playerPos.z;
       const sp = (run ? 10 : 5.5) * BODY_S * (agDir && autoGo && autoGo.t > 1.2 ? 1.45 : 1) * (typeof vrSpeedK === 'function' ? vrSpeedK(run) : 1) * (G && G.idade >= 70 ? .65 : G && G.idade < 3 ? .4 : G && G.idade < 9 ? .75 : 1) * Math.min(1, len);
-      playerPos.x += mx * sp * dt; playerPos.z += mz * sp * dt;
-      collide(playerPos, .45);
+      movePlayerWithCollisions(playerPos, mx * sp * dt, mz * sp * dt, PLAYER_RADIUS);
       if (agDir && autoGo) {
         const moved = Math.hypot(playerPos.x - bx0, playerPos.z - bz0);
         autoGo.stuck = moved < sp * dt * .35 ? autoGo.stuck + dt : Math.max(0, autoGo.stuck - dt * .5);
