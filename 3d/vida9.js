@@ -20,7 +20,7 @@ function v9Estacao() {
 /* o céu segue a estação (mais chuva de out–abr, quase nenhuma no cacimbo) */
 setInterval(() => {
   try {
-    if (typeof WTH === 'undefined') return;
+    if (document.hidden || typeof WTH === 'undefined') return;
     const e = v9Estacao();
     if (e.id === 'chuvas' && WTH.alvo === 0 && chance(.35)) { WTH.alvo = .55 + Math.random() * .45; if (WTH.proxT > 60) WTH.proxT = 20; }
     if (e.id === 'cacimbo' && WTH.alvo > 0 && chance(.5)) WTH.alvo = 0;

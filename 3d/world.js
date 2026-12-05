@@ -1354,18 +1354,12 @@ function setupInput() {
 
 /* ---------- Loop ---------- */
 let hitCool = 0, mmFrame = 0;
-// 2.º plano: o rAF pára quando a aba está escondida — o mundo continua a viver via temporizador
-setInterval(() => {
-  if (!document.hidden) return;
-  try {
-    if ((mode === 'title' || mode === 'select') && typeof updateShowroom === 'function') updateShowroom(1);
-    else if (worldScene && typeof updateWorld === 'function') updateWorld(1);
-    globalThis.__bgWorld = Date.now();   // o Web Worker (sempre.js) respeita este carimbo
-  } catch (e) { }
-}, 1000);
+// O mundo só avança enquanto a página está visível. Não fazemos catch-up
+// do tempo passado em segundo plano quando o requestAnimationFrame regressa.
 function loop() {
   requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), .1); // até 10 fps o boneco anda à velocidade normal
+  if (document.hidden) return;
+  const dt = Math.min(clock.getDelta(), .1);
   if (mode === 'title' || mode === 'select') updateShowroom(dt);
   else if (worldScene) updateWorld(dt);
   renderer.render(curScene, camera);
@@ -1417,6 +1411,7 @@ function wthTick(dt) {
 }
 
 function updateWorld(dt) {
+  if (document.hidden) return;
   wTime += dt;
   // Ciclo dia/noite ajustável (10–30 min; padrão 15 min) para dar mais tempo à exploração.
   dayT = (dayT + dt / (dayCycleMinutes * 60)) % 1;

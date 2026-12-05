@@ -163,7 +163,7 @@ function a9Modal() {
   ['keydown', 'pointerdown', 'touchstart', 'wheel', 'mousemove'].forEach(ev => addEventListener(ev, mark, { passive: true }));
   setInterval(() => {
     try {
-      if (!G || !G.vivo) return;
+      if (document.hidden || !G || !G.vivo) return;
       a9Install();
       if (mode !== 'game' || (typeof dying !== 'undefined' && dying)) return;
       const ativo = Date.now() - A9.lastIn < A9.IDLE_MS || (typeof autoGo !== 'undefined' && !!autoGo);

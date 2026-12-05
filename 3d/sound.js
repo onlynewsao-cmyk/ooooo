@@ -305,11 +305,18 @@ const SND = (() => {
     } catch (e) { }
   }
 
-  function resumeIfSuspended() {
-    if (!ctx || ctx.state !== 'suspended') return Promise.resolve(false);
+  let pausedByHiddenTab = false;
+  function pauseForHidden() {
+    if (!ctx || ctx.state !== 'running') return Promise.resolve(false);
+    pausedByHiddenTab = true;
+    return ctx.suspend().then(() => true).catch(() => false);
+  }
+  function resumeAfterHidden() {
+    if (!ctx || !pausedByHiddenTab || ctx.state !== 'suspended') return Promise.resolve(false);
+    pausedByHiddenTab = false;
     return ctx.resume().then(() => ctx.state === 'running').catch(() => false);
   }
-  return { play, vib, cfg, setOpt, RADIO, stepTick, unlock, resumeIfSuspended, crowd, engine, tripAmb, voice, voxBuf, rain, get ctx() { return ctx; }, get mus() { return gMus; } };
+  return { play, vib, cfg, setOpt, RADIO, stepTick, unlock, pauseForHidden, resumeAfterHidden, crowd, engine, tripAmb, voice, voxBuf, rain, get ctx() { return ctx; }, get mus() { return gMus; } };
 })();
 const RADIO = SND.RADIO;
 

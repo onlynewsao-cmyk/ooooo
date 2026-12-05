@@ -851,7 +851,7 @@ function v6Livre() {
   return mode === 'game' && G && G.vivo && !panelId && !modalOpen && !phoneApp && !busy && !(typeof MX !== 'undefined' && MX.task) && !(typeof TR !== 'undefined' && TR) && !(G.preso > 0) && !(typeof vrPreso === 'function' && vrPreso()) && !document.querySelector('#fade.on') && !(typeof dying !== 'undefined' && dying);
 }
 function v6Tick() {
-  if (!G || !G.vivo || mode !== 'game') return;
+  if (document.hidden || !G || !G.vivo || mode !== 'game') return;
   const v = v6G(), now = Date.now();
   if (V6.lastT == null) V6.lastT = dayT;
   if (dayT < V6.lastT - .5) v6NovoDia();

@@ -644,6 +644,7 @@ PANELS.cidade = {
   // tempo real: fome, energia, estrelas, cadeia, botão de interação
   const _uw = updateWorld;
   updateWorld = function (dt) {
+    if (document.hidden) return;
     const r = _uw.apply(this, arguments);
     try {
       if (!G || !G.vivo || mode !== 'game' || (typeof TR !== 'undefined' && TR)) return r;

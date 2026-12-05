@@ -1,57 +1,66 @@
 /* =========================================================
-   SEMPRE — O JOGO NÃO PARA ENQUANTO A ABA ESTIVER ABERTA
-   Os browsers estrangulam os temporizadores de abas escondidas
-   (passado uns minutos passam a 1/minuto) e o rAF morre — o
-   mundo, as necessidades e a presença online congelavam, e o
-   jogador desaparecia da cidade para os outros (timeout 25 s).
-   Aqui um Web Worker (imune a esse estrangulamento) bate
-   1×/segundo e, só com a aba escondida, mantém tudo vivo:
-     · mundo 3D + NPCs (updateWorld)
-     · fome/energia/dia de jogo (v6Tick)
-     · presença online e chat (mpTick, com guarda de geração)
-   Browser fechado ou ecrã desligado ⇒ o jogo para. Como deve ser:
-   é um jogo online — a vida acontece enquanto estás ligado.
+   PAUSA DE JOGO QUANDO A ABA SAI DE PRIMEIRO PLANO
+   Em segundo plano não simulamos o mundo, necessidades, progresso nem
+   presença online. Ao regressar, deslocamos os prazos de jogo para que
+   timers de trabalho, fila, prisão e cooldowns não contem o tempo ausente.
    ========================================================= */
+const GAME_PAUSE = { hiddenAt: document.hidden ? Date.now() : 0 };
 
-function sempreBeat() {
-  if (!document.hidden) return;              // aba visível: o rAF manda
-  const agora = Date.now();
-  /* mundo 3D e NPCs (o world.js também tenta; quem chegar primeiro carimba) */
+function gamePauseShift(obj, key, elapsed) {
+  if (!obj || typeof obj[key] !== 'number' || !Number.isFinite(obj[key]) || obj[key] <= 0) return;
+  obj[key] += elapsed;
+}
+
+function gameShiftDeadlines(elapsed) {
+  if (!elapsed || elapsed < 0) return;
   try {
-    if (agora - (globalThis.__bgWorld || 0) > 1500) {
-      if ((typeof mode !== 'undefined') && (mode === 'title' || mode === 'select') && typeof updateShowroom === 'function') updateShowroom(1);
-      else if (typeof worldScene !== 'undefined' && worldScene && typeof updateWorld === 'function') updateWorld(1);
-      globalThis.__bgWorld = agora;
+    if (typeof G !== 'undefined' && G) {
+      const vr = G.vr;
+      if (vr) ['cadAte', 'wlT', 'sestaT', 'dormT', 'crT'].forEach(k => gamePauseShift(vr, k, elapsed));
+      const v3 = G.v3;
+      if (v3) {
+        gamePauseShift(v3, 'buff', elapsed);
+        if (v3.act) gamePauseShift(v3.act, 't0', elapsed);
+      }
+      const v6 = G.v6;
+      if (v6) {
+        (v6.proc || []).forEach(p => gamePauseShift(p, 'pronto', elapsed));
+        Object.values(v6.fila || {}).forEach(q => ['chama', 'ate'].forEach(k => gamePauseShift(q, k, elapsed)));
+      }
+      const v2 = G.v2;
+      if (v2 && v2.cd) Object.keys(v2.cd).forEach(k => gamePauseShift(v2.cd, k, elapsed));
     }
-  } catch (e) { }
-  /* necessidades (fome, energia, higiene, dia de jogo…) */
+    if (typeof V6 !== 'undefined' && V6) {
+      gamePauseShift(V6, 'nextRT', elapsed);
+      gamePauseShift(V6, 't0', elapsed);
+      if (V6.jogo) gamePauseShift(V6.jogo, 't0', elapsed);
+    }
+    if (typeof A9 !== 'undefined' && A9) A9.lastIn = 0;
+  } catch (e) { console.warn('Não foi possível congelar todos os prazos do jogo', e); }
+}
+
+function gamePauseInput() {
   try {
-    if (typeof v6Tick === 'function' && agora - (globalThis.__v6last || 0) > 3000) v6Tick();
-  } catch (e) { }
-  /* presença online + chat: o servidor expira quem cala 25 s */
-  try {
-    if (typeof MP !== 'undefined' && MP && typeof mpTick === 'function' && agora - (MP.lastRun || 0) > 10000) {
-      MP.gen = (MP.gen || 0) + 1;            // órfã a cadeia antiga de timers — só esta continua
-      mpTick();
+    if (typeof keys !== 'undefined' && keys) Object.keys(keys).forEach(k => { keys[k] = false; });
+    if (typeof joy !== 'undefined' && joy) { joy.active = false; joy.x = 0; joy.y = 0; }
+    if (typeof autoGo !== 'undefined') autoGo = null;
+    if (typeof MP !== 'undefined' && MP) {
+      MP.gen = (MP.gen || 0) + 1; // invalida timers antigos de presença
+      MP.last = null;
+      MP.lastT = 0;
     }
   } catch (e) { }
 }
 
-/* regista quando a necessidade correu por via normal (para não duplicar) */
-if (typeof v6Tick === 'function') {
-  const _v6 = v6Tick;
-  v6Tick = function () { globalThis.__v6last = Date.now(); return _v6.apply(this, arguments); };
-}
-
-/* o coração: Web Worker se possível (imune ao estrangulamento); senão, intervalo */
-(function () {
-  let ok = false;
-  try {
-    if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
-      const w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},1000);'], { type: 'text/javascript' })));
-      w.onmessage = sempreBeat;
-      ok = true;
-    }
-  } catch (e) { }
-  if (!ok) setInterval(sempreBeat, 1000);    // fallback para browsers antigos
-})();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    GAME_PAUSE.hiddenAt = Date.now();
+    gamePauseInput();
+    try { if (typeof SND !== 'undefined' && SND.pauseForHidden) SND.pauseForHidden(); } catch (e) { }
+    return;
+  }
+  if (GAME_PAUSE.hiddenAt) gameShiftDeadlines(Date.now() - GAME_PAUSE.hiddenAt);
+  GAME_PAUSE.hiddenAt = 0;
+  try { if (typeof SND !== 'undefined' && SND.resumeAfterHidden) SND.resumeAfterHidden(); } catch (e) { }
+  window.dispatchEvent(new Event('gameforeground'));
+});

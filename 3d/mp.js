@@ -258,8 +258,9 @@ function mpDeclutter() {
 
 /* ---------------- ligação ao servidor (presença a cada 0,3 s) ---------------- */
 async function mpTick() {
-  let wait = MP_RATE;
-  MP.lastRun = Date.now();   // o Web Worker (sempre.js) usa isto para reanimar a presença em 2.º plano
+  if (document.hidden) return; // sem heartbeat: o servidor expira a presença enquanto a aba está pausada
+  let wait = MP_RATE, requestId = 0;
+  MP.lastRun = Date.now();
   try {
     if (MP.offline) { wait = 60000; return; }
     if (!(Acc.online && Acc.token && G && player && mode === 'game')) { wait = 1000; return; }
@@ -280,8 +281,11 @@ async function mpTick() {
     if (MP.shWant) { body.sh = MP.shWant; if (MP.sh === MP.shWant) MP.shWant = 0; }
     if (G) body.kz = Math.round(G.dinheiro);
     MP.ticks++; MP.busy = true;
-    const r = await fetch('/api/mp', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Acc.token }, body: JSON.stringify(body) });
-    MP.busy = false;
+    requestId = MP.reqId = (MP.reqId || 0) + 1;
+    const ctl = new AbortController(); MP.abort = ctl;
+    const r = await fetch('/api/mp', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Acc.token }, body: JSON.stringify(body), signal: ctl.signal });
+    if (requestId !== MP.reqId || document.hidden) return;
+    MP.busy = false; MP.abort = null;
     if (!r.ok) {   // servidor ocupado (429) ou nó em baixo (502/503): espera mais e, se persistir, pede outra cidade
       MP.err++; wait = Math.min(8000, 1500 * MP.err);
       if (r.status === 403) {   // 👑 expulso da cidade pelo Criador
@@ -323,8 +327,13 @@ async function mpTick() {
       wait = dm < 35 ? MP_RATE : dm < 80 ? 450 : 650;
     }
     if (MP.pm > 1) wait = Math.round(wait * MP.pm);   // o servidor pede calma quando há muita gente (ex.: 10 000 online)
-  } catch (e) { MP.busy = false; MP.err++; wait = 2000; }
-  finally { const g = MP.gen || 0; setTimeout(() => { if ((MP.gen || 0) === g) mpTick(); }, wait); }   // se o sempre.js assumir a presença, esta cadeia morre
+  } catch (e) {
+    if (requestId && requestId !== MP.reqId) return;
+    MP.busy = false; MP.abort = null; MP.err++; wait = 2000;
+  } finally {
+    const g = MP.gen || 0;
+    if (!document.hidden && (!requestId || requestId === MP.reqId)) setTimeout(() => { if (!document.hidden && (MP.gen || 0) === g) mpTick(); }, wait);
+  }
 }
 
 /* ---------------- perto e longe ---------------- */
@@ -391,9 +400,15 @@ function mpMusic() {
 /* Ao regressar à aba, força um poll imediato: não esperar pelo timer
    throttled em background para reconciliar os jogadores visíveis. */
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
+  if (document.hidden) {
+    MP.gen = (MP.gen || 0) + 1;
+    MP.reqId = (MP.reqId || 0) + 1;
+    try { if (MP.abort) MP.abort.abort(); } catch (e) { }
+    MP.abort = null; MP.busy = false;
+    return;
+  }
   try {
-    if (typeof SND !== 'undefined' && SND.resumeIfSuspended) SND.resumeIfSuspended();
+    if (typeof SND !== 'undefined' && SND.resumeAfterHidden) SND.resumeAfterHidden();
     if (typeof MP !== 'undefined' && MP && typeof mpTick === 'function') {
       MP.lastRun = 0;
       if (!MP.busy) mpTick();

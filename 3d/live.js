@@ -91,7 +91,7 @@ function lvRadioTick() {
   }
   if (LIVE.segKey !== key) { LIVE.segKey = key; if (phoneApp === 'musica' && LIVE.radTab === 'live' && !lvBusyUI()) renderPhone(true); }
 }
-setInterval(() => { try { if (G && mode === 'game') { lvRadioTick(); lvTvAudio(); } } catch (e) { console.error(e); } }, 500);
+setInterval(() => { try { if (!document.hidden && G && mode === 'game') { lvRadioTick(); lvTvAudio(); } } catch (e) { console.error(e); } }, 500);
 
 /* ---------------- dedicatórias ---------------- */
 function lvGotDed(x, old) {

@@ -245,7 +245,7 @@ function v3ActUI() {
   el.classList.remove('hidden');
 }
 function v3Tick(dt) {
-  if (!G || mode !== 'game') return;
+  if (document.hidden || !G || mode !== 'game') return;
   v3ApplyProv();
   const v = v3G(), a = v.act; if (!a) return;
   // personagem fica no sítio enquanto trabalha / estuda
