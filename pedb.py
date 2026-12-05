@@ -848,6 +848,8 @@ def _mq(sql, args):
     if _MH is None:
         _MH = _build_mongo_handlers()
     s = re.sub(r'\s+', ' ', sql.strip())
+    if re.fullmatch(r'SELECT 1;?', s, re.I):   # health-check do vigilante (server.py): responde sem tocar nas coleções
+        return _MCur([_Row(['1'], [1])], rowcount=1)
     for rx, f in _MH:
         m = rx.fullmatch(s)
         if m:
