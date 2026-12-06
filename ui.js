@@ -40,6 +40,7 @@ function setSession(r) {
     ['irmaos', 'amigos', 'filhos', 'ex', 'familia'].forEach(k => Array.isArray(G[k]) && G[k].forEach(fix));
     G.semApelidos = 1;
   }
+  if (G && clearCareerSocialSimulation(G)) save();
 }
 function goTitle() {
   mode = 'title'; curScene = showScene; layoutTitle(); showOv('ovTitle'); closePanel(); closePhone(); closeModal();
@@ -208,6 +209,7 @@ async function creatorDone() {
       b.textContent = 'A criar conta…';
       const r = await Acc.register(Object.assign({}, regData, { adulto: !!crAv.adulto, avatar }));
       setSession(r); regData = null; ['rNome', 'rEmail', 'rPass', 'rPass2'].forEach(i => $('#' + i).value = '');
+      if (r.invite_from) toast(`🤝 Entraste pelo convite de ${esc(r.invite_from)}. O pedido de amizade foi enviado ao anfitrião, que o pode aceitar em Cidade → Amigos.`);
       newLifeFlow(true);
     } else {
       const u = await Acc.updateProfile({ avatar, adulto: !!crAv.adulto }); if (u) USER = u;
@@ -523,14 +525,14 @@ function vagasUI() {
   cats.forEach(cat => {
     h += sec(cat) + list(JOBS.filter(j => j.cat === cat).map(j => {
       const f = reqOk(j.req); const mine = (G.emprego && G.emprego.id === j.id) || (G.part && G.part.id === j.id);
-      const sal = j.varFama ? 'Varia c/ fama' : j.varSeg ? 'Varia c/ seguidores' : kzShort(salario({ id: j.id, nivel: 0 })) + '/ano';
+      const sal = j.varFama ? 'Varia c/ fama' : kzShort(salario({ id: j.id, nivel: 0 })) + '/ano';
       return btnItem(j.ico, j.t + (mine ? ' <span class="tag">o teu</span>' : '') + (j.part ? ' <span class="tag" style="background:#3a2d0b;color:#ffcb00">part-time</span>' : ''), reqTxt(f), sal, `applyJob('${j.id}')`, f.length || mine);
     }));
   });
   return h;
 }
 function cvUI() {
-  return noteBox(`📄 <b>Currículo de ${esc(G.nome)}</b><br>🎓 ${EDU[G.edu]}${G.cursosFeitos.length ? ' em ' + G.cursosFeitos.map(c => CURSOS.find(x => x.id === c).t).join(', ') : ''}${G.mestrado ? ' + Mestrado' : ''}<br>🛠️ Técnicos: ${G.tecnicos.length ? G.tecnicos.map(t => TECNICOS.find(x => x.id === t).t).join(', ') : '—'}<br>🪪 Carta: ${G.carta ? 'Sim' : 'Não'} · ⚖️ Registo criminal: ${G.cadastro ? '<b class="r">Com cadastro</b>' : '<b class="g">Limpo</b>'}<br>🏀 Treinos desportivos: ${G.treinos} · 📸 Seguidores: ${numShort(G.seg)}`) +
+  return noteBox(`📄 <b>Currículo de ${esc(G.nome)}</b><br>🎓 ${EDU[G.edu]}${G.cursosFeitos.length ? ' em ' + G.cursosFeitos.map(c => CURSOS.find(x => x.id === c).t).join(', ') : ''}${G.mestrado ? ' + Mestrado' : ''}<br>🛠️ Técnicos: ${G.tecnicos.length ? G.tecnicos.map(t => TECNICOS.find(x => x.id === t).t).join(', ') : '—'}<br>🪪 Carta: ${G.carta ? 'Sim' : 'Não'} · ⚖️ Registo criminal: ${G.cadastro ? '<b class="r">Com cadastro</b>' : '<b class="g">Limpo</b>'}<br>🏀 Treinos desportivos: ${G.treinos}`) +
     sec('Experiência') + (G.historico.length ? list(G.historico.slice().reverse().map(t => infoItem('💼', t, ''))) : noteBox('Ainda sem experiência profissional.'));
 }
 

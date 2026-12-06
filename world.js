@@ -47,6 +47,7 @@ function setDayCycleMinutes(n) {
 const keys = {};
 const joy = { x: 0, y: 0, active: false };
 const colliders = [];
+const seatSpots = [];
 const npcs = [], vans = [], markers = {}, nightMats = [], dancers = [];
 let decor = null;
 let sun, hemi, seaGeo, seaBase, flagGeo, flagBase, minimapCtx, dying = 0;
@@ -1159,6 +1160,14 @@ function updateShowroom(dt) {
    MUNDO — Bairro de Luanda
    ========================================================= */
 function addCol(cx, cz, w, d, h) { const c = { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 }; if (h) c.h = h; colliders.push(c); return c; }
+function addVehicleCollider(g, length = 4.4, width = 1.95) {
+  if (!g) return null;
+  const b = g.userData && g.userData.vehicleBounds || {};
+  const sx = Math.abs(g.scale.x || 1), sy = Math.abs(g.scale.y || 1), sz = Math.abs(g.scale.z || 1);
+  const hx = (b.length || length) * sx / 2, hz = (b.width || width) * sz / 2;
+  const c = Math.abs(Math.cos(g.rotation.y || 0)), s = Math.abs(Math.sin(g.rotation.y || 0)), pad = .12;
+  return addCol(g.position.x, g.position.z, 2 * (c * hx + s * hz + pad), 2 * (s * hx + c * hz + pad), (b.height || 1.6) * sy);
+}
 let colMaxH = 9;   // altura do edifício mais alto com colisão (a câmara verifica até aí)
 
 const _wt = {};
@@ -1226,15 +1235,43 @@ function lamp(x, z, ry) {
 }
 function vanModel() {
   const g = new T.Group();
-  mesh(bx(4.4, 1.0, 1.95), mat('#1f63c9', { roughness: .4, metalness: .2 }), 0, .85, 0, g);
-  mesh(bx(4.4, .95, 1.9), mat('#f2f2f2', { roughness: .4 }), 0, 1.8, 0, g);
-  const gl = mat('#1b2530', { roughness: .1, metalness: .6 });
-  mesh(bx(3.2, .55, 1.94), gl, -.4, 1.9, 0, g, false);
-  mesh(bx(.05, .7, 1.7), gl, 2.21, 1.85, 0, g, false);
-  mesh(bx(4.42, .1, 1.97), mat('#ffcb00'), 0, 1.33, 0, g, false);
-  [[-1.4, 1], [1.4, 1], [-1.4, -1], [1.4, -1]].forEach(([wx, s]) => { const w = mesh(cyl(.38, .38, .25, 12), mat('#141414'), wx, .38, s * .95, g); w.rotation.x = Math.PI / 2; });
-  mesh(bx(.06, .2, .4), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .6 }), 2.21, .9, .7, g, false);
-  mesh(bx(.06, .2, .4), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .6 }), 2.21, .9, -.7, g, false);
+  const blue = mat('#1f63c9', { roughness: .34, metalness: .22 }), white = mat('#f2f2f2', { roughness: .42 });
+  const glass = mat('#172a39', { roughness: .14, metalness: .42 }), trim = mat('#171a1e', { roughness: .68 });
+  const chrome = mat('#aeb7be', { roughness: .3, metalness: .78 }), tire = mat('#17191c', { roughness: .92 }), alloy = mat('#9da7ad', { roughness: .34, metalness: .8 });
+  const head = mat('#fff2b8', { emissive: '#ffe9a0', emissiveIntensity: .65 }), tail = mat('#b51e31', { emissive: '#7d0918', emissiveIntensity: .45 });
+  mesh(bx(4.34, .18, 1.95), trim, 0, .34, 0, g);
+  mesh(bx(4.4, 1.0, 1.93), blue, 0, .83, 0, g);
+  mesh(bx(4.32, .94, 1.9), white, -.01, 1.78, 0, g);
+  mesh(bx(4.34, .12, 1.96), mat('#ffcb00', { roughness: .48 }), 0, 1.32, 0, g, false);
+  // Janelas individuais, separadas por pilares para dar escala de carrinha real.
+  [-1, 1].forEach(side => {
+    [-1.42, -.52, .38].forEach((x, i) => mesh(bx(i === 2 ? .54 : .68, .48, .035), glass, x, 1.91, side * .968, g, false));
+    [-1.83, -.94, -.08, .70].forEach(x => mesh(bx(.065, .58, .05), white, x, 1.9, side * .987, g, false));
+    mesh(bx(.035, .55, .045), chrome, .88, 1.88, side * .989, g, false);
+    mesh(bx(.035, .52, .035), trim, -1.99, 1.87, side * .986, g, false);
+    mesh(bx(.15, .055, .025), chrome, -.1, 1.48, side * .986, g, false);
+    mesh(bx(.12, .06, .08), blue, .9, 1.45, side * .97, g, false);
+    mesh(bx(.18, .12, .15), blue, 1.02, 1.48, side * 1.045, g, false);
+    mesh(bx(3.6, .045, .04), blue, -.05, 1.26, side * .977, g, false);
+  });
+  // Vidro dianteiro, grelha, matrícula e pára-choques.
+  mesh(bx(.06, .69, 1.68), glass, 2.2, 1.84, 0, g, false);
+  mesh(bx(.15, .17, 1.86), trim, 2.23, .4, 0, g, false);
+  mesh(bx(.055, .23, .64), trim, 2.24, .78, 0, g, false);
+  [.72, .79, .86].forEach(y => mesh(bx(.025, .018, .49), chrome, 2.275, y, 0, g, false));
+  mesh(bx(.035, .13, .38), mat('#e7e5de'), 2.28, .53, 0, g, false);
+  [-.67, .67].forEach(z => {
+    mesh(bx(.08, .2, .42), head, 2.245, .92, z, g, false);
+    mesh(bx(.08, .2, .32), tail, -2.22, 1.84, z, g, false);
+  });
+  mesh(bx(.14, .15, 1.86), trim, -2.2, .4, 0, g, false);
+  mesh(bx(.035, .12, .38), mat('#e7e5de'), -2.28, .58, 0, g, false);
+  [-1.4, 1.4].forEach(x => [-1, 1].forEach(side => {
+    const w = mesh(cyl(.38, .38, .25, 16), tire, x, .38, side * .95, g); w.rotation.x = Math.PI / 2;
+    const r = mesh(cyl(.23, .23, .035, 16), alloy, x, .38, side * 1.085, g, false); r.rotation.x = Math.PI / 2;
+    const h = mesh(cyl(.08, .08, .045, 12), chrome, x, .38, side * 1.108, g, false); h.rotation.x = Math.PI / 2;
+  }));
+  g.userData.vehicleBounds = { length: 4.5, width: 2.18, height: 2.3 };
   return g;
 }
 /* cidadão anónimo (tela inicial) — ninguém tem personagem fixa */
@@ -1304,6 +1341,45 @@ function npcNext(n, xs, zs) {
   n.to = pick(opts); n.t = 0; n.L = Math.hypot(n.to[0] - x, n.to[1] - z);
 }
 
+/* ---------- Lugares para sentar ---------- */
+function addRotatedCol(cx, cz, w, d, ry = 0, h) {
+  const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
+  return addCol(cx, cz, c * w + s * d, s * w + c * d, h);
+}
+function registerSeat(x, z, ry = 0, height = .5, width = 1.8, depth = .5, label = 'Banco') {
+  const spot = { x, z, ry, height, width, depth, label };
+  seatSpots.push(spot);
+  // Um AABB alinhado ao banco evita atravessá-lo, sem bloquear a aproximação pela frente.
+  const back = .08, cx = x - Math.sin(ry) * back, cz = z - Math.cos(ry) * back;
+  addRotatedCol(cx, cz, width + .12, depth + .2, ry, height + .45);
+  return spot;
+}
+function nearestSeat(p = playerPos, maxDist = 2.6) {
+  let best = null, bestD = maxDist;
+  for (const s of seatSpots) {
+    const d = Math.hypot(p.x - s.x, p.z - s.z);
+    if (d <= bestD) { best = s; bestD = d; }
+  }
+  return best;
+}
+function sitPlayerOnSeat(s) {
+  if (!player || !s) return false;
+  autoGo = null; playerPos.set(s.x, 0, s.z); playerYaw = s.ry;
+  player.sitSpot = s;
+  player.sitSeat = s.height / Math.max(.1, Math.abs(player.g.scale.y || BODY_S || 1));
+  player.g.position.copy(playerPos); player.g.rotation.y = playerYaw; player.g.rotation.x = 0;
+  return true;
+}
+function standFromSeat() {
+  const s = player && player.sitSpot; if (!s) return false;
+  const f = s.depth * .5 + PLAYER_RADIUS + .18, dx = Math.sin(s.ry), dz = Math.cos(s.ry);
+  player.sitSpot = null; player.sitSeat = null; player.emote = null; player.emoteT = 0; player.emAge = 0;
+  playerPos.set(s.x + dx * f, 0, s.z + dz * f); playerYaw = s.ry;
+  collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS);
+  player.g.position.copy(playerPos); player.g.rotation.y = playerYaw;
+  return true;
+}
+
 /* ---------- Jogador ---------- */
 function spawnPlayer(at) {
   if (!worldScene) buildWorld();
@@ -1328,7 +1404,9 @@ function checkPlayerLook() { if (player && mode === 'game' && player.lookKey !==
 const checkPlayerAgeLook = checkPlayerLook;
 function updatePlayerProps() { }
 function playerEmote(type) {
-  if (!player) return; player.emote = type; player.emoteT = emDur(type); player.emAge = 0;
+  if (!player) return;
+  if (type !== 'sit' && player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
+  player.emote = type; player.emoteT = emDur(type); player.emAge = 0;
   const em = { cheer: '🎉', sad: '😢', dance: '🎶', pray: '🙏', train: '💪', think: '💡', love: '💖', kuduro: '🎶', kizomba: '💃', semba: '🎶', afro: '🎶', wave: '👋', clap: '👏', laugh: '😂', angry: '😠', shrug: '🤷', facepalm: '🤦', point: '👉', bow: '🙇', pushup: '💪', sit: '🪑', selfie: '📸', kiss: '😘', yes: '👍', no: '👎' }[type] || '✨';
   const s = textSprite(em, { bg: false, size: 110, w: 160, h: 160, scale: 1.3 });
   s.position.copy(playerPos).add(new T.Vector3(0, 2.6, 0)); s.userData.life = 1.6; worldScene.add(s); floaters.push(s);
@@ -1698,6 +1776,7 @@ function updateWorld(dt) {
     }
     const run = (keys.ShiftLeft || keys.ShiftRight || len > .95 && joy.active || agDir) && G && G.idade < 70;
     if (moving) {
+      if (player.sitSpot) standFromSeat();
       const fx_ = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
       let mx = fx_ * iy + rx * ix, mz = fz * iy + rz * ix; if (agDir) { mx = agDir[0]; mz = agDir[1]; } const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml;
       const bx0 = playerPos.x, bz0 = playerPos.z;
@@ -1713,7 +1792,10 @@ function updateWorld(dt) {
         if (autoGo && (autoGo.hard > 12 || autoGo.t > 150)) goTeleport(autoGo.id);
       }
       const target = Math.atan2(mx, mz); let diff = target - playerYaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); playerYaw += diff * Math.min(1, dt * 12);
-      if (player.emoteT > 0) player.emoteT = 0;
+      if (player.emoteT > 0) {
+        player.emoteT = 0;
+        if (player.emote === 'sit') { player.sitSpot = null; player.sitSeat = null; }
+      }
     }
     if (player.s0 == null) player.s0 = player.g.scale.x;
     if (player.g.scale.x !== player.s0 * BODY_S) player.g.scale.setScalar(player.s0 * BODY_S);

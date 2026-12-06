@@ -139,7 +139,11 @@ const AN7_EM = {
   yes(o, t) { o.hrx = Math.sin(t * 1.6) * .25; o.aRx = -.55; o.aRz = abR(.1); o.fR = -1.5; o.py = an7Ground(o); return 'happy'; },
   no(o, t) { o.hry = Math.sin(t * 1.6) * .4; o.aRx = -.45; o.aRz = abR(-.1 + Math.sin(t * 2.4) * .12); o.fR = -2.0; o.py = an7Ground(o); return 'angry'; },
   pushup(o, t) { const s = (Math.sin(t * .8) + 1) / 2, th = 1.1 + s * .14; o.brx = th; o.py = 0; o.aLx = o.aRx = -th + s * .55; o.fL = o.fR = -s * 1.1; o.aLz = abL(.22); o.aRz = abR(.22); o.hrx = -.6; o.lLx = o.lRx = 0; o.kL = o.kR = 0; return 'angry'; },
-  sit(o, t) { o.py = -.72; o.lLx = o.lRx = -1.35; o.kL = o.kR = 1.95; o.lLz = abL(.12); o.lRz = abR(.12); o.crx = -.18; o.hrx = .12; o.aLx = o.aRx = .55; o.aLz = abL(.22); o.aRz = abR(.22); o.fL = o.fR = 0; o.hry = Math.sin(t * .12) * .25; return null; },
+  sit(o, t, a, h) {
+    if (h && h.sitSpot && h.sitSeat) { Object.assign(o, an7SitPose(h.sitSeat)); o.hry = Math.sin(t * .12) * .12; }
+    else { o.py = -.72; o.lLx = o.lRx = -1.35; o.kL = o.kR = 1.95; o.lLz = abL(.12); o.lRz = abR(.12); o.crx = -.18; o.hrx = .12; o.aLx = o.aRx = .55; o.aLz = abL(.22); o.aRz = abR(.22); o.fL = o.fR = 0; o.hry = Math.sin(t * .12) * .25; }
+    return null;
+  },
   selfie(o) { o.aRx = -1.85; o.aRz = abR(.38); o.fR = -.45; o.aLz = abL(.4); o.aLx = .1; o.fL = -1.3; o.hry = -.25; o.hrz = .12; o.lLx = -.1; o.kL = .12; o.py = an7Ground(o); return 'happy'; },
 };
 function an7Apply(h, o, k) {
@@ -193,9 +197,13 @@ function animHuman(h, dt, moving, run) {
   /* gesto por cima */
   let fe = null;
   if (h.emoteT > 0) {
-    h.emoteT -= dt; h.emAge = (h.emAge || 0) + dt;
+    if (!(h.emote === 'sit' && h.sitSpot)) h.emoteT -= dt;
+    h.emAge = (h.emAge || 0) + dt;
     if (emo) { const e = an7Z(); fe = emo(e, h.emAge * 8, h.emAge, h); A.lastE = e; A.lastFe = fe; }
-    if (h.emoteT <= 0) { h.emote = null; h.emAge = 0; }
+    if (h.emoteT <= 0) {
+      const ended = h.emote; h.emote = null; h.emAge = 0;
+      if (ended === 'sit' && h.sitSpot && h === player && typeof standFromSeat === 'function') standFromSeat();
+    }
   }
   if (A.eW > .01 && A.lastE) { const e = A.lastE; AN7_K.forEach(k => o[k] += (e[k] - o[k]) * A.eW); }
   if (fe || A.faceOn) { faceExpr(P, fe, h.emAge * 8); A.faceOn = !!fe; }

@@ -4,11 +4,11 @@
   python3 tools/teste_api.py http://127.0.0.1:8080
   python3 tools/teste_api.py https://jogo.exemplo.ao
 
-Cria 2 contas de teste, põe-nas na mesma cidade paralela e testa: registo, login, me, save, perfil,
-presença (mp), chat, anúncios, amigos, grupos, eleições, crime/prisão/fiança e logout.
+Cria contas de teste, põe dois jogadores na mesma cidade paralela e testa: registo, login, me, save, perfil,
+presença (mp), chat, anúncios, convites de amizade, trends/desafios, grupos, eleições, crime/prisão/fiança e logout.
 Imprime OK/FALHOU por passo e termina com código 1 se algo falhar.
 """
-import json, random, re, string, sys, time, urllib.error, urllib.request
+import base64, json, random, re, string, sys, time, urllib.error, urllib.request
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8080').rstrip('/')
 FAL = []
@@ -84,12 +84,15 @@ def main():
     A.tok = d.get('token') or A.tok
     c, d = req('/api/login', {'email': f'{A.nome.lower()}{tag}@teste.ao', 'senha': 'errada'})
     ok('login com senha errada recusado', c == 401, c)
-    c, d = req('/api/save', {'save': {'nome': A.nome, 'dinheiro': 1234, 'lista': list(range(50))}, 'meta': {'vidas': [1]}}, A.tok)
+    c, d = req('/api/save', {'save': {'vivo': True, 'nome': A.nome, 'idade': 24, 'dinheiro': 1234, 'lista': list(range(50)), 'seg': 98765, 'verificado': True}, 'meta': {'vidas': [1]}}, A.tok)
     ok('save', c == 200 and d.get('ok'), (c, d))
     c, d = req('/api/me', tok=A.tok)
     ok('me devolve o save', c == 200 and (d.get('save') or {}).get('dinheiro') == 1234 and d.get('meta') == {'vidas': [1]}, (c, str(d)[:120]))
     c, d = req('/api/profile', {'avatar': {'g': 'f', 'cabelo': 3}}, A.tok)
     ok('perfil', c == 200 and d.get('user', {}).get('avatar', {}).get('cabelo') == 3, (c, d))
+    c, d = req('/api/social', {'op': 'perfil', 'fid': A.id}, B.tok)
+    vida_publica = d.get('vida') or {}
+    ok('perfil público não expõe campos sociais offline antigos', c == 200 and d.get('ok') and 'seg' not in vida_publica and 'verificado' not in vida_publica, sorted(vida_publica))
 
     # presença: A escolhe cidade, B pede a mesma
     c, d = A.mp(0, 0)
@@ -127,6 +130,53 @@ def main():
     ok('aceitar amizade', c == 200 and d.get('estado') == 'amigos', d)
     c, d = req('/api/amigos', {'op': 'list'}, A.tok, A.sh)
     ok('lista de amigos', c == 200 and any(x.get('id') == B.id for x in d.get('amigos', [])), str(d)[:200])
+    sample_jpeg = b'\xff\xd8\xff' + bytes(range(128)) + b'\xff\xd9'
+    photo_data = 'data:image/jpeg;base64,' + base64.b64encode(sample_jpeg).decode('ascii')
+    c, d = req('/api/bwe', {'op': 'post', 'txt': 'A passear com os kambas #LuandaVibes', 'img': photo_data}, A.tok)
+    ok('publicar foto no Bwé Social ao vivo', c == 200 and d.get('ok'), d)
+    c, d = req('/api/bwe', {'op': 'post', 'txt': 'Publicação sem imagem para testar o formato normal.'}, B.tok)
+    ok('publicar texto no Bwé Social ao vivo', c == 200 and d.get('ok'), d)
+    c, d = req('/api/bwe', {'op': 'feed'}, B.tok)
+    friend_post = next((x for x in d.get('items', []) if x.get('u') == A.id), None)
+    ok('Bwé Social mostra a foto e prioriza os kambas', c == 200 and friend_post and friend_post.get('am') and friend_post.get('img') == photo_data, str(d)[:240])
+
+    c, d = req('/api/amigos', {'op': 'invite'}, A.tok, A.sh)
+    invite = d.get('token')
+    ok('criar convite pessoal de amizade', c == 200 and d.get('ok') and len(invite or '') >= 20, d)
+    C = J('Teste' + tag[:3] + 'C')
+    c, d = req('/api/register', {'nome': C.nome, 'email': f'{C.nome.lower()}{tag}@teste.ao', 'senha': 'segredo123', 'adulto': True, 'avatar': {'g': 'f'}, 'convite': invite})
+    ok('registo através de convite cria pedido ao anfitrião', c == 200 and d.get('invite_from') == A.nome, (c, d.get('invite_from')))
+    C.tok, C.id = d.get('token'), (d.get('user') or {}).get('id')
+    c, d = req('/api/bwe', {'op': 'post', 'txt': 'Imagem inválida para teste', 'img': 'data:image/jpeg;base64,not-valid!'}, C.tok)
+    ok('Bwé Social rejeita imagens inválidas', c == 400, (c, d))
+    c, d = req('/api/amigos', {'op': 'list'}, A.tok, A.sh)
+    ok('pedido de amizade do novo convidado', c == 200 and any(x.get('id') == C.id for x in d.get('pedidos', [])), str(d)[:240])
+    c, d = req('/api/amigos', {'op': 'add', 'fid': C.id}, A.tok, A.sh)
+    ok('aceitar amizade criada pelo convite', c == 200 and d.get('estado') == 'amigos', d)
+
+    c, d = req('/api/trends', {'op': 'feed'}, A.tok)
+    trends = d.get('trends') or []
+    ok('carregar trends diários', c == 200 and d.get('ok') and any(x.get('id') == 'kamba' for x in trends), str(d)[:250])
+    ok('trends seguem o dia de Angola', d.get('day') == time.strftime('%Y-%m-%d', time.gmtime(time.time() + 3600)), d.get('day'))
+    ok('trends não dependem de ações offline', bool(trends) and all('action' not in x for x in trends), [x.get('action') for x in trends])
+    c, d = req('/api/trends', {'op': 'submit', 'trend': 'kuduro', 'txt': '💃 O meu passo de kuduro #KuduroChallenge'}, A.tok)
+    entry_id = (d.get('entry') or {}).get('id')
+    ok('participar num trend', c == 200 and d.get('ok') and entry_id, d)
+    c, d = req('/api/trends', {'op': 'submit', 'trend': 'kuduro', 'txt': 'Outra tentativa'}, A.tok)
+    ok('um post por trend por dia', c == 200 and d.get('ok') and d.get('duplicate'), d)
+    c, d = req('/api/trends', {'op': 'feed'}, A.tok)
+    saved_kuduro = next((x for x in d.get('trends', []) if x.get('id') == 'kuduro'), {})
+    ok('participação diária persiste no quadro', c == 200 and any(x.get('id') == entry_id for x in saved_kuduro.get('entries', [])), d.get('day'))
+    c, d = B.mp(50, 0)
+    ok('B consegue afastar-se para testar o desafio em dupla', c == 200 and B.sh == A.sh, (c, d.get('erro')))
+    c, d = req('/api/trends', {'op': 'submit', 'trend': 'kamba', 'fid': B.id, 'txt': 'Dança com o meu kamba #PasseioComKambas'}, A.tok)
+    ok('desafio em dupla rejeita um kamba longe', c == 400 and '35 m' in d.get('erro', ''), d)
+    B.mp(1, 1)
+    c, d = req('/api/trends', {'op': 'submit', 'trend': 'kamba', 'fid': B.id, 'txt': 'Dança com o meu kamba #PasseioComKambas'}, A.tok)
+    kamba_entry = (d.get('entry') or {}).get('id')
+    ok('desafio em dupla exige e reconhece kamba online próximo', c == 200 and d.get('ok') and kamba_entry, d)
+    c, d = req('/api/trends', {'op': 'like', 'id': kamba_entry}, B.tok)
+    ok('gostar da participação de um amigo', c == 200 and d.get('ok') and d.get('on'), d)
 
     gt = ('T' + tag[:3]).upper()
     c, d = req('/api/grupo', {'op': 'criar', 'nome': 'Kambas ' + tag, 'tag': gt, 'tipo': 'clube', 'lema': 'Juntos sempre'}, A.tok, A.sh)

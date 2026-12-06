@@ -273,8 +273,8 @@ EVENTS.push(
     ['Ir', '25.000 Kz', () => '🌊 As quedas de água são enormes! Fotos de cartão-postal. ' + fx({ dinheiro: -25000, felicidade: 8, inteligencia: 1 })],
     ['Fica para a próxima', '', () => fx({ felicidade: -1 })],
   ] },
-  { ico: '🔥', t: 'Festa de kuduro no bairro', cond: () => G.idade >= 14 && G.idade <= 40, txt: () => 'Um DJ do bairro montou colunas gigantes no largo. Há batalha de kuduro e toda a gente está a filmar.', ch: [
-    ['Entrar na batalha', '', () => chance(.4 + G.stats.saude / 300) ? '🔥 Mortal, cabeça no chão e a pista foi abaixo! O vídeo tem milhares de visualizações. ' + fx({ fama: 3, felicidade: 7 }) : '😅 Escorregaste no meio do passo. Ficou viral… pelos piores motivos. ' + fx({ felicidade: -2, fama: 1 })],
+  { ico: '🔥', t: 'Festa de kuduro no bairro', cond: () => G.idade >= 14 && G.idade <= 40, txt: () => 'Um DJ do bairro montou colunas gigantes no largo. Há batalha de kuduro e a multidão canta ao ritmo das colunas.', ch: [
+    ['Entrar na batalha', '', () => chance(.4 + G.stats.saude / 300) ? '🔥 Mortal, cabeça no chão e a pista foi abaixo! A plateia aplaudiu o teu talento. ' + fx({ fama: 3, felicidade: 7 }) : '😅 Escorregaste no meio do passo e toda a roda se riu contigo. ' + fx({ felicidade: -2, fama: 1 })],
     ['Dançar na roda', '', () => fx({ felicidade: 5, saude: 1 })],
     ['Ir embora cedo', '', () => fx({ saude: 1 })],
   ] },

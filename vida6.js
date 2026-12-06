@@ -556,7 +556,7 @@ function v6DireitosUI() {
   let h = v6Card('📑 Segurança Social (INSS)', `<div class="v6bill"><div><span>Anos de descontos</span><b>${v.inss}</b></div><div><span>Reforma estimada</span><b>${kzShort(v6Pensao())}/ano</b></div></div>` + v6Muted(e ? (J.informal ? 'O teu trabalho é <b>informal</b>: ninguém desconta para o INSS por ti. Sem 15 anos de descontos, só tens a pensão social mínima.' : 'Trabalho com contrato: descontas 3% do salário e a empresa paga mais 8%. Com 30 anos de descontos tens a reforma completa (45% do salário).') : 'Sem emprego não há descontos. Os trabalhadores informais podem descontar por conta própria.'));
   h += list([btnItem('📑', v.inssVol ? 'A descontar por conta própria' : 'Descontar por conta própria', '96.000 Kz por ano · cada ano conta para a reforma', v.inssVol ? 'Parar' : 'Inscrever', 'v6InssVol()', v6Formal() || G.idade < 18)]);
   if (v.atraso) h += v6Card('⏳ Salários em atraso', `<div class="v6big bad">${kz(v.atraso)}</div>` + v6Muted('A empresa deve-te salários. Podes esperar (às vezes pagam no ano seguinte) ou fazer queixa na Inspeção Geral do Trabalho.') + list([btnItem('⚖️', 'Queixa na IGT', '45% de hipóteses de receber já · o patrão pode não gostar', '1 ⚡', 'v6IGT()')]), 'bad');
-  const lista = JOBS.filter(j => !j.varFama && !j.varSeg && j.sal).sort((a, b) => a.sal - b.sal);
+  const lista = JOBS.filter(j => !j.varFama && j.sal).sort((a, b) => a.sal - b.sal);
   const sel = lista.filter((j, i) => i % Math.max(1, Math.floor(lista.length / 18)) === 0 || (e && j.id === e.id));
   h += sec(`💰 Salários reais por mês em ${G.cidade.prov} (início de carreira)`) + `<div class="v6bill">${sel.map(j => `<div class="${e && j.id === e.id ? 'me' : ''}"><span>${j.ico} ${j.t}${j.informal ? ' <small>informal</small>' : ''}</span><b>${kz(Math.round(j.sal / 12 * (j.informal ? 1 : (cid().sal || 1)) / 500) * 500)}</b></div>`).join('')}</div>` + v6Muted('Valores do jogo, aproximados à realidade angolana. Promoções, cursos e qualificação aumentam o salário.');
   return h;
@@ -681,7 +681,7 @@ function v6KudMov(i) {
   if (K.eu >= 2 || K.ele >= 2 || K.r >= 3) {
     const win = K.eu > K.ele; if (G.vr) G.vr.energia = Math.max(0, G.vr.energia - 15);
     let t;
-    if (win) { const pr = Math.min(60000, 10000 + G.stats.fama * 400 + (v.kudV || 0) * 1500); v.kudV = (v.kudV || 0) + 1; G.dinheiro += pr; t = `🏆 Ganhaste a batalha de kuduro contra ${K.riv}! Prémio ${kz(pr)}. Alguém filmou e está a circular no Bwé Social. ${fx({ fama: 2, felicidade: 6 })}`; if (G.tel >= 2) G.seg = (G.seg || 0) + R(20, 120); }
+    if (win) { const pr = Math.min(60000, 10000 + G.stats.fama * 400 + (v.kudV || 0) * 1500); v.kudV = (v.kudV || 0) + 1; G.dinheiro += pr; t = `🏆 Ganhaste a batalha de kuduro contra ${K.riv}! Prémio ${kz(pr)}. O público do bairro aplaudiu o teu talento. ${fx({ fama: 2, felicidade: 6 })}`; }
     else t = `😅 ${K.riv} levou a melhor esta noite. A malta gozou um bocado, mas aplaudiu. ${fx({ felicidade: -2, saude: 1 })}`;
     addLog('🔥 <b>Batalha de Kuduro:</b> ' + t, win ? 'good' : ''); save(); refresh(); V6.kud = null; return v6KudRender(t);
   }

@@ -93,7 +93,12 @@ const Acc = (() => {
     },
     async register(d) {
       check(d);
-      if (online) { const r = await api('register', Object.assign({}, d, { dv: DEV_ID })); sess = { mode: 'online', token: r.token, user: r.user }; ls.set(SK, sess); return result(r.user, null, null); }
+      if (online) {
+        let convite = ''; try { convite = new URLSearchParams(location.search).get('convite') || ''; } catch (e) { }
+        const r = await api('register', Object.assign({}, d, { dv: DEV_ID, convite }));
+        sess = { mode: 'online', token: r.token, user: r.user }; ls.set(SK, sess);
+        const out = result(r.user, null, null); out.invite_from = r.invite_from || null; return out;
+      }
       const users = ls.get(UK) || {}; const email = d.email.trim().toLowerCase();
       if (users[email]) throw new Error('Já existe uma conta com este e-mail neste dispositivo.');
       if (Object.values(users).some(x => (x.nome || '').toLowerCase() === d.nome.toLowerCase())) throw new Error('Este nome já está a ser usado neste dispositivo.');

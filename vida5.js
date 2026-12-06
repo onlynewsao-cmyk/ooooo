@@ -2,11 +2,11 @@
    PRÓXIMA ENCARNAÇÃO — vida5.js · "Estilo & Corpo"
    • Salão Kianda Style: barbeiro, cabeleireira, unhas/maquilhagem e tatuador
    • O corpo muda com a vida: ginásio, comida, corrida e idade
-   • Modo Foto / selfies reais publicadas no Bwé Social
+   • Modo Foto / selfies guardadas localmente ou publicadas no Bwé Social real
    • Roda de gestos e danças (kuduro, kizomba, semba, afro-house) vista online
    • Cinemática de nascimento e programas de TV com intervalos publicitários
    ========================================================= */
-const V5 = { prev: null, wheel: false, ph: null, cin: null, emCd: 0, runAcc: 0, thumbQ: [], thumbTok: 0, tvTune: null, tvIntro: -1 };
+const V5 = { prev: null, wheel: false, ph: null, cin: null, emCd: 0, runAcc: 0, thumbQ: [], thumbTok: 0, tvTune: null, tvIntro: -1, publishIndex: null };
 
 /* ---------------- avatar: campos novos ---------------- */
 function v5A() {
@@ -265,11 +265,42 @@ function v5Wheel(on) {
   el.innerHTML = `<div class="v5wr"><div class="v5wbg"></div>${ring(V5_GEST, 150, '')}${ring(V5_DANCE, 78, 'd')}<button class="v5wc" onclick="v5Wheel(false);v5Foto(true)"><span>📸</span><small>Modo foto</small></button></div><div class="v5wt">Gestos & danças · toda a gente online vê · <kbd>G</kbd></div>`;
   el.classList.remove('hidden'); SND.play('tap');
 }
+const V5_EMOTE_SFX = {
+  wave: 'tap', clap: 'clap', cheer: 'win', sad: 'cry', dance: 'dance2', pray: 'prayS', train: 'gym',
+  think: 'pop', love: 'kiss', kuduro: 'danceKuduro', kizomba: 'danceKizomba', semba: 'danceSemba', afro: 'danceAfro',
+  laugh: 'laugh', angry: 'bad', shrug: 'pop', facepalm: 'bad', point: 'tap', bow: 'bell2', pushup: 'gym',
+  sit: 'tap', selfie: 'shutter', kiss: 'kiss', yes: 'good', no: 'err'
+};
+function v5SeatPrompt() {
+  const el = document.getElementById('seatPrompt'); if (!el) return;
+  const inInterior = typeof inInt !== 'undefined' && !!inInt;
+  const active = mode === 'game' && !!G && !!player && !dying && !uiBlocked && !panelId && !phoneApp && !modalOpen && !inInterior && !V5.ph && !V5.wheel;
+  if (!active) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
+  const sitting = !!player.sitSpot;
+  const spot = sitting ? player.sitSpot : (typeof nearestSeat === 'function' ? nearestSeat(playerPos, 2.8) : null);
+  if (!spot) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
+  const html = `🪑 ${sitting ? 'Levantar-se' : `Sentar · ${esc(spot.label || 'Banco')}`} <span class="k">${IS_MOBILE ? 'TOCAR' : 'F'}</span>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  if (el.classList.contains('hidden')) el.classList.remove('hidden');
+}
 function v5Emote(id) {
   v5Wheel(false);
   if (!player || mode !== 'game') return;
-  if (performance.now() < V5.emCd) return; V5.emCd = performance.now() + 700;
+  if (performance.now() < V5.emCd && !(id === 'sit' && player.sitSpot)) return;
+  V5.emCd = performance.now() + 700;
+  if (id === 'sit') {
+    if (player.sitSpot && typeof standFromSeat === 'function') {
+      if (standFromSeat()) { if (typeof SND !== 'undefined') SND.play('tap'); toast('🪑 Levantaste-te do banco.'); return; }
+    }
+    const spot = (typeof inInt === 'undefined' || !inInt) && typeof nearestSeat === 'function' ? nearestSeat(playerPos, 2.8) : null;
+    if (!spot || typeof sitPlayerOnSeat !== 'function' || !sitPlayerOnSeat(spot)) {
+      if (typeof SND !== 'undefined') SND.play('err');
+      return toast('🪑 Aproxima-te de um banco para te sentares.');
+    }
+    toast(`🪑 Sentaste-te: ${spot.label || 'Banco'}.`);
+  } else if (player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
   playerEmote(id);
+  if (typeof SND !== 'undefined') SND.play(V5_EMOTE_SFX[id] || 'tap');
   if (EM_DANCE.includes(id) && typeof extraCount === 'function') try { extraCount('danca'); } catch (e) { }
 }
 (function () {
@@ -286,6 +317,12 @@ function v5Emote(id) {
   addEventListener('keydown', e => {
     if (mode !== 'game' || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
     if (e.code === 'KeyG' && !uiBlocked) v5Wheel();
+    if (e.code === 'KeyF' && !e.repeat && !uiBlocked && !modalOpen && !panelId && !phoneApp && !V5.ph && !V5.wheel) {
+      const outside = typeof inInt === 'undefined' || !inInt;
+      const sitting = outside && !!(player && player.sitSpot);
+      const spot = outside && !sitting && typeof nearestSeat === 'function' ? nearestSeat(playerPos, 2.8) : null;
+      if (sitting || spot) { e.preventDefault(); v5Emote('sit'); }
+    }
     if (e.code === 'Escape') { if (V5.wheel) v5Wheel(false); if (V5.ph) v5Foto(false); }
   });
 })();
@@ -363,11 +400,18 @@ function v5Disparar() {
   const onde = v5Onde();
   if (P.m === 'polaroid') { x.fillStyle = '#2a2a2a'; x.font = 'italic 600 26px "Segoe Script","Comic Sans MS",cursive'; x.textAlign = 'center'; x.fillText(`${onde} · ${G.ano}`, W / 2, H - 40, W - 40); }
   if (P.m === 'cinema') { x.fillStyle = '#000'; x.fillRect(0, 0, W, 64); x.fillRect(0, H - 64, W, 64); x.fillStyle = '#ffcb00'; x.font = '800 15px system-ui'; x.textAlign = 'center'; x.fillText(onde.toUpperCase(), W / 2, H - 28, W - 40); }
-  if (P.m === 'bwe') { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(pad, pad, iw, 40); x.fillStyle = '#fff'; x.font = '800 16px system-ui'; x.textAlign = 'left'; x.fillText('@' + G.nome.toLowerCase().replace(/\s+/g, '_'), pad + 12, pad + 26); x.textAlign = 'right'; x.fillText('♥ ' + numShort(G.seg || 0), W - pad - 12, pad + 26); }
+  if (P.m === 'bwe') { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(pad, pad, iw, 40); x.fillStyle = '#fff'; x.font = '800 16px system-ui'; x.textAlign = 'left'; x.fillText('@' + G.nome.toLowerCase().replace(/\s+/g, '_'), pad + 12, pad + 26); x.textAlign = 'right'; x.fillText('BWÉ SOCIAL', W - pad - 12, pad + 26); }
   x.textAlign = 'right'; x.font = '700 11px system-ui'; x.fillStyle = P.m === 'polaroid' ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.6)'; x.fillText('PRÓXIMA ENCARNAÇÃO', W - pad - 10, H - bot - (P.m === 'polaroid' ? -18 : 10));
-  const url = out.toDataURL('image/jpeg', .84);
+  let url = out.toDataURL('image/jpeg', .82);
+  for (const quality of [.72, .62, .52]) { if (url.length <= 100000) break; url = out.toDataURL('image/jpeg', quality); }
+  if (url.length > 100000) {
+    const small = document.createElement('canvas'); small.width = 360; small.height = 450;
+    small.getContext('2d').drawImage(out, 0, 0, small.width, small.height);
+    url = small.toDataURL('image/jpeg', .62);
+  }
   V5.shot = { url, onde };
-  openModal(`<div class="v5shot"><img src="${url}" alt=""></div><div class="choices"><button class="btn btn-yel" onclick="v5Guardar(true)">↗️ Publicar no Bwé Social</button><button class="btn" onclick="v5Guardar(false)">🖼️ Só guardar</button><button class="btn btn-ghost" onclick="closeModal()">Descartar</button></div>`, true);
+  V5.publishIndex = null;
+  openModal(`<div class="v5shot"><img src="${url}" alt=""></div><p class="apnote">Publica esta foto na Bwé Social real para outros jogadores verem ou guarda-a só na tua galeria.</p><div class="choices"><button class="btn btn-yel" onclick="v5PublicarFoto()">↗️ Publicar no Bwé Social</button><button class="btn" onclick="v5Guardar()">🖼️ Só guardar</button><button class="btn btn-ghost" onclick="V5.shot=null;V5.publishIndex=null;closeModal()">Descartar</button></div>`, true);
 }
 const v5FKey = () => 'pe3d_v5f_' + ((typeof Acc !== 'undefined' && Acc.user && (Acc.user.id || Acc.user.email)) || G.nome);
 function v5FStore() { try { return JSON.parse(localStorage.getItem(v5FKey()) || '{}'); } catch (e) { return {}; } }
@@ -376,22 +420,57 @@ function v5FSave(m) {
   for (let i = 0; i < 4; i++) { try { localStorage.setItem(v5FKey(), JSON.stringify(m)); return true; } catch (e) { const ks = Object.keys(m); if (!ks.length) return false; delete m[ks[0]]; } }
   return false;
 }
-function v5Guardar(pub) {
-  const S = V5.shot; if (!S) return; closeModal();
+function v5StoreShot(S) {
+  if (!S || !S.url) return;
   const pid = 'f' + Date.now().toString(36);
-  G.fotos = G.fotos || []; G.fotos.unshift({ cfg: playerCfg(), bg: '#2a2028', idade: G.idade, ano: G.ano, onde: 'em ' + S.onde, f: 0, pid });
+  G.fotos = G.fotos || [];
+  G.fotos.unshift({ cfg: playerCfg(), bg: '#2a2028', idade: G.idade, ano: G.ano, onde: 'em ' + S.onde, f: 0, pid });
   if (G.fotos.length > 12) G.fotos.length = 12;
   const m = v5FStore(); m[pid] = S.url; v5FSave(m);
-  if (pub) { const n = (G.feed || []).length; v5Foto(false); postSocial('selfie'); if (G.feed && G.feed.length > n) G.feed[0].pid = pid; if (typeof mpSys === 'function') { } }
-  else toast('🖼️ Foto guardada na galeria do telemóvel.');
-  save(); V5.shot = null;
+}
+function v5Guardar() {
+  const S = V5.shot; if (!S) return;
+  closeModal();
+  if (V5.publishIndex == null) v5StoreShot(S);
+  v5Foto(false);
+  toast('🖼️ Foto guardada na galeria do telemóvel.');
+  save(); V5.shot = null; V5.publishIndex = null;
+}
+function v5OpenPublish(S, index) {
+  if (!S || !S.url) return toast('Esta foto já não está disponível.');
+  if (typeof Acc === 'undefined' || !Acc.online || !Acc.token) return toast('Entra numa conta online com ligação para publicar no Bwé Social.');
+  V5.shot = S; V5.publishIndex = index == null ? null : Number(index);
+  const defaultCaption = `📸 Um momento em ${S.onde || G.cidade.mun} · ${G.ano} #BwéSocial`;
+  const saveButton = V5.publishIndex == null ? `<button class="btn" type="button" onclick="v5Guardar()">🖼️ Só guardar na galeria</button>` : '';
+  openModal(`<div class="v5shot"><img src="${S.url}" alt=""></div><form onsubmit="event.preventDefault();v5EnviarFoto()"><label class="apnote" for="v5BweCaption">Legenda para jogadores reais</label><textarea id="v5BweCaption" maxlength="140" required style="box-sizing:border-box;width:100%;min-height:72px;padding:10px;border:1px solid #3a3946;border-radius:12px;background:#17171e;color:#fff;font:inherit;resize:vertical">${esc(defaultCaption)}</textarea><div class="choices"><button class="btn btn-yel" type="submit">↗️ Publicar foto real</button>${saveButton}<button class="btn btn-ghost" type="button" onclick="V5.shot=null;V5.publishIndex=null;closeModal()">Cancelar</button></div></form>`, true);
+  setTimeout(() => { const input = document.getElementById('v5BweCaption'); if (input) input.focus(); }, 0);
+}
+function v5PublicarFoto() { v5OpenPublish(V5.shot, null); }
+function v5PublicarGaleriaFoto(index) {
+  const x = (G.fotos || [])[Number(index)];
+  const url = x && x.pid ? v5FImg(x.pid) : null;
+  if (!x || !url) return toast('Esta imagem não está guardada na galeria local.');
+  v5OpenPublish({ url, onde: x.onde || G.cidade.mun }, Number(index));
+}
+async function v5EnviarFoto() {
+  const S = V5.shot, input = document.getElementById('v5BweCaption');
+  const caption = String(input && input.value || '').replace(/\s+/g, ' ').trim();
+  if (!S || caption.length < 2) return toast('Escreve uma legenda antes de publicar.');
+  if (typeof bwePublicar !== 'function') return toast('A publicação real no Bwé Social não está disponível agora.');
+  const ok = await bwePublicar(caption, S.url, true);
+  if (!ok) return;
+  V5.shot = null; V5.publishIndex = null;
+  closeModal();
+  if (V5.ph) v5Foto(false);
+  save();
+  toast('📸 Foto publicada na Bwé Social real!');
+  if (typeof p2OpenApp === 'function') p2OpenApp('bwe');
 }
 (function () { const _c = closeModal; closeModal = function () { const r = _c.apply(this, arguments); if (V5.ph) uiBlocked = true; return r; }; })();
 function v5FImg(pid) { return pid ? v5FStore()[pid] : null; }
-/* galeria e Bwé Social mostram as fotos reais */
+/* A galeria local mostra as fotos guardadas neste dispositivo. */
 (function () {
   if (PHONE_VIEWS.galeria) { const _g = PHONE_VIEWS.galeria; PHONE_VIEWS.galeria = function () { let h = _g.apply(this, arguments); try { const m = v5FStore(); (G.fotos || []).forEach(x => { if (x.pid && m[x.pid]) { const a = avatarShot(x.cfg, x.bg, true); const i = h.indexOf(a); if (i >= 0) h = h.slice(0, i) + m[x.pid] + h.slice(i + a.length); } }); } catch (e) { } return h; }; }
-  if (PHONE_VIEWS.bwe) { const _b = PHONE_VIEWS.bwe; PHONE_VIEWS.bwe = function () { let h = _b.apply(this, arguments); try { const m = v5FStore(), ps = (G.feed || []).filter(f => f.pid && m[f.pid]).slice(0, 9); const strip = `<div class="apsec">As tuas fotos publicadas</div>${ps.length ? `<div class="v5feed">${ps.map(f => `<div><img src="${m[f.pid]}" alt=""><small>♥ ${numShort(Math.max(0, f.g))}</small></div>`).join('')}</div>` : ''}<button class="pbtn" style="width:100%;margin:6px 0 2px" onclick="closePhone();v5Foto(true)">📸 Abrir o modo foto</button>`; const k = h.indexOf('<div class="apsec">Feed</div>'); h = k >= 0 ? h.slice(0, k) + strip + h.slice(k) : h + strip; } catch (e) { } return h; }; }
 })();
 
 /* =========================================================
@@ -540,6 +619,7 @@ function v5Tick(dt) {
   if (V5.pole) V5.pole.offset.y = (V5.pole.offset.y + dt * .5) % 1;
   if (V5.cin) v5CinCam();
   if (V5.ph) v5PhCamUpdate();
+  v5SeatPrompt();
   if (mode === 'game' && player && G && !V5.ph) {
     const p = playerPos, L = V5.lastP; V5.lastP = { x: p.x, z: p.z };
     if (L) { const d = Math.hypot(p.x - L.x, p.z - L.z), sp = d / Math.max(dt, .001); if (sp > 7 && sp < 30) { V5.runAcc += d; if (V5.runAcc > 400) { V5.runAcc = 0; v5Corpo(.004, -.006, '(corrida)'); } } }

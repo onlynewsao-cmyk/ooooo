@@ -4,7 +4,7 @@
    Notas, Lanterna) e apps antigas com muito mais conteúdo.
    ========================================================= */
 const P2 = {
-  bankTab: 'card', newsTab: 0, newsOpen: null, kuiaIdx: 0, kuiaLiked: {}, kuiaCom: false, rideCls: 'eco', lastRide: null,
+  bankTab: 'card', newsTab: 0, newsOpen: null, rideCls: 'eco', lastRide: null,
   calc: { v: '0', acc: null, op: null, fresh: true }, game: null, camF: 0, foto: null, clockTab: 'mundo',
   sw: { on: false, t0: 0, acc: 0, laps: [] }, typing: null, track: null, torch: false, torchL: null, saudeAgua: 0,
 };
@@ -71,7 +71,6 @@ function p2Bar() {
       const b = $('#phBody');
       if (phoneApp === 'mensagens' && chatKey && b) b.scrollTop = b.scrollHeight;
       if (phoneApp === 'musica') p2VizStart();
-      if (phoneApp === 'kuia') p2KuiaSwipe();
       const ph = $('#ph'); if (ph) ph.classList.toggle('torch', phoneApp === 'lanterna' && P2.torch);
     } catch (e) { console.error(e); }
     return r;
@@ -120,7 +119,6 @@ function p2Reply(k, txt) {
   if (kind === 'chefe') return pick(['Ok. Amanhã às 8h no escritório.', 'Recebido. Foca-te nos resultados.', 'Fala comigo depois da reunião.', has(/aumento|salario|salário/) ? 'Aumento só com resultados. Vamos ver no fim do ano.' : 'Certo, obrigado pela mensagem.']);
   if (kind === 'unitel' || kind === 'darkcell') return pick(['DarkCell: a tua mensagem foi recebida. Ativa a Semana Bwé na app DarkCell!', 'Obrigado por escolheres a DarkCell. Mais rede, mais Angola! 📶']);
   if (has(/liga-me|liga me|chamada|ligar-me/)) return kind === 'pais' ? pick(['Vi o teu pedido. Quando sair do trabalho ligo-te, filho(a) ❤️', 'Agora estou ocupado(a), mas já te ligo.']) : kind === 'par' ? pick(['Vi! Ligo-te assim que puder, amor ❤️', 'Já te ligo, meu bem 😘']) : pick(['Vi o teu pedido! Já te ligo quando puder 📞', 'Kkkk acabaram os créditos? Já ligo, mano 😂']);
-  if (kind === 'marca') return pick(['Ótimo! A nossa equipa vai enviar a proposta. 🤝', 'Adoramos o teu conteúdo! Continua a publicar.']);
   if (has(/\b(ol[aá]|oi|bom dia|boa tarde|boa noite|mbote|tudo bem|como est[aá]s|wi)\b/)) return kind === 'pais' ? pick([`Olá ${me}! Estou bem, graças a Deus. E tu, já comeste? 🍲`, 'Oi filho(a)! Por aqui tudo bem. Tens saudades da comida da mãe? 😄']) : kind === 'par' ? pick(['Oi amor 🥰 Estava agora a pensar em ti!', 'Olá meu bem ❤️ Como foi o teu dia?']) : pick(['Mbote mano! Tudo fixe, e contigo? 😎', 'Ei! Bwé de tempo, tudo bem?', 'Oi! Tudo tranquilo por aqui.']) /* mbote=gíria */;
   if (has(/dinheiro|kumbu|kz|emprest|ajud|transfer/)) {
     if (kind === 'pais') { const p = personByKey(k); G.msgAno = G.msgAno || {}; if (p && p.rel > 60 && !G.msgAno['kz_' + k] && G.dinheiro < 500000) { G.msgAno['kz_' + k] = 1; G.dinheiro += 10000; setTimeout(() => { toast('💸 ' + p2N1(p.nome) + ' transferiu-te 10 mil Kz pelo Palanca Pay.'); save(); refresh(); }, 300); return 'Mandei-te 10 mil pelo Palanca Pay. Não gastes em farra! 😅'; } return 'Filho(a), a situação não está fácil… mas reza e trabalha que Deus abre portas 🙏'; }
@@ -173,15 +171,14 @@ function p2Bub(m, i) {
 chatView = function (k) {
   if (k && k[0] === 'p' && typeof smsThread === 'function') return smsThread(k.slice(1));
   const p = personByKey(k);
-  const nome = p ? p.nome : { chefe: 'Chefe', unitel: 'DarkCell', darkcell: 'DarkCell', marca: 'Marca parceira' }[k] || k;
+  const nome = p ? p.nome : { chefe: 'Chefe', unitel: 'DarkCell', darkcell: 'DarkCell' }[k] || k;
   const ms = (G.inbox || []).filter(m => m.key === k).slice().reverse();
   ms.forEach(m => m.lida = true); setTimeout(updateBadge, 0);
   G.msgAno = G.msgAno || {};
   let quick = '';
-  if (k === 'marca') quick = G.seg > 5000 && !G.msgAno.marca ? `<button class="pbtn" onclick="acceptBrand()">🤝 Aceitar parceria (+${kzShort(Math.round(G.seg * 6))})</button>` : '';
-  else if (k === 'chefe' && G.emprego && !G.msgAno.chefe) quick = `<button class="pbtn" onclick="G.msgAno.chefe=1;G.emprego.desemp=clamp(G.emprego.desemp+3);toast('👍 O chefe gostou da tua prontidão.');save();renderPhone(true)">👍 Ok chefe, conte comigo!</button>`;
+  if (k === 'chefe' && G.emprego && !G.msgAno.chefe) quick = `<button class="pbtn" onclick="G.msgAno.chefe=1;G.emprego.desemp=clamp(G.emprego.desemp+3);toast('👍 O chefe gostou da tua prontidão.');save();renderPhone(true)">👍 Ok chefe, conte comigo!</button>`;
   else if ((k === 'unitel' || k === 'darkcell') && G.pacoteAno !== G.ano) quick = `<button class="pbtn" onclick="phoneOpen('darkcell')">📶 Abrir a app DarkCell</button>`;
-  const online = p ? (P2.typing === k ? '<span class="typing">a escrever…</span>' : (phHash(k + G.ano) % 3 ? 'online' : 'visto por último hoje')) : 'conta verificada ✔';
+  const online = p ? (P2.typing === k ? '<span class="typing">a escrever…</span>' : (phHash(k + G.ano) % 3 ? 'online' : 'visto por último hoje')) : 'notificação do serviço';
   const conv = p2Chat(k);
   return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : (p.g === 'F' || k === 'mae' ? '👩🏿' : '🧑🏿')) : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${online}</div></div>${p ? `<button class="chcall" onclick="callPerson('${k}')" aria-label="Ligar">📞</button>` : ''}</div>
     <div class="chatbg"><div class="chday">Mensagens encriptadas · Fala Já</div>${ms.map(m => `<div class="bub in">${esc(m.txt)}<small>${m.ano}</small></div>`).join('')}${conv.map(p2Bub).join('')}${P2.typing === k ? '<div class="bub in tdots"><i></i><i></i><i></i></div>' : ''}${!ms.length && !conv.length ? '<div class="apnote" style="text-align:center">Diz olá! 👋</div>' : ''}</div>${quick}
@@ -474,41 +471,10 @@ PHONE_VIEWS.tupuca = () => apHead('Txova', `Entrega em ${G.cidade.mun} · 30 min
   + '<p class="apnote">A entrega custa +20% (mín. 1.000 Kz) — no restaurante comes ao preço do menu. Encomendar não gasta energia. Depois de 3 refeições no ano o efeito diminui. Comida de plástico tira saúde!</p>';
 
 /* =========================================================
-   KUIA — feed de vídeos (deslizar, gostar, comentar)
+   KUIA — tendências reais da comunidade
    ========================================================= */
-const P2_KV = [
-  { u: 'kiesse_oficial', c: 'Passinho novo de kuduro 🔥 quem consegue?', ico: '💃', bg: 'linear-gradient(160deg,#ff006e,#8338ec)', s: 'Toque do Candongueiro' },
-  { u: 'humor_do_musseque', c: 'Quando a mãe diz "temos comida em casa" 😂', ico: '😂', bg: 'linear-gradient(160deg,#ffbe0b,#fb5607)', s: 'som original' },
-  { u: 'luanda_vibes', c: 'Pôr do sol na Marginal de Luanda 🌅', ico: '🌅', bg: 'linear-gradient(180deg,#ff9e00,#ff006e 55%,#3a0ca3)', s: 'Muxima Minha' },
-  { u: 'chef_da_banda', c: 'Muamba de galinha em 60 segundos 🍲', ico: '🍲', bg: 'linear-gradient(160deg,#e85d04,#370617)', s: 'Semba do Kota' },
-  { u: 'dj_palanca', c: 'Set de afro house ao vivo no Kianda Mall 🎧', ico: '🎧', bg: 'linear-gradient(160deg,#00f5d4,#00bbf9 50%,#9b5de5)', s: 'Afro Kilamba' },
-  { u: 'futebol_ao', c: 'Golo do ano na Liga Mwangolé ⚽', ico: '⚽', bg: 'linear-gradient(160deg,#2d6a4f,#081c15)', s: 'som original' },
-  { u: 'kizombeira_ao', c: 'Aula de kizomba para iniciantes 💃🕺', ico: '🕺', bg: 'linear-gradient(160deg,#c9184a,#590d22)', s: 'Amor de Kianda' },
-  { u: 'viagens_angola', c: 'Quedas de Kalandula vistas de cima 🌊', ico: '🌊', bg: 'linear-gradient(180deg,#48cae4,#023e8a)', s: 'Luanda Lua Cheia' },
-];
-const P2_COM = ['Kkkkk morri 😂', 'Isso é Angola meu! 🇦🇴', 'Bwé de bom 🔥', 'Quem veio pelo trend? 🙋', 'Ensina-me isso mano', 'Top demais 👏', 'A minha mãe faz igual 😂', 'Partilhei com a família toda'];
-function p2Kuia(dir) { P2.kuiaIdx = (P2.kuiaIdx + dir + 1000) % P2_KV.length; P2.kuiaCom = false; SND.play('flip'); renderPhone(true); }
-function p2KuiaLike() { const i = P2.kuiaIdx; P2.kuiaLiked[i] = !P2.kuiaLiked[i]; if (P2.kuiaLiked[i]) SND.play('like'); renderPhone(true); }
-function p2KuiaSwipe() {
-  const el = document.querySelector('.kv2'); if (!el || el._sw) return; el._sw = 1;
-  let y0 = null, last = 0;
-  el.addEventListener('pointerdown', e => { y0 = e.clientY; });
-  el.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (Math.abs(dy) > 40) p2Kuia(dy < 0 ? 1 : -1); else { const n = Date.now(); if (n - last < 320) { if (!P2.kuiaLiked[P2.kuiaIdx]) p2KuiaLike(); } last = n; } });
-  el.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > 30) p2Kuia(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-}
-PHONE_VIEWS.kuia = () => {
-  const i = P2.kuiaIdx, V = P2_KV[i], hh = phHash(G.ano + 'kv' + i), lk = (1200 + hh % 90000) + (P2.kuiaLiked[i] ? 1 : 0);
-  const trends = ['#KuduroChallenge', '#Kizombeira', '#LuandaVibes', '#FunjeChallenge', '#DançaDoCandongueiro', '#AfroHouseAO'];
-  return apHead('Kuia', 'Para ti · A seguir') + `<div class="kv2" style="background:${V.bg}"><div class="kvico">${V.ico}</div><div class="kvprog"><i></i></div>
-      <div class="kvside"><button class="${P2.kuiaLiked[i] ? 'lk' : ''}" onclick="p2KuiaLike()">❤️<small>${numShort(lk)}</small></button><button onclick="P2.kuiaCom=!P2.kuiaCom;renderPhone(true)">💬<small>${numShort(hh % 3000)}</small></button><button onclick="toast('↗️ Partilhaste no Fala Já!')">↗️<small>Partilhar</small></button><span class="disc"></span></div>
-      <div class="kvtxt"><b>@${V.u}</b><br>${esc(V.c)}<br><span class="kvs">🎵 ${V.s}</span></div>
-      <button class="kvnav up" onclick="p2Kuia(-1)" aria-label="Anterior">⬆️</button><button class="kvnav dn" onclick="p2Kuia(1)" aria-label="Seguinte">⬇️</button>
-      ${P2.kuiaCom ? `<div class="kvcom"><b>Comentários</b>${[0, 1, 2, 3].map(j => `<div><span>@${['kamba', 'mwangole', 'zungueira', 'kota', 'bebucha'][(hh + j) % 5]}_${(hh >> j) % 99}</span> ${P2_COM[(hh + j * 3) % P2_COM.length]}</div>`).join('')}</div>` : ''}</div>
-      <div class="apnote" style="text-align:center;margin:2px 0 8px">Desliza para cima ou para baixo · toque duplo para gostar</div>
-      ${energyBar()}<div class="pgrid2"><button class="pbtn" onclick="postSocial('danca')">💃 Gravar dança</button><button class="pbtn" onclick="postSocial('humor')">😂 Vídeo de humor</button></div>
-      <div class="apsec">Em alta em Angola</div><div class="chips">${trends.map(t => `<span class="tchip">${t}</span>`).join('')}</div>
-      <p class="apnote">Seguidores: <b>${numShort(G.seg)}</b> · os vídeos usam a tua fama e inteligência. Talento artístico dá o dobro!</p>`;
-};
+PHONE_VIEWS.kuia = () => apHead('Kuia', 'Desafios diários')
+  + '<p class="apnote">Participa nos desafios da comunidade. As entradas e os gostos apresentados vêm de jogadores reais ligados ao servidor.</p>';
 
 /* =========================================================
    KIZOMBA FM — rádio com música gerada em tempo real
@@ -570,7 +536,7 @@ function p2News() {
     ['🇦🇴 Acontecimentos', real.length ? real : [tab('🌱', 'Ainda não há grandes acontecimentos', 'Sê o primeiro a fazer história: casa, compra casa, tem filhos — a cidade fala de ti!')]],
     ...[
     ['Destaques', [
-      G.stats.fama >= 25 ? tab('⭐', `${G.nome} é uma das figuras mais faladas de ${G.cidade.prov}!`, `As redes sociais não param de falar de ${G.nome}. Com ${numShort(G.seg)} seguidores, já é reconhecido(a) nas ruas de ${G.cidade.mun}.`) : null,
+      G.stats.fama >= 25 ? tab('⭐', `${G.nome} é uma das figuras mais faladas de ${G.cidade.prov}!`, `A tua fama é conhecida em ${G.cidade.mun}.`) : null,
       tab('🛣️', sel(['Nova estrada liga Luanda a Catete', 'Obras do metro de superfície de Luanda avançam', 'Novo aeroporto internacional recebe mais voos'], 'a'), 'O Governo garante que as obras vão criar milhares de empregos e reduzir o trânsito nas horas de ponta.'),
       tab('🌧️', sel(['Chuvas fortes causam inundações em vários bairros', 'Cacimbo chega mais cedo este ano', 'Calor intenso: médicos pedem para beber muita água'], 'b'), 'A protecção civil pede cuidado redobrado e aconselha a população a evitar zonas de risco.'),
       tab('🗺️', sel(['As 21 províncias celebram um ano da nova divisão', 'Ícolo e Bengo cresce com novas centralidades', 'Moxico Leste recebe primeiro hospital provincial'], 'c'), 'A nova divisão administrativa aproxima os serviços das populações, dizem os governos provinciais.'),
@@ -732,12 +698,12 @@ function p2Snap() {
 PHONE_VIEWS.camara = () => `${apHead('Câmara', G.tel >= 3 ? 'Modo Retrato · ' + (G.tel >= 4 ? '48MP Pro' : '200MP') : 'Foto')}
   <div class="viewf"><img src="${avatarShot(playerCfg(), '#3a3442', true)}" alt="" style="filter:${P2_FILTROS[P2.camF][1]}"><div class="vfgrid"></div><span class="vflbl">${nearLoc ? LOC_POS[nearLoc].n : G.cidade.mun}</span><span class="vfrec">${P2_FILTROS[P2.camF][0]}</span></div>
   <div class="cfil">${P2_FILTROS.map(([n], i) => `<button class="${i === P2.camF ? 'on' : ''}" onclick="P2.camF=${i};renderPhone(true)">${n}</button>`).join('')}</div>
-  <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${(G.fotos || [])[0] ? `<img src="${avatarShot(G.fotos[0].cfg, G.fotos[0].bg, true)}" style="filter:${P2_FILTROS[G.fotos[0].f || 0][1]}">` : '🖼️'}</button><button class="shut" onclick="p2Snap()" aria-label="Tirar foto"></button><button class="thumbb" onclick="postSocial('selfie')" title="Publicar">↗️</button></div>
-  <p class="apnote">Escolhe um filtro e tira selfies para guardar memórias da tua vida. ↗️ publica uma selfie no Bwé Social (gasta 1 energia).</p>`;
+  <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${(G.fotos || [])[0] ? `<img src="${avatarShot(G.fotos[0].cfg, G.fotos[0].bg, true)}" style="filter:${P2_FILTROS[G.fotos[0].f || 0][1]}">` : '🖼️'}</button><button class="shut" onclick="p2Snap()" aria-label="Tirar foto"></button><button class="thumbb" onclick="closePhone();v5Foto(true)" title="Modo foto">↗️</button></div>
+  <p class="apnote">Escolhe um filtro e tira selfies para guardar memórias. Abre o Modo Foto para publicar uma foto na Bwé Social real ou guardá-la na galeria.</p>`;
 PHONE_VIEWS.galeria = () => {
   const f = G.fotos || [];
-  if (P2.foto != null && f[P2.foto]) { const x = f[P2.foto]; return `<div class="aphead"><button onclick="P2.foto=null;renderPhone()">‹</button><div style="flex:1"><h3>${x.idade} anos</h3><div class="apsub">${esc(x.onde)} · ${x.ano}</div></div></div><div class="gbig"><img src="${avatarShot(x.cfg, x.bg, true, 360)}" style="filter:${P2_FILTROS[x.f || 0][1]}"></div><div class="pgrid2"><button class="pbtn" onclick="postSocial('selfie')">↗️ Publicar</button><button class="pbtn" style="background:#3a1a1f" onclick="G.fotos.splice(P2.foto,1);P2.foto=null;save();renderPhone()">🗑️ Apagar</button></div>`; }
-  return apHead('Galeria', `${f.length} fotos`) + (f.length ? `<div class="gal">${f.map((x, i) => `<button class="gph" onclick="P2.foto=${i};renderPhone()"><img src="${avatarShot(x.cfg, x.bg, true)}" alt="" style="filter:${P2_FILTROS[x.f || 0][1]}"><small>${x.idade} anos · ${esc(x.onde)}</small></button>`).join('')}</div>` : '<p class="apnote" style="text-align:center;margin-top:40px">Ainda não tiraste fotos. Abre a Câmara! 📷</p>');
+  if (P2.foto != null && f[P2.foto]) { const x = f[P2.foto], canPublish = !!(x.pid && typeof v5FImg === 'function' && v5FImg(x.pid)); return `<div class="aphead"><button onclick="P2.foto=null;renderPhone()">‹</button><div style="flex:1"><h3>${x.idade} anos</h3><div class="apsub">${esc(x.onde)} · ${x.ano}</div></div></div><div class="gbig"><img src="${canPublish ? v5FImg(x.pid) : avatarShot(x.cfg, x.bg, true, 360)}" style="filter:${P2_FILTROS[x.f || 0][1]}"></div>${canPublish ? `<button class="pbtn" style="width:100%;margin-bottom:7px" onclick="v5PublicarGaleriaFoto(P2.foto)">↗️ Publicar no Bwé Social real</button>` : ''}<button class="pbtn" style="width:100%;background:#3a1a1f" onclick="G.fotos.splice(P2.foto,1);if(typeof v5FSave==='function')v5FSave(v5FStore());P2.foto=null;save();renderPhone()">🗑️ Apagar foto</button>`; }
+  return apHead('Galeria', `${f.length} fotos`) + (f.length ? `<div class="gal">${f.map((x, i) => `<button class="gph" onclick="P2.foto=${i};renderPhone()"><img src="${((x.pid && typeof v5FImg === 'function' && v5FImg(x.pid)) || avatarShot(x.cfg, x.bg, true))}" alt="" style="filter:${P2_FILTROS[x.f || 0][1]}"><small>${x.idade} anos · ${esc(x.onde)}</small></button>`).join('')}</div>` : '<p class="apnote" style="text-align:center;margin-top:40px">Ainda não tiraste fotos. Abre a Câmara! 📷</p>');
 };
 
 /* =========================================================
@@ -777,8 +743,8 @@ function p2RandomNotif() {
   if (!G || G.tel < 2 || phoneApp || (typeof mode !== 'undefined' && mode !== 'game') || (typeof modalOpen !== 'undefined' && modalOpen) || (typeof panelId !== 'undefined' && panelId) || (typeof dying !== 'undefined' && dying)) return;
   const cs = contacts(), c = cs.length ? pick(cs) : null;
   const opts = [
-    c && (() => { const t = pick(c.key === 'mae' || c.key === 'pai' ? ['Já comeste hoje?', 'Liga-me quando puderes ❤️', 'Não te esqueças de rezar 🙏', 'Vem almoçar no domingo!'] : c.key === 'par' ? ['Saudades tuas 🥰', 'Onde estás? 😘', 'Hoje à noite jantamos juntos?'] : ['Mano, bora à farra sábado? 🎶', 'Viste o golo de ontem?! ⚽', 'Kkkk vê isto no Kuia 😂', 'Tens 5 mil emprestado? 😅']); p2Push(c.key, { o: 0, txt: t }); return ['💬', 'Fala Já · ' + p2N1(c.nome), t, () => p2OpenApp('mensagens', c.key)]; }),
-    () => { const V = P2_KV[R(0, P2_KV.length - 1)]; return ['🎵', 'Kuia', `@${V.u} publicou: ${V.c}`, () => { P2.kuiaIdx = P2_KV.indexOf(V); p2OpenApp('kuia'); }]; },
+    c && (() => { const t = pick(c.key === 'mae' || c.key === 'pai' ? ['Já comeste hoje?', 'Liga-me quando puderes ❤️', 'Não te esqueças de rezar 🙏', 'Vem almoçar no domingo!'] : c.key === 'par' ? ['Saudades tuas 🥰', 'Onde estás? 😘', 'Hoje à noite jantamos juntos?'] : ['Mano, bora à farra sábado? 🎶', 'Viste o golo de ontem?! ⚽', 'Kkkk ainda me estou a rir dessa piada 😂', 'Tens 5 mil emprestado? 😅']); p2Push(c.key, { o: 0, txt: t }); return ['💬', 'Fala Já · ' + p2N1(c.nome), t, () => p2OpenApp('mensagens', c.key)]; }),
+    () => ['🔥', 'Kuia', 'Há desafios diários novos na comunidade.', () => p2OpenApp('kuia')],
     () => ['🛵', 'Txova', pick(['Fome? Muamba com entrega grátis hoje! 🍲', 'Pizza familiar com 20% de desconto 🍕', 'O teu restaurante favorito está aberto']), () => p2OpenApp('tupuca')],
     () => ['📰', 'Notícias', strip(p2News()[R(0, 3)][1][0]?.t || 'Últimas notícias de Angola'), () => { P2.newsOpen = null; p2OpenApp('noticias'); }],
     () => ['📶', 'DarkCell', (G.telNum ? 'Número: ' + (typeof fmtTel === 'function' ? fmtTel(G.telNum) : G.telNum) + ' · ' : '') + (G.pacoteAno === G.ano ? 'Semana Bwé ativa 🚀' : 'Ativa a Semana Bwé e tem rede em todo o lado!'), () => p2OpenApp('darkcell')],

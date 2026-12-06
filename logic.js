@@ -270,7 +270,7 @@ const CLASSES = [
 const TALENTOS = [
   { id: 'estudo', t: 'Cabeça boa', ico: '🧠', d: 'Aprende depressa: estudar rende mais.' },
   { id: 'desporto', t: 'Atleta nato', ico: '🏃', d: 'Treinar dá mais saúde e abre o desporto profissional.' },
-  { id: 'arte', t: 'Artista', ico: '🎤', d: 'Dança, música e redes sociais rendem fama a dobrar.' },
+  { id: 'arte', t: 'Artista', ico: '🎤', d: 'Dança e música rendem fama a dobrar.' },
   { id: 'negocio', t: 'Faro para negócio', ico: '💼', d: 'Negócios e biscates rendem +35%.' },
   { id: 'labia', t: 'Lábia', ico: '😏', d: 'Entrevistas, namoro e cunhas correm melhor.' },
   { id: 'saude', t: 'Saúde de ferro', ico: '💪', d: 'Adoece menos e vive mais.' },
@@ -352,14 +352,13 @@ const JOBS = [
   { id: 'psicologo', t: 'Psicólogo(a)', ico: '🛋️', cat: 'Superior', sal: 4200000, req: { curso: 'psicologia' } },
   // Arte & desporto
   { id: 'kudurista', t: 'Artista de Kuduro', ico: '🎤', cat: 'Arte & Desporto', sal: 0, varFama: true, req: { idade: 16, fama: 25, aparencia: 50 }, outfit: 'kuduro' },
-  { id: 'influencer', t: 'Influenciador(a) Digital', ico: '📸', cat: 'Arte & Desporto', sal: 0, varSeg: true, req: { idade: 16, seguidores: 50000 }, outfit: 'kuduro', part: true },
   { id: 'basquete', t: 'Basquetebolista Profissional', ico: '🏀', cat: 'Arte & Desporto', sal: 8000000, req: { saude: 80, maxIdade: 30, treinos: 6 }, outfit: 'atleta', niv: ['Suplente', 'Titular', 'Estrela', 'Capitão(ã) da Seleção'] },
   { id: 'futebol', t: 'Futebolista da Liga Mwangolé', ico: '⚽', cat: 'Arte & Desporto', sal: 6000000, req: { saude: 80, maxIdade: 30, treinos: 6 }, outfit: 'atleta', niv: ['Suplente', 'Titular', 'Craque', 'Palanca Negra'] },
   // Digital
   { id: 'estafeta', t: 'Estafeta de Entregas (Txova)', ico: '🛵', cat: 'Digital', sal: 900000, req: { idade: 18, bem: ['moto', 'bike'], tel: 2 }, informal: true, part: true },
   { id: 'yango', t: 'Motorista Kandonga', ico: '🚕', cat: 'Digital', sal: 2600000, req: { idade: 21, carta: true, bem: ['carro', 'carroel', 'carronovo', 'jeep'], tel: 2 }, informal: true },
   { id: 'freelancer', t: 'Freelancer Digital (design & web)', ico: '🧑‍💻', cat: 'Digital', sal: 2200000, req: { idade: 16, bem: 'portatil', inteligencia: 60 }, part: true },
-  { id: 'gestorredes', t: 'Gestor(a) de Redes Sociais', ico: '📲', cat: 'Digital', sal: 3200000, req: { idade: 18, bem: 'portatil', seguidores: 5000 }, outfit: 'executivo' },
+  { id: 'gestorredes', t: 'Gestor(a) de Redes Sociais', ico: '📲', cat: 'Digital', sal: 3200000, req: { idade: 18, bem: 'portatil', formacao: { marketing: 5 } }, outfit: 'executivo' },
   { id: 'devapps', t: 'Desenvolvedor(a) de Apps', ico: '📱', cat: 'Digital', sal: 8000000, req: { curso: 'informatica', bem: 'portatil' }, niv: ['Dev Júnior', 'Dev', 'Dev Sénior', 'Head of Mobile', 'CTO'] },
   { id: 'dados', t: 'Cientista de Dados / IA', ico: '🤖', cat: 'Digital', sal: 11000000, req: { curso: ['informatica', 'economia'], mestrado: true, inteligencia: 70 }, niv: ['Analista', 'Cientista de Dados', 'Lead de IA', 'Diretor(a) de IA'] },
   // Política
@@ -436,12 +435,12 @@ const BENS = [
   { id: 'tel1', cat: 'Telemóveis', t: 'Tijolinho 105 (básico)', ico: '📞', p: 15000, tel: 1, d: 'Chamadas, SMS, rádio e jogo da cobrinha' },
   { id: 'tel2', cat: 'Telemóveis', t: 'Faísca 30', ico: '📱', p: 120000, tel: 2, d: 'Smartphone 4G: apps, redes sociais, Kandonga, entregas', ef: { felicidade: 4 } },
   { id: 'telS', cat: 'Telemóveis', t: 'Nova S25 Ultra', ico: '📱', p: 1100000, tel: 3, d: '5G, câmara 200MP, assistente IA', ef: { felicidade: 6, aparencia: 1 } },
-  { id: 'tel3', cat: 'Telemóveis', t: 'Lumi 17 Pro Max', ico: '📲', p: 1600000, tel: 4, d: '5G, Face ID, fotos de estúdio: muito mais seguidores', ef: { felicidade: 7, aparencia: 2, fama: 1 } },
+  { id: 'tel3', cat: 'Telemóveis', t: 'Lumi 17 Pro Max', ico: '📲', p: 1600000, tel: 4, d: '5G, Face ID e câmara de alta resolução', ef: { felicidade: 7, aparencia: 2 } },
   { id: 'telF', cat: 'Telemóveis', t: 'Nova Dobra 7', ico: '📖', p: 2200000, tel: 5, d: 'Ecrã dobrável gigante, topo de gama absoluto', ef: { felicidade: 8, aparencia: 2, fama: 2 } },
   // Tecnologia
   { id: 'watch', cat: 'Tecnologia', t: 'Smartwatch', ico: '⌚', p: 150000, d: 'Conta passos e vigia o coração (+1 saúde/ano)', ef: { saude: 2 } },
   { id: 'portatil', cat: 'Tecnologia', t: 'Portátil (laptop)', ico: '💻', p: 450000, d: 'Trabalho remoto, freelancing e aulas online', ef: { inteligencia: 2 } },
-  { id: 'starlink', cat: 'Tecnologia', t: 'Internet por satélite (Céu Net)', ico: '🛰️', p: 600000, manut: 360000, d: 'Internet rápida: posts e aulas online rendem mais' },
+  { id: 'starlink', cat: 'Tecnologia', t: 'Internet por satélite (Céu Net)', ico: '🛰️', p: 600000, manut: 360000, d: 'Internet rápida: ajuda nas aulas online e no trabalho freelance' },
   { id: 'ps5', cat: 'Tecnologia', t: 'Consola KZ Station 5', ico: '🎮', p: 650000, d: 'Futebol e corridas com a malta', ef: { felicidade: 6 } },
   { id: 'smarttv', cat: 'Tecnologia', t: 'Smart TV 65" 4K', ico: '📺', p: 900000, d: 'Filmes, canais e a Liga Mwangolé em grande', ef: { felicidade: 5 } },
   // Casa
@@ -485,8 +484,49 @@ const NIV_M = [1, 1.8, 3, 4.8, 7.5];
 /* ---------------- ESTADO ---------------- */
 let G = null, USER = null;
 let meta = { karmaBonus: 0, vidas: [] };
-const saveMeta = () => Acc.persist(G && G.vivo ? G : null, meta);
-const save = () => { if (G && G.vivo) Acc.persist(G, meta); };
+function clearCareerSocialSimulation(game) {
+  if (!game || typeof game !== 'object') return false;
+  let changed = false;
+  ['seg', 'posts', 'verificado', 'feed', 'bweCommenting'].forEach(k => {
+    if (Object.prototype.hasOwnProperty.call(game, k)) { delete game[k]; changed = true; }
+  });
+  if (Array.isArray(game.inbox)) {
+    const inbox = game.inbox.filter(m => !m || m.key !== 'marca');
+    if (inbox.length !== game.inbox.length) { game.inbox = inbox; changed = true; }
+  }
+  if (game.msgAno && typeof game.msgAno === 'object' && Object.prototype.hasOwnProperty.call(game.msgAno, 'marca')) {
+    delete game.msgAno.marca; changed = true;
+  }
+  if (Array.isArray(game.conq)) {
+    const conq = game.conq.filter(id => id !== 'influencer');
+    if (conq.length !== game.conq.length) { game.conq = conq; changed = true; }
+  }
+  if (Array.isArray(game.historico)) {
+    const history = game.historico.filter(t => !/influenciador\(a\) digital/i.test(String(t || '')));
+    if (history.length !== game.historico.length) { game.historico = history; changed = true; }
+  }
+  if (Array.isArray(game.log)) {
+    const legacyLog = /seguidores \(total|perdeste seguidores|choveram likes|comentários estão a bombar|partilharam o teu post|o teu post está em todo o lado|parcerias nas redes sociais|proposta de patrocínio|marca de bebidas quer pagar|publicitar nas redes|produtor de kuduro viu os teus vídeos/i;
+    game.log.forEach(y => {
+      if (!y || !Array.isArray(y.e)) return;
+      const entries = y.e.filter(e => !legacyLog.test(String(e && e.t || '')));
+      if (entries.length !== y.e.length) { y.e = entries; changed = true; }
+    });
+  }
+  let endedLegacyJob = false;
+  ['emprego', 'part'].forEach(k => {
+    if (game[k] && game[k].id === 'influencer') { game[k] = null; changed = true; endedLegacyJob = true; }
+  });
+  if (endedLegacyJob && Array.isArray(game.log)) {
+    const last = game.log[game.log.length - 1];
+    const entry = { t: 'A antiga carreira de Influenciador(a) Digital foi retirada porque dependia de seguidores simulados. Podes candidatar-te a outras profissões com requisitos reais.', c: 'gold' };
+    if (last && Array.isArray(last.e)) last.e.push(entry);
+    else game.log.push({ idade: game.idade || 0, ano: game.ano || 0, e: [entry] });
+  }
+  return changed;
+}
+const saveMeta = () => { if (G && G.vivo) clearCareerSocialSimulation(G); Acc.persist(G && G.vivo ? G : null, meta); };
+const save = () => { if (G && G.vivo) { clearCareerSocialSimulation(G); Acc.persist(G, meta); } };
 const cid = () => PROVINCIAS.find(p => p.n === G.cidade.prov) || PROVINCIAS[0];
 const adulto = () => G.idade >= 18;
 const maxAcoes = () => G.idade >= 70 ? 7 : 10; // energia do corpo ÷ 10 (ver ano9.js)
@@ -526,11 +566,11 @@ function newLife() {
     carta: false, cadastro: false, treinos: 0,
     emprego: null, historico: [], reformado: false,
     casa: { tipo: 'rua' }, origem: rua ? 'rua' : 'familia', fundo, imoveis: [], bens: [], negocios: [], moveis: [], telNum: null,
-    tel: 0, seg: 0, posts: 0, verificado: false,
+    tel: 0,
     pai, mae, irmaos, amigos: [], parceiro: null, filhos: [], ex: 0,
     roupa: null, roupas: ['casual', 'luanda', 'bata'],
     doente: false, preso: 0, acoes: 4, vivo: true, conq: [], log: [], cunha: 0,
-    inv: { bodiva: 0, cripto: 0, dolar: 0 }, inbox: [], feed: [], fotos: [], msgAno: {}, wall: 0,
+    inv: { bodiva: 0, cripto: 0, dolar: 0 }, inbox: [], fotos: [], msgAno: {}, wall: 0,
   };
   const inf = infancia(cls, ci, tal, prov);
   pai.idade += 16; mae.idade += 16;
@@ -834,14 +874,19 @@ function reqOk(r) {
   if (r.limpo && G.cadastro) f.push('registo criminal limpo');
   if (r.mar && !cid().mar) f.push('viver numa cidade com mar');
   if (r.treinos && G.treinos < r.treinos) f.push(`${r.treinos} treinos (tens ${G.treinos})`);
-  if (r.seguidores && G.seg < r.seguidores) f.push(`${numShort(r.seguidores)} seguidores`);
+  if (r.formacao) Object.entries(r.formacao).forEach(([id, nivel]) => {
+    const atual = Number(G.v3 && G.v3.cur && G.v3.cur[id]) || 0;
+    if (atual < nivel) {
+      const nome = typeof v3Curso === 'function' && v3Curso(id) ? v3Curso(id).t : id;
+      f.push(`${nome} nível ${nivel}`);
+    }
+  });
   ['saude', 'inteligencia', 'aparencia', 'fama'].forEach(k => { if (r[k] && G.stats[k] < r[k]) f.push(`${LABEL[k]} ${r[k]}+`); });
   return f;
 }
 function salario(e) {
   const j = job(e.id);
   if (j.varFama) return Math.round(300000 + G.stats.fama * G.stats.fama * 2500);
-  if (j.varSeg) return Math.round(G.seg * 40 * (1 + G.stats.aparencia / 100));
   let s = j.sal * (j.mult ? j.mult[e.nivel] || 1 : j.niv ? LVL_M[e.nivel] || 1 : 1) * (j.informal ? 1 : cid().sal) * (G.mestrado && j.cat === 'Superior' ? 1.25 : 1);
   return Math.round(s * (e.bonus || 1));
 }
@@ -1257,57 +1302,6 @@ function takeLoan(v) {
 }
 function payLoan() { const e = G.emprestimo; if (!e) return; if (!pay(e.divida)) return; G.emprestimo = null; addLog('🏦 Liquidaste o empréstimo! ' + fx({ felicidade: 6 }), 'good'); save(); refresh(); }
 
-/* ---------------- REDES SOCIAIS ---------------- */
-const POSTS = [
-  { id: 'selfie', t: 'Publicar uma selfie', ico: '🤳', k: 'aparencia' },
-  { id: 'danca', t: 'Vídeo de dança (kuduro challenge)', ico: '💃', k: 'fama' },
-  { id: 'humor', t: 'Vídeo de humor sobre a vida em Luanda', ico: '😂', k: 'inteligencia' },
-  { id: 'luxo', t: 'Mostrar a vida de luxo', ico: '💎', k: 'aparencia', req: () => G.dinheiro > 20000000 || G.bens.includes('jeep') || G.imoveis.some(i => ['vivenda', 'mansao'].includes(i.id)) },
-  { id: 'dica', t: 'Dica profissional', ico: '💡', k: 'inteligencia', req: () => G.edu >= 4 || (G.emprego && job(G.emprego.id).cat === 'Superior') },
-  { id: 'polemica', t: 'Opinião polémica', ico: '🔥', k: 'fama' },
-];
-function postSocial(id) {
-  if (G.tel < 2) return toast('Precisas de um smartphone.');
-  const P = POSTS.find(x => x.id === id); if (!P) return toast('Esta publicação ainda não está disponível.');
-  if (P.req && !P.req()) return toast('Ainda não tens conteúdo para isso.');
-  const captions = {
-    selfie: `📸 Um momento da minha vida em ${G.cidade.mun}. #Luanda #ProximaEncarnacao`,
-    danca: '💃 O desafio de kuduro está lançado! Quem dança melhor? #KuduroChallenge',
-    humor: '😂 A vida em Luanda dá sempre uma história para contar. #HumorAO',
-    luxo: '✨ A trabalhar pelos meus sonhos — cada conquista conta. #VidaEmLuanda',
-    dica: '💡 Uma dica que aprendi no caminho: investe sempre em ti. #CarreiraAO',
-    polemica: '🔥 Tenho uma opinião e quero ouvir a tua. Vamos conversar com respeito.',
-  };
-  let published = null;
-  window.PE_SILENT_ACTION_TOAST = true;
-  try {
-    doAct(0, () => {
-      const q = ([0, 0, 1, 1.4, 1.9, 2.2][G.tel] || 1) * (G.bens.includes('starlink') ? 1.15 : 1);
-      let g = (20 + G.stats[P.k] * 3 + G.seg * .04) * q * (talento('arte') ? 1.8 : 1) * (Math.random() * 1.2 + .4);
-      let t = '', fam = 0;
-      if (id === 'polemica') {
-        if (chance(.45)) { g *= 4; fam = R(2, 5); t = '🔥 A tua opinião incendiou as redes! Toda a gente está a comentar. '; fx({ karma: -3 }); }
-        else { g = -G.seg * .08; t = '😬 Cancelaram-te! Perdeste seguidores. '; fx({ felicidade: -8 }); }
-      } else if (chance(.05)) { g *= 20; fam = R(5, 10); t = '🚀 VIRALIZOU! O teu post está em todo o lado! '; }
-      else t = pick(['Publicaste e choveram likes.', 'Os comentários estão a bombar.', 'Os amigos partilharam o teu post.']) + ' ';
-      g = Math.round(g); G.seg = Math.max(0, G.seg + g); G.posts++;
-      const post = { id: 'pe' + Date.now().toString(36), ico: P.ico, t: P.t, caption: captions[id] || P.t, g, likes: Math.max(0, Math.round(Math.abs(g) * (1.8 + Math.random() * 2.8))), comments: [], liked: false, ano: G.ano, viral: g > 2000 };
-      G.feed = G.feed || []; G.feed.unshift(post); if (G.feed.length > 24) G.feed.pop();
-      published = { id: post.id, caption: post.caption, followers: g, total: G.seg, viral: post.viral, likes: post.likes };
-      if (G.seg >= 100000 && !G.verificado) { G.verificado = true; t += '✅ A tua conta foi VERIFICADA! '; }
-      if (G.seg >= 20000) unlockOutfit('kuduro');
-      return `${P.ico} ${t}${g >= 0 ? '+' : ''}${numShort(g)} seguidores (total ${numShort(G.seg)}). ` + fx({ fama: fam || (g > 500 ? 1 : 0), felicidade: g > 0 ? R(1, 4) : 0 });
-    }, id === 'danca' ? 'dance' : 'cheer');
-  } finally { window.PE_SILENT_ACTION_TOAST = false; }
-  if (!published) return;
-  phonePublishResult = published;
-  if (phoneApp) {
-    phoneNavDir = 1; phoneApp = 'bwe'; chatKey = null; renderPhone();
-  } else {
-    openModal(`<div class="pub-success"><div class="pub-success-icon">${published.viral ? '🚀' : '✅'}</div><h3>${published.viral ? 'A tua publicação viralizou!' : 'Publicado no Bwé Social'}</h3><p>${esc(published.caption)}</p><div class="pub-metrics"><span>❤️ <b>${numShort(published.likes)}</b><small>gostos</small></span><span>👥 <b>${published.followers >= 0 ? '+' : ''}${numShort(published.followers)}</b><small>seguidores</small></span><span>⭐ <b>${numShort(published.total)}</b><small>total</small></span></div><div class="choices"><button class="btn btn-yel" onclick="closeModal();openPhone()">Abrir o telemóvel</button><button class="btn btn-ghost" onclick="closeModal()">Continuar</button></div></div>`);
-  }
-}
-
 /* ---------------- TELEMÓVEL ---------------- */
 const FOODS = [
   { id: 'funje', t: 'Funje com peixe grelhado', ico: '🐟', p: 6000, ef: { saude: 1, felicidade: 3 } },
@@ -1327,7 +1321,6 @@ function genInbox() {
   G.amigos.slice(0, 3).forEach((f, i) => { if (chance(.5)) m(n1(f.nome), '🧑🏿', pick(['Mano, bora à farra sábado? 🎶', 'Viste o vídeo que te mandei? 😂', 'Preciso de um favor... liga-me', 'Bwé de tempo que não nos vemos!']), 'a' + i); });
   if (G.emprego && chance(.4)) m('Chefe', '💼', pick(['Reunião amanhã às 8h em ponto.', 'Bom trabalho este mês 👏', 'Preciso do relatório até sexta.']), 'chefe');
   if (chance(.6)) m('DarkCell', '📶', pick(['Semana Bwé: chamadas e SMS à vontade por 9.900 Kz!', 'Recebeste 500 MB de bónus 🎁', 'O teu saldo está a acabar. Recarrega já.']), 'darkcell');
-  if (G.seg > 5000 && chance(.6)) m('Marca parceira', '🤝', `Olá! Adorávamos colaborar contigo (${numShort(G.seg)} seguidores). Interessado(a)?`, 'marca');
   if (G.inbox.length > 40) G.inbox.length = 40;
 }
 function sendMsg(key) {
@@ -1404,7 +1397,7 @@ const EVENTS = [
     ch: [['Fazer sozinho(a)', 'Honestidade', () => { G.estudo.esf += G.stats.inteligencia > 55 ? 1 : 0; return fx({ karma: 2, inteligencia: 1 }); }],
          ['Copiar ("cábula")', 'Ninguém vê...', () => chance(.7) ? (G.estudo.esf++, 'Correu bem. ' + fx({ karma: -3 })) : (G.estudo.faltas++, 'Apanhado(a)! Zero no teste. ' + fx({ felicidade: -6, karma: -3 }))]] },
   { ico: '📱', t: 'Telemóvel de Presente', cond: () => G.idade >= 11 && G.idade <= 16 && G.tel === 0 && ['media', 'rica', 'elite'].includes(G.classe) && parentsAlive(), txt: () => 'Os teus pais chegaram a casa com uma caixa embrulhada...',
-    ch: [['Abrir!', '', () => { const id = ['rica', 'elite'].includes(G.classe) ? 'tel3' : 'tel2'; G.bens.push(id); G.tel = bemT(id).tel; return `Ganhaste um ${bemT(id).t}! Já podes usar redes sociais. ` + fx({ felicidade: 15 }); }]] },
+    ch: [['Abrir!', '', () => { const id = ['rica', 'elite'].includes(G.classe) ? 'tel3' : 'tel2'; G.bens.push(id); G.tel = bemT(id).tel; return `Ganhaste um ${bemT(id).t}! Já podes usar as aplicações do telemóvel. ` + fx({ felicidade: 15 }); }]] },
   { ico: '💘', t: 'Primeira Paixão', cond: () => G.idade >= 13 && G.idade <= 17 && !G.parceiro, txt: () => 'Tens um fraquinho por alguém da tua turma. Os amigos dizem que é recíproco...',
     ch: [['Declarar-me', 'Coragem!', () => chance(.5) ? (G.idade >= 16 ? (G.parceiro = newPartner(), `Disse que sim! Estás a namorar com ${G.parceiro.nome}! `) : 'Disse que sim! Andam de mãos dadas no recreio. ') + fx({ felicidade: 12 }) : 'Riu-se e contou a toda a gente... ' + fx({ felicidade: -10 })],
          ['Ficar calado(a)', '', () => fx({ felicidade: -2 })]] },
@@ -1449,12 +1442,10 @@ const EVENTS = [
     ch: [['Entrar na greve', 'Lutar pelos direitos', () => { if (chance(.5)) { G.emprego.bonus = (G.emprego.bonus || 1) * 1.1; return 'A greve resultou! +10% salário. ' + fx({ felicidade: 8, karma: 3 }); } G.emprego = null; return 'Foste despedido(a) por "insubordinação". ' + fx({ felicidade: -15 }); }], ['Continuar a trabalhar', '', () => { G.emprego.desemp = clamp(G.emprego.desemp + 10); return fx({ felicidade: -5 }); }]] },
   { ico: '🧾', t: 'Fiscalização da AGT', cond: () => G.negocios.length > 0, txt: () => 'Os fiscais da AGT apareceram no teu negócio e encontraram "irregularidades" nos impostos.',
     ch: [['Pagar a multa oficial', '', () => { const v = Math.round(negT(G.negocios[0].id).base * .15); return fx({ dinheiro: -v, karma: 3 }); }], ['Oferecer uma "gasosa"', 'Mais barato... talvez', () => chance(.6) ? fx({ dinheiro: -150000, karma: -6 }) : 'O fiscal era honesto! Multa a dobrar. ' + fx({ dinheiro: -Math.round(negT(G.negocios[0].id).base * .3), karma: -6 })]] },
-  { ico: '🤳', t: 'Proposta de Patrocínio', cond: () => G.seg >= 5000, txt: () => `Uma marca de bebidas quer pagar-te para publicitar nas redes (tens ${numShort(G.seg)} seguidores).`,
-    ch: [['Aceitar', '', () => fx({ dinheiro: Math.round(G.seg * 12), fama: 2 })], ['Recusar', 'Não promovo álcool', () => fx({ karma: 3 })]] },
   { ico: '🏀', t: 'Olheiro do Clube', cond: () => G.stats.saude >= 75 && G.idade >= 15 && G.idade <= 26 && G.treinos >= 4 && !(G.emprego && ['basquete', 'futebol'].includes(G.emprego.id)), txt: () => 'Um olheiro de um grande clube viu-te jogar e convida-te para um teste.',
     ch: [['Fazer o teste', 'Dar tudo em campo', () => { if (chance(.25 + (talento('desporto') ? .45 : 0) + G.treinos / 60)) { const id = chance(.5) ? 'basquete' : 'futebol'; G.emprego = { id, nivel: 0, desemp: 60, anos: 0, anosNivel: 0 }; unlockOutfit('atleta'); G.roupa = 'atleta'; if (typeof checkPlayerLook === 'function') setTimeout(checkPlayerLook, 50); return `PASSASTE! És agora ${job(id).t}! ` + fx({ fama: 15, felicidade: 20 }); } return 'Não ficaste, mas foi uma boa experiência. ' + fx({ fama: 2 }); }], ['Não ir', '', () => fx({ felicidade: -3 })]] },
-  { ico: '🎤', t: 'Convite para Gravar', cond: () => G.idade >= 14 && (G.stats.aparencia > 60 || G.stats.fama > 20), txt: () => 'Um produtor de kuduro viu os teus vídeos e quer-te num videoclipe!',
-    ch: [['Aceitar!', '', () => { unlockOutfit('kuduro'); G.seg += R(500, 5000); return fx({ fama: R(6, 14), felicidade: 10, dinheiro: R(30000, 150000) }); }], ['Recusar', '', () => fx({ felicidade: -2 })]] },
+  { ico: '🎤', t: 'Convite para Gravar', cond: () => G.idade >= 14 && (G.stats.aparencia > 60 || G.stats.fama > 20), txt: () => 'Um produtor de kuduro ouviu falar de ti e quer-te num videoclipe!',
+    ch: [['Aceitar!', '', () => { unlockOutfit('kuduro'); return fx({ fama: R(6, 14), felicidade: 10, dinheiro: R(30000, 150000) }); }], ['Recusar', '', () => fx({ felicidade: -2 })]] },
   { ico: '📉', t: 'Desvalorização do Kwanza', cond: () => G.dinheiro > 1000000, txt: () => 'O Kwanza desvalorizou face ao dólar. As tuas poupanças valem menos.',
     ch: [['Comprar dólares na rua', 'Arriscado', () => chance(.75) ? 'Protegeste as poupanças. ' + fx({ dinheiro: Math.round(G.dinheiro * .05) }) : 'Notas falsas! ' + fx({ dinheiro: -Math.round(G.dinheiro * .15) })], ['Deixar no banco', '', () => fx({ dinheiro: -Math.round(G.dinheiro * .06) })]] },
   { ico: '🏚️', t: 'Inquilino Caloteiro', cond: () => G.imoveis.some(i => i.inq), txt: () => 'O inquilino da tua casa não paga a renda há meses e diz que "não tem como".',
@@ -1471,7 +1462,6 @@ const CONQ = [
   { id: 'casado', ico: '💍', t: 'Alembamento feito', f: () => G.parceiro && G.parceiro.casado },
   { id: 'pais', ico: '👶', t: 'Pai/Mãe de família', f: () => G.filhos.length > 0 },
   { id: 'empresario', ico: '🏪', t: 'Empresário(a)', f: () => G.negocios.length > 0 },
-  { id: 'influencer', ico: '📸', t: '100 mil seguidores', f: () => G.seg >= 100000 },
   { id: 'milionario', ico: '💰', t: '100 milhões de Kz', f: () => G.dinheiro >= 100000000 },
   { id: 'chefe', ico: '🚀', t: 'Topo da carreira', f: () => G.emprego && job(G.emprego.id).niv && G.emprego.nivel >= job(G.emprego.id).niv.length - 1 },
   { id: 'imperio', ico: '👑', t: 'Império (negócio nível 5)', f: () => G.negocios.some(n => n.nivel >= 5) },
@@ -1498,7 +1488,7 @@ function custoVida() {
   const kids = G.filhos.filter(f => f.idade < 18);
   kids.forEach(f => { c += 250000 * C + (f.idade >= 6 ? (f.escola === 'privada' ? 1500000 : 100000) : 0); });
   if (kids.length) det.push(kids.length + ' filho(s)');
-  c += [0, 12000, 60000, 120000, 150000, 180000][G.tel] || 0; 
+  c += [0, 12000, 60000, 120000, 150000, 180000][G.tel] || 0;
   G.bens.forEach(b => { const B = bemT(b); if (B.manut) c += B.manut; });
   const p = G.parceiro;
   if (p && p.juntos) { if (p.emprego) { c -= Math.round(job(p.emprego).sal * .4); det.push('ajuda de ' + p.nome.split(' ')[0]); } else c += 300000 * C; }
@@ -1601,12 +1591,6 @@ function ageUpLogic() {
   if (G.bens.includes('watch')) fx({ saude: 1 });
   G.msgAno = {}; G.comidaAno = 0; G.musicaAno = false; G.noticiasAno = false;
   if (G.tel >= 1) genInbox();
-  // redes sociais
-  if (G.seg > 0) {
-    const d = Math.round(G.seg * (G.posts ? .02 : -.12)); G.seg = Math.max(0, G.seg + d); G.posts = 0;
-    if (G.seg >= 5000 && !(G.emprego && G.emprego.id === 'influencer')) { const v = Math.round(G.seg * 8); G.dinheiro += v; addLog(`📸 Parcerias nas redes sociais: +${kzShort(v)}.`); }
-    if (G.seg >= 10000) fx({ fama: Math.min(3, Math.floor(Math.log10(G.seg)) - 3) });
-  }
   // custo de vida
   if (!G.preso) {
     const cv = custoVida();

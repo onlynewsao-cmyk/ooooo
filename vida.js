@@ -250,6 +250,15 @@ async function vrAmigo(op, fid, nick) {
   toast(op === 'del' ? 'Removido(a) dos amigos.' : r.estado === 'amigos' ? `🤝 Tu e ${esc(r.nick)} agora são kambas!` : `🤝 Pedido de amizade enviado a ${esc(r.nick)}.`);
   vrLoad('amigos', true);
 }
+async function vrConvidarAmigo() {
+  if (!vrOnline()) return toast('Precisas de estar online para criar um convite.');
+  const r = await vrApi('amigos', { op: 'invite' });
+  if (!r || !r.ok || !r.token) return toast('🚫 ' + ((r && r.erro) || 'Não foi possível criar o convite.'));
+  const link = new URL('/', location.href); link.searchParams.set('convite', r.token);
+  const texto = 'Junta-te a mim na Próxima Encarnação! Entra por este convite para me enviares automaticamente um pedido de amizade — eu aceito-te em Cidade → Amigos.';
+  if (typeof shareGameContent === 'function') await shareGameContent(texto, link.href, 'Convite para jogar juntos');
+  else { try { await navigator.clipboard.writeText(texto); toast('📋 Convite copiado.'); } catch (e) { prompt('Copia o convite para enviares ao teu amigo:', texto); } }
+}
 async function vrGrupoOp(op, extra) {
   if (!vrOnline()) return toast('Precisas de estar online.');
   const d = Object.assign({ op }, extra || {});
@@ -557,6 +566,7 @@ function vrAmigosUI() {
   let h = vrNeedOnline();
   const A = VR.amigos || { amigos: [], pedidos: [], enviados: [] };
   if (A.pedidos.length) h += sec(`Pedidos de amizade (${A.pedidos.length})`) + list(A.pedidos.map(p => `<div class="item"><div class="ico">🤝</div><div class="tx"><div class="t1">${esc(p.nick)}</div><div class="t2">quer ser teu kamba</div></div><button class="chip" onclick="vrAmigo('add',${p.id})">Aceitar</button><button class="chip" onclick="vrAmigo('del',${p.id})">Recusar</button></div>`));
+  if (vrOnline()) h += sec('Convidar amigos da vida real') + list([btnItem('🔗', 'Partilhar o meu convite', 'Envia o link por WhatsApp, Instagram ou outra rede. Quando o teu amigo se registar, o pedido aparece-te para aceitares em Cidade → Amigos.', '', 'vrConvidarAmigo()')]);
   h += sec(`Kambas (${A.amigos.length})`) + (A.amigos.length ? `<div class="vrlist">${A.amigos.map(p => `<div class="vrp"><i style="background:${mpColor(p.nick)}"></i><div><b>${p.gt ? `<span class="vrgt">[${esc(p.gt)}]</span> ` : ''}${esc(p.nick)}</b><small>${p.on ? '🟢 online · ' + esc(p.job || '') + ' · ' + esc(mpRoomName(p.room || 'rua')) : '⚪ offline'}</small></div><span class="vrtags">${p.wl ? `<em class="wl">${vrStarsF(p.wl)}</em>` : ''}</span><button class="chip" onclick="v4Perfil(${p.id})">👤</button>${p.on ? `<button class="chip" onclick="mpOpen('@${esc(p.nick).replace(/'/g, '')} ')">💬</button>` : ''}<button class="chip" onclick="if(confirm('Remover dos amigos?'))vrAmigo('del',${p.id})">✕</button></div>`).join('')}</div>` : noteBox('Ainda não tens kambas online. Encontra jogadores na rua ou na lista Online.'));
   if (A.enviados.length) h += sec('Pedidos enviados') + list(A.enviados.map(p => infoItem('⏳', esc(p.nick), 'à espera de resposta')));
   if (vrOnline()) h += `<div class="vrform row"><input id="vrANick" maxlength="24" placeholder="Nick de um jogador online"><button class="btn btn-pri" onclick="vrAmigo('add',0,document.getElementById('vrANick').value)">🤝 Adicionar</button></div>`;

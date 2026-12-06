@@ -128,7 +128,7 @@ function v2QualCard(full) {
 }
 function v2SalK(e) {
   const v = v2G(), j = e ? job(e.id) : null;
-  if (j && (j.informal || j.varFama || j.varSeg)) return 1;
+  if (j && (j.informal || j.varFama)) return 1;
   let k = 1 + Math.min(.24, v.anosUni * .03);
   const bg = v2BestGrau(); if (bg) k += V2_UNI[bg.u].prest * .006;
   if (j && j.req && j.req.curso) { const cs = [].concat(j.req.curso); if (v.graus.some(g => cs.includes(g.c) && g.n >= 16)) k += .04; }

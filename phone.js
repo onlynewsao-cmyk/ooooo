@@ -2,7 +2,7 @@
    PRÓXIMA ENCARNAÇÃO — Telemóvel (smartphone moderno)
    ========================================================= */
 let chatKey = null, kambaProf = null, phoneHist = [];
-let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null, phonePublishResult = null;
+let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null;
 
 const WALLS = [
   { t: 'Luanda à noite', css: 'radial-gradient(120% 70% at 50% 0%,#5a1530 0%,#1a0b16 45%,#071425 100%)' },
@@ -62,7 +62,7 @@ function openPhone() {
   $('#phone').classList.remove('hidden'); renderPhone();
 }
 function closePhone() { if (!phoneApp) return; phoneApp = null; chatKey = null; $('#phone').classList.add('hidden'); uiBlocked = modalOpen || !!panelId; }
-function phoneHome() { if (!phoneApp) return; phoneNavDir = -1; phonePublishResult = null; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; renderPhone(); }
+function phoneHome() { if (!phoneApp) return; phoneNavDir = -1; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; renderPhone(); }
 function phoneBack() { if (chatKey) { chatKey = null; phoneNavDir = -1; renderPhone(); return; } phoneHome(); }
 function unlockPhone() {
   const s = $('#phBody'); s.classList.add('unlocking');
@@ -149,29 +149,6 @@ if (phoneBodyNode) {
 }
 const apHead = (t, sub, right) => `<div class="aphead"><button onclick="phoneBack()" aria-label="Voltar">‹</button><div style="flex:1;min-width:0"><h3>${t}</h3>${sub ? `<div class="apsub">${sub}</div>` : ''}</div>${right || ''}</div>`;
 const appIcon = a => `<button class="app ${appOk(a) ? '' : 'off'}" onclick="phoneOpen('${a.id}')"><i style="background:${a.bg}">${a.ico}${a.id === 'mensagens' && unread() ? `<span class="bd">${unread()}</span>` : ''}${!appOk(a) ? '<em>🔒</em>' : ''}</i><span>${a.t}</span></button>`;
-function bweLikePost(i) {
-  const f = G && G.feed && G.feed[i]; if (!f) return;
-  f.comments = f.comments || []; f.likes = Math.max(0, f.likes || 0);
-  f.liked = !f.liked; f.likes = Math.max(0, f.likes + (f.liked ? 1 : -1));
-  save(); renderPhone(true);
-}
-function bweStartComment(i) { if (!G || !G.feed || !G.feed[i]) return; G.bweCommenting = G.bweCommenting === i ? null : i; renderPhone(true); }
-function bweAddComment(ev, i) {
-  ev.preventDefault(); const f = G && G.feed && G.feed[i], input = ev.currentTarget.elements.comment;
-  const text = String(input && input.value || '').trim().slice(0, 160); if (!f || !text) return;
-  f.comments = f.comments || []; f.comments.push({ text, ano: G.ano }); if (f.comments.length > 20) f.comments.shift();
-  G.bweCommenting = null; save(); renderPhone(true);
-}
-async function bweSharePost(i) {
-  const f = G && G.feed && G.feed[i]; if (!f) return;
-  const text = `${f.caption || f.t || 'Publicação'} — ${G.nome} · Bwé Social`;
-  try { if (navigator.share) await navigator.share({ title: 'Bwé Social', text }); else if (navigator.clipboard) { await navigator.clipboard.writeText(text); toast('📋 Texto da publicação copiado.'); } else toast('Selecciona e copia o texto da publicação.'); } catch (e) { }
-}
-const bwePostCard = (f, i) => {
-  const comments = (f.comments || []).slice(-3);
-  return `<article class="bwepost"><div class="bwepost-head"><span class="cav sm">${f.ico || '📣'}</span><div><b>${esc(G.nome)}</b><small>${f.ano || G.ano} · ${f.viral ? '🚀 Em alta' : 'Publicação'}</small></div></div><div class="bwepost-media">${f.pid && typeof v5FStore === 'function' && v5FStore()[f.pid] ? `<img src="${v5FStore()[f.pid]}" alt="Foto publicada">` : `<span>${f.ico || '📣'}</span>`}</div><p class="bwepost-caption">${esc(f.caption || f.t || 'Nova publicação')}</p><div class="bwepost-actions"><button onclick="bweLikePost(${i})">${f.liked ? '❤️' : '🤍'} ${numShort(f.likes || 0)}</button><button onclick="bweStartComment(${i})">💬 ${(f.comments || []).length}</button><button onclick="bweSharePost(${i})">↗️ Partilhar</button></div>${comments.length ? `<div class="bwecomments">${comments.map(c => `<p><b>${esc(G.nome.split(' ')[0])}</b> ${esc(c.text || '')}</p>`).join('')}</div>` : ''}${G.bweCommenting === i ? `<form class="bwe-comment-form" onsubmit="bweAddComment(event,${i})"><input name="comment" maxlength="160" placeholder="Escreve um comentário…" aria-label="Comentário"><button type="submit">Enviar</button></form>` : ''}</article>`;
-};
-
 const PHONE_VIEWS = {
   semtel: () => `<div class="lockc" style="padding-top:70px"><div style="font-size:64px">📵</div><h3 style="margin:10px 0 6px">Não tens telemóvel</h3><p style="color:#bbb;font-size:13px;line-height:1.5">Compra um Tijolinho, um Faísca ou um Lumi no<br><b>Banco → Stand & Loja</b>.</p>
     <button class="pbtn" onclick="closePhone();openPanel('shopping','loja')">🛒 Ir à loja</button></div>
@@ -215,7 +192,7 @@ const PHONE_VIEWS = {
 
   mensagens: () => {
     if (chatKey) return chatView(chatKey);
-    const cs = contacts(), extra = [['chefe', '💼', 'Chefe'], ['darkcell', '📶', 'DarkCell'], ['unitel', '📶', 'DarkCell'], ['marca', '🤝', 'Marca parceira']].filter(([k]) => (G.inbox || []).some(m => m.key === k));
+    const cs = contacts(), extra = [['chefe', '💼', 'Chefe'], ['darkcell', '📶', 'DarkCell'], ['unitel', '📶', 'DarkCell']].filter(([k]) => (G.inbox || []).some(m => m.key === k));
     const jogs = smsThreads().map(j => ({ key: 'p' + j.num, ico: '📶', nome: j.nome + ' · ' + fmtTel(j.num) }));
     const all = [...jogs, ...cs.map(c => ({ key: c.key, ico: c.ico, nome: c.nome })), ...extra.map(([key, ico, nome]) => ({ key, ico, nome }))];
     const rows = all.map(c => { const ms = (G.inbox || []).filter(m => m.key === c.key); const last = ms[0]; const un = ms.filter(m => !m.lida).length; return { c, last, un }; })
@@ -223,35 +200,14 @@ const PHONE_VIEWS = {
     return apHead('Fala Já', 'Conversas', `<button style="background:none;border:0;font-size:20px;cursor:pointer" onclick="smsNovo()" title="SMS a um número">✉️＋</button>`) + `<div class="clist">${rows.map(({ c, last, un }) => `<button class="crow" onclick="chatKey='${c.key}';renderPhone()"><div class="cav">${c.ico}</div><div class="cinfo"><b>${esc(c.nome)}</b><span>${last ? esc(last.txt) : 'Toca para conversar'}</span></div>${un ? `<span class="unb">${un}</span>` : ''}</button>`).join('')}</div>`;
   },
 
-  bwe: () => {
-    const handle = '@' + G.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_');
-    const feed = G.feed || [];
-    const friends = [...G.amigos, ...G.irmaos].slice(0, 4).map((f, i) => { const hh = phHash(f.nome + G.ano); return `<div class="post"><div class="pu"><span class="cav sm">${f.g === 'F' ? '👩🏿' : '🧑🏿'}</span><b>${esc(f.nome.split(' ')[0])}</b><small>${['há 2 h', 'há 5 h', 'ontem', 'há 3 dias'][i]}</small></div><div class="pimg" style="background:${['linear-gradient(135deg,#ff9a3d,#c2185b)', 'linear-gradient(135deg,#14b8a6,#1f63c9)', 'linear-gradient(135deg,#ffcb00,#2e8b57)', 'linear-gradient(135deg,#8a4dff,#ff6fb5)'][hh % 4]}">${['🏖️', '🍲', '🎉', '⚽', '💃', '🌅'][hh % 6]}</div><div class="pa">❤️ ${numShort(20 + hh % 900)} · 💬 ${hh % 60}</div><div class="pt">${['Domingo na Ilha com a família', 'Muamba da mãe é outra coisa 😋', 'Kizomba até de manhã 🎶', 'Petro campeão!! 🏆', 'Fim de semana no Mussulo', 'Pôr do sol em Luanda ❤️'][hh % 6]}</div></div>`; }).join('');
-    return apHead('Bwé Social', handle) + `<div class="prof"><img src="${myShot()}" alt=""><div style="flex:1"><div class="n">${esc(G.nome)}${G.verificado ? ' <span style="color:#3fa9ff">✔</span>' : ''}</div>
-      <div class="stats3"><div><b>${feed.length}</b>posts</div><div><b>${numShort(G.seg)}</b>seguidores</div><div><b>${numShort(40 + G.amigos.length * 30 + Math.round(G.seg * .02))}</b>a seguir</div></div></div></div>
-      ${phonePublishResult ? `<div class="pub-result"><span>${phonePublishResult.viral ? '🚀' : '✅'}</span><div><b>${phonePublishResult.viral ? 'Publicação viral!' : 'Publicado com sucesso'}</b><small>${phonePublishResult.followers >= 0 ? '+' : ''}${numShort(phonePublishResult.followers)} seguidores · ❤️ ${numShort(phonePublishResult.likes)} gostos</small></div><button onclick="phonePublishResult=null;renderPhone(true)" aria-label="Fechar resultado">✕</button></div>` : ''}
-      ${energyBar()}
-      <div class="apsec">Criar publicação</div><div class="pgrid2">${POSTS.filter(P => P.id !== 'danca' && P.id !== 'humor').map(P => { const ok = !P.req || P.req(); return `<button class="pbtn sm" ${ok ? '' : 'disabled'} onclick="postSocial('${P.id}')">${P.ico} ${P.t.replace('Publicar uma ', '').replace('Mostrar a ', '')}</button>`; }).join('')}</div>
-      <div class="apsec">As minhas publicações${feed.length ? ` · ${feed.length}` : ''}</div>${feed.length ? feed.slice(0, 6).map((f, i) => bwePostCard(f, i)).join('') : '<div class="bwe-empty"><span>📸</span><b>A tua história começa aqui</b><small>Publica uma foto, uma dança ou uma ideia para partilhar com a cidade.</small></div>'}
-      <div class="apsec">Feed da comunidade</div>${friends || '<p class="apnote">Faz amigos para veres publicações deles. Segue pessoas pelo perfil e pelo chat da cidade.</p>'}
-      <p class="apnote">Sem publicar pelo menos uma vez por ano, perdes 12% dos seguidores. 5k+ dá parcerias pagas; 50k+ abre a carreira de influenciador(a).</p>`;
-  },
+  bwe: () => apHead('Bwé Social', 'Ao vivo · jogadores reais') + `<div class="prof"><img src="${myShot()}" alt=""><div style="flex:1"><div class="n">${esc(G.nome)}</div><p class="apnote">Publicações, gostos e seguidores aqui são de jogadores reais ligados ao servidor.</p></div></div>`,
 
-  kuia: () => {
-    const hh = phHash(G.ano + 'kuia');
-    const trends = ['#KudurоChallenge', '#Kizombeira', '#LuandaVibes', '#FunjeChallenge', '#DançaDoCandongueiro', '#AfroHouseAO'];
-    return apHead('Kuia', 'Para ti') + `<div class="kv"><div class="kvbg">${['💃', '🕺', '🎤', '😂'][hh % 4]}</div>
-      <div class="kvside"><span>❤️<small>${numShort(1000 + hh % 90000)}</small></span><span>💬<small>${numShort(hh % 3000)}</small></span><span>↗️<small>Partilhar</small></span></div>
-      <div class="kvtxt"><b>@${['kiesse_oficial', 'dj_malvado_ao', 'humor_do_musseque', 'luanda_dance'][hh % 4]}</b><br>${trends[hh % 6]} 🔥 · 🎵 som original</div></div>
-      ${energyBar()}<div class="pgrid2"><button class="pbtn" onclick="postSocial('danca')">💃 Gravar dança</button><button class="pbtn" onclick="postSocial('humor')">😂 Vídeo de humor</button></div>
-      <div class="apsec">Em alta em Angola</div><div class="chips">${trends.map(t => `<span class="tchip">${t}</span>`).join('')}</div>
-      <p class="apnote">Seguidores: <b>${numShort(G.seg)}</b> · os vídeos usam a tua fama e inteligência. Talento artístico dá o dobro!</p>`;
-  },
+  kuia: () => apHead('Kuia', 'Desafios diários') + '<p class="apnote">Participa nos desafios da comunidade. As entradas e os gostos apresentados vêm de jogadores reais.</p>',
 
   camara: () => `${apHead('Câmara', G.tel >= 3 ? 'Modo Retrato · ' + (G.tel >= 4 ? '48MP Pro' : '200MP') : 'Foto')}
     <div class="viewf"><img src="${avatarShot(playerCfg(), '#3a3442', true)}" alt=""><div class="vfgrid"></div><span class="vflbl">${nearLoc ? LOC_POS[nearLoc].n : G.cidade.mun}</span></div>
-    <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${(G.fotos || [])[0] ? `<img src="${avatarShot(G.fotos[0].cfg, G.fotos[0].bg, true)}">` : '🖼️'}</button><button class="shut" onclick="takeSelfie(nearLoc?('em '+LOC_POS[nearLoc].n):'no bairro')"></button><button class="thumbb" onclick="postSocial('selfie')" title="Publicar">↗️</button></div>
-    <p class="apnote">Tira selfies para guardar memórias da tua vida. ↗️ publica uma selfie no Bwé Social (gasta 1 energia).</p>`,
+    <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${(G.fotos || [])[0] ? `<img src="${avatarShot(G.fotos[0].cfg, G.fotos[0].bg, true)}">` : '🖼️'}</button><button class="shut" onclick="takeSelfie(nearLoc?('em '+LOC_POS[nearLoc].n):'no bairro')"></button><button class="thumbb" onclick="closePhone();v5Foto(true)" title="Modo foto">↗️</button></div>
+    <p class="apnote">Tira selfies para guardar memórias. No Modo Foto podes publicar uma imagem na Bwé Social real ou guardá-la na galeria.</p>`,
 
   galeria: () => {
     const f = G.fotos || [];
@@ -521,20 +477,17 @@ function callPerson(k) {
 function chatView(k) {
   if (k && k[0] === 'p') return smsThread(k.slice(1));
   const p = personByKey(k);
-  const nome = p ? p.nome : { chefe: 'Chefe', unitel: 'DarkCell', darkcell: 'DarkCell', marca: 'Marca parceira' }[k] || k;
+  const nome = p ? p.nome : { chefe: 'Chefe', unitel: 'DarkCell', darkcell: 'DarkCell' }[k] || k;
   const ms = (G.inbox || []).filter(m => m.key === k).slice().reverse();
   ms.forEach(m => m.lida = true); setTimeout(updateBadge, 0);
   G.msgAno = G.msgAno || {};
   let quick = '';
   if (p) quick = G.msgAno[k] ? '<div class="apnote">Já falaste este ano. Liga para fortalecer mais a relação.</div>' : `<button class="pbtn" onclick="sendMsg('${k}');renderPhone(true)">${pick(['❤️ Responder com carinho', '😂 Mandar um meme', '👋 Perguntar como está'])}</button>`;
-  else if (k === 'marca') quick = G.seg > 5000 && !G.msgAno.marca ? `<button class="pbtn" onclick="acceptBrand()">🤝 Aceitar parceria (+${kzShort(Math.round(G.seg * 6))})</button>` : '';
   else if (k === 'chefe' && G.emprego && !G.msgAno.chefe) quick = `<button class="pbtn" onclick="G.msgAno.chefe=1;G.emprego.desemp=clamp(G.emprego.desemp+3);toast('👍 O chefe gostou da tua prontidão.');save();renderPhone(true)">👍 Ok chefe, conte comigo!</button>`;
   else if ((k === 'darkcell' || k === 'unitel') && !G.msgAno.darkcell) quick = `<button class="pbtn" onclick="if(pay(9900)){G.msgAno.darkcell=1;fx({felicidade:1});toast('📶 DarkCell: Semana Bwé ativada — chamadas e SMS à vontade!');save();refresh();}">📶 Ativar Semana Bwé (9.900 Kz)</button>`;
-  return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : '🧑🏿') : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${p ? 'online' : 'conta verificada'}</div></div><span>📞</span></div>
+  return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : '🧑🏿') : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${p ? 'contacto pessoal' : 'notificação do serviço'}</div></div><span>📞</span></div>
     <div class="chatbg">${ms.map(m => `<div class="bub in">${esc(m.txt)}<small>${m.ano}</small></div>`).join('') || '<div class="apnote" style="text-align:center">Ainda não há mensagens.</div>'}${p && G.msgAno[k] ? '<div class="bub out">Também te adoro ❤️ Falamos em breve!<small>✓✓</small></div>' : ''}</div>${quick}`;
 }
-function acceptBrand() { G.msgAno.marca = 1; const v = Math.round(G.seg * 6); const t = `🤝 Fechaste uma parceria paga nas redes! ` + fx({ dinheiro: v, fama: 1 }); addLog(t, 'good'); toast(strip(t)); save(); refresh(); }
-
 /* ---------------- KAMBA / YANGO / IA ---------------- */
 function newKambaProf() {
   const g = G.genero === 'M' ? 'F' : 'M';
@@ -569,7 +522,7 @@ function aiTips() {
   if (G.edu === 3 && !G.estudo && G.idade < 35) { const best = CURSOS.map(c => [c, uniChance(c, true)]).sort((a, b) => b[1] - a[1])[0]; t.push(`🏛️ Já podes ir para a universidade. A tua melhor hipótese na pública é <b>${best[0].t}</b> (${Math.round(best[1] * 100)}%).`); }
   if (G.idade >= 18 && !G.carta) t.push('🪪 Tira a <b>carta de condução</b> — abre empregos como motorista Kandonga, taxista e kupapata.');
   if (G.idade >= 16 && G.preso === 0) {
-    const ok = JOBS.filter(j => !reqOk(j.req).length && !(G.emprego && G.emprego.id === j.id) && !j.varFama && !j.varSeg).sort((a, b) => salario({ id: b.id, nivel: 0 }) - salario({ id: a.id, nivel: 0 }))[0];
+    const ok = JOBS.filter(j => !reqOk(j.req).length && !(G.emprego && G.emprego.id === j.id) && !j.varFama).sort((a, b) => salario({ id: b.id, nivel: 0 }) - salario({ id: a.id, nivel: 0 }))[0];
     if (ok && (!G.emprego || salario({ id: ok.id, nivel: 0 }) > salario(G.emprego) * 1.2)) t.push(`💼 Podes candidatar-te a <b>${ok.t}</b> (${kzShort(salario({ id: ok.id, nivel: 0 }))}/ano)${G.emprego ? ', que paga mais do que o teu emprego atual' : ''}.`);
     const near = JOBS.map(j => [j, reqOk(j.req)]).filter(([j, f]) => f.length === 1 && j.sal > (G.emprego ? job(G.emprego.id).sal : 0)).sort((a, b) => b[0].sal - a[0].sal)[0];
     if (near) t.push(`🎯 Falta-te só <b>${near[1][0]}</b> para seres <b>${near[0].t}</b>.`);
@@ -581,7 +534,6 @@ function aiTips() {
   if (G.casa.tipo === 'rua') t.push('🏚️ Estás a viver na rua. Faz biscates, arranja um emprego e aluga um <b>quarto no musseque</b> na app <b>Casa Já</b>.');
   if (!G.amigos.length && G.idade >= 14) t.push('👥 Ainda não tens kambas. Toca noutro jogador no mapa ou abre <b>Cidade › Online</b> para fazer amizades.');
   if (G.casa.tipo === 'pais' && G.idade >= 25 && G.dinheiro > 1000000) t.push('🏠 Já tens idade e dinheiro para sair de casa dos pais. Vê a app <b>Casa Já</b>.');
-  if (G.tel >= 2 && !G.posts && G.idade >= 13) t.push('📸 Ainda não publicaste este ano no Bwé Social. Sem publicações, perdes seguidores.');
   if (S.karma < 35) t.push('☯️ O teu karma está baixo. Voluntariado e ajudar a família melhoram a próxima encarnação.');
   if (G.idade >= 18 && !G.parceiro && S.felicidade < 60) t.push('💘 Andas em baixo… que tal conhecer alguém? Experimenta a discoteca ou a app Kamba.');
   if (!t.length) t.push('🌟 Estás a ir muito bem! Continua a equilibrar estudos, trabalho, família e saúde.');

@@ -1,8 +1,7 @@
 /* =========================================================
    BWÉ SOCIAL — AO VIVO
    O feed real da cidade: publicações, gostos e seguidores
-   entre TODOS os jogadores (servidor /api/bwe). O sistema
-   simulado (posts de carreira, fãs) continua em "Criar".
+   entre TODOS os jogadores (servidor /api/bwe).
    ========================================================= */
 const BWEL = { items: [], ts: 0, meu: null, on: false };
 
@@ -26,15 +25,41 @@ function bweAgo(ts) {
   return Math.floor(s / 86400) + ' d';
 }
 
-async function bwePublicar() {
+async function shareGameContent(text, url, title) {
+  const payload = { title: title || 'Próxima Encarnação', text: String(text || ''), url: String(url || location.origin + '/') };
+  if (navigator.share) {
+    try { await navigator.share(payload); toast('📤 Partilhado. Os teus amigos já podem entrar no jogo!'); return true; }
+    catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  const copy = `${payload.text}\n${payload.url}`;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(copy); toast('📋 Convite/publicação copiado. Cola-o na rede social que preferires.'); return true; }
+  } catch (e) { }
+  try { const v = prompt('Copia este texto para partilhares fora do jogo:', copy); if (v !== null) return true; } catch (e) { }
+  toast('Não foi possível abrir a partilha. Tenta copiar o texto manualmente.'); return false;
+}
+function shareGameButton(text, url, title) {
+  const args = [text, url, title].map(v => esc(JSON.stringify(String(v || '')))).join(',');
+  return `<button type="button" class="bwe-l" onclick='shareGameContent(${args})'>↗️ Partilhar</button>`;
+}
+function bweShareUrl() { try { return new URL('/', location.href).href; } catch (e) { return location.href; } }
+
+async function bwePublicar(textOverride, image, quiet) {
   const el = document.getElementById('bweTxt');
-  const txt = (el && el.value || '').trim();
-  if (txt.length < 2) return toast('✍️ Escreve alguma coisa primeiro.');
-  const r = await vrApi('bwe', { op: 'post', txt });
-  if (!r || !r.ok) return toast('🚫 ' + ((r && r.erro) || 'Sem ligação ao servidor.'));
-  toast('📸 Publicado! Os jogadores de todo o país já podem ver e gostar.');
+  const txt = String(textOverride == null ? (el && el.value || '') : textOverride).trim();
+  if (txt.length < 2) { toast('✍️ Escreve alguma coisa primeiro.'); return false; }
+  if (image && (typeof image !== 'string' || image.length > 110000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
+    toast('🚫 A imagem não está num formato JPEG suportado.'); return false;
+  }
+  const payload = { op: 'post', txt };
+  if (image) payload.img = image;
+  const r = await vrApi('bwe', payload);
+  if (!r || !r.ok) { toast('🚫 ' + ((r && r.erro) || 'Sem ligação ao servidor.')); return false; }
+  if (!quiet) toast(image ? '📸 Foto publicada no Bwé Social real!' : '📸 Publicado! Os jogadores de todo o país já podem ver e gostar.');
+  if (el && textOverride == null) el.value = '';
   try { if (typeof SND !== 'undefined') SND.play('notif'); } catch (e) { }
-  bweRefresh(true);
+  await bweRefresh(true);
+  return true;
 }
 async function bweGostar(id) {
   const it = BWEL.items.find(x => x.i === id); if (!it) return;
@@ -70,35 +95,37 @@ function bweIni(n) {
 }
 function bwePostHTML(x) {
   const cor = `hsl(${(typeof phHash === 'function' ? phHash(String(x.n || '?')) : 7) % 360},55%,42%)`;
-  return `<div class="post bwe${x.sg ? ' seg' : ''}"><div class="pu"><span class="cav sm" style="background:${cor};display:grid;place-items:center;font-weight:800;color:#fff">${bweIni(x.n)}</span><b>${esc((x.n || '?').split(' ')[0])}</b><small>${bweAgo(x.ts)}</small>
+  const share = shareGameButton(`${x.n || 'Um jogador'} no Bwé Social: ${x.t}`, bweShareUrl(), 'Bwé Social · Próxima Encarnação');
+  const img = typeof x.img === 'string' && x.img.length <= 110000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x.img) ? x.img : '';
+  const photo = img ? `<img src="${img}" alt="Foto partilhada por ${esc(x.n || 'um jogador')}" loading="lazy" style="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:12px;margin:8px 0">` : '';
+  return `<div class="post bwe${x.sg ? ' seg' : ''}"><div class="pu"><span class="cav sm" style="background:${cor};display:grid;place-items:center;font-weight:800;color:#fff">${bweIni(x.n)}</span><b>${esc((x.n || '?').split(' ')[0])}</b><small>${bweAgo(x.ts)}</small>${x.am ? '<small style="color:#8ee4b4">🤝 Kamba</small>' : ''}
     ${x.eu ? `<button class="bwe-x" onclick="bweApagar(${x.i})" title="Apagar">🗑</button>` : `<button class="bwe-f${x.sg ? ' on' : ''}" onclick="bweSeguir(${x.u})">${x.sg ? '✓ A seguir' : '+ Seguir'}</button>`}</div>
-    <div class="pt bwetxt">${esc(x.t)}</div>
-    <div class="pa"><button class="bwe-l${x.ml ? ' on' : ''}" onclick="bweGostar(${x.i})">${x.ml ? '❤️' : '🤍'} ${numShort(x.l)}</button></div></div>`;
+    <div class="pt bwetxt">${esc(x.t)}</div>${photo}
+    <div class="pa"><button class="bwe-l${x.ml ? ' on' : ''}" title="Gostos reais de jogadores" aria-label="${numShort(x.l)} gostos reais de jogadores" onclick="bweGostar(${x.i})">${x.ml ? '❤️' : '🤍'} ${numShort(x.l)} · real</button>${share}</div></div>`;
 }
 function bweLiveHTML() {
   const meu = BWEL.meu || { seg: 0, fol: 0 };
+  const followingLabel = meu.seg === 1 ? 'jogador real' : 'jogadores reais';
   let h = `<div class="bwepub"><input id="bweTxt" maxlength="140" placeholder="No que estás a pensar, ${esc((G.nome || '').split(' ')[0])}?" onkeydown="if(event.key==='Enter')bwePublicar()"><button class="pbtn sm" onclick="bwePublicar()">Publicar</button></div>`;
-  h += `<div class="bwestats">🌍 <b>${numShort(meu.fol)}</b> ${meu.fol === 1 ? 'jogador segue-te' : 'jogadores seguem-te'} · tu segues <b>${numShort(meu.seg)}</b> · <a onclick="bweRefresh(true)">🔄 atualizar</a></div>`;
+  h += `<div class="bwestats">🌍 <b>${numShort(meu.fol)}</b> ${meu.fol === 1 ? 'jogador real segue-te' : 'jogadores reais seguem-te'} · tu segues <b>${numShort(meu.seg)}</b> ${followingLabel} · 🤝 <b>${numShort(meu.ami || 0)}</b> amizades mútuas · <a onclick="bweRefresh(true)">🔄 atualizar</a></div>`;
   if (!BWEL.on && !BWEL.fail) h += '<p class="apnote">A ligar ao servidor… 📡</p>';
   else if (BWEL.fail) h += '<p class="apnote">Sem ligação ao servidor — o feed ao vivo precisa de internet. Tenta outra vez daqui a bocado. 📡</p>';
   else if (!BWEL.items.length) h += '<p class="apnote">Ainda ninguém publicou nada. Sê o(a) primeiro(a) a fazer história no país! 🎉</p>';
   else {
-    const seg = BWEL.items.filter(x => x.sg), rest = BWEL.items.filter(x => !x.sg);
-    h += (seg.concat(rest)).map(bwePostHTML).join('');
+    const friends = BWEL.items.filter(x => x.am), seg = BWEL.items.filter(x => !x.am && x.sg), rest = BWEL.items.filter(x => !x.am && !x.sg);
+    h += friends.concat(seg, rest).map(bwePostHTML).join('');
   }
   h += '<p class="apnote">As publicações são reais: ficam guardadas no país e toda a gente as pode ver. Sem spam (1 post a cada 90 s) e sem ofensas — o filtro está atento. 🚫</p>';
   return h;
 }
 
-/* envolve a app Bwé Social: o feed falso dá lugar ao AO VIVO */
+/* Bwé Social apresenta apenas o feed real dos jogadores. */
 {
   const _bweBase = PHONE_VIEWS.bwe;
   PHONE_VIEWS.bwe = function () {
     let h = _bweBase.apply(this, arguments);
-    const nota = '<p class="apnote">Sem publicar pelo menos uma vez por ano, perdes 12% dos seguidores. 5k+ dá parcerias pagas; 50k+ abre a carreira de influenciador(a).</p>';
-    const k = h.indexOf('<div class="apsec">Feed</div>');
-    h = (k >= 0 ? h.slice(0, k) : h) + `<div class="apsec">🌍 Ao vivo — jogadores reais</div>` + bweLiveHTML() +
-      `<div class="apsec">A tua carreira de criador</div>` + nota;
+    const k = h.indexOf('<div class="apsec">Feed da comunidade</div>');
+    h = (k >= 0 ? h.slice(0, k) : h) + `<div class="apsec">🌍 Ao vivo — jogadores reais</div>` + bweLiveHTML();
     return h;
   };
   const _phoneOpenBwe = phoneOpen;

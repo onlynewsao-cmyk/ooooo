@@ -976,6 +976,8 @@ function ivCasaKey() {
 }
 function ivEnter(id) {
   const L = LOC_POS[id]; if (!L || !player) return openPanel(id);
+  // Cancela a pose de banco exterior antes de mudar a cena para um interior.
+  if (player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
   const key = id === 'casa' ? ivCasaKey() : id;
   const f = $('#fade'); f.innerHTML = `<div><small>A entrar em…</small><b style="font-size:34px">${L.ico} ${L.n}</b></div>`; f.classList.add('on'); uiBlocked = true; autoGo = null;
   closePanel(); if (typeof closePhone === 'function') closePhone();

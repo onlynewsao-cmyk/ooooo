@@ -67,7 +67,7 @@ const V3_CURSOS = [
   { id: 'mecanica', t: 'Mecânica Auto', ico: '🔧', st: 'saude', rel: ['mecanic', 'motorista', 'taxista'], d: 'Motores, travões e Hiaces. Abre turnos de mecânico.' },
   { id: 'eletric', t: 'Electricidade e Energia Solar', ico: '⚡', st: 'inteligencia', rel: ['civil', 'eletric', 'engenh'], d: 'Instalações e painéis solares. Abre turnos de electricista.' },
   { id: 'culinaria', t: 'Culinária Angolana', ico: '🍲', st: 'felicidade', rel: ['cozinh', 'chef', 'hoteleiro', 'turismo'], d: 'Muamba, calulu e mufete. Abre turnos de cozinheiro(a).' },
-  { id: 'marketing', t: 'Marketing Digital', ico: '📣', st: 'aparencia', rel: ['comunicacao', 'design', 'influ', 'jornal', 'designer'], d: 'Redes sociais e publicidade. Dá seguidores e turnos de gestor(a) de redes.' },
+  { id: 'marketing', t: 'Marketing Digital', ico: '📣', st: 'aparencia', rel: ['comunicacao', 'design', 'influ', 'jornal', 'designer'], d: 'Redes sociais e publicidade. Abre turnos de gestor(a) de redes.' },
   { id: 'petroleo', t: 'Petróleo & Gás · Segurança', ico: '🛢', st: 'inteligencia', rel: ['petroleos', 'geologia', 'engpetro', 'geologo'], edu: 3, d: 'Segurança offshore. Abre os turnos mais bem pagos do país.' },
   { id: 'direito', t: 'Direito e Cidadania', ico: '⚖', st: 'inteligencia', rel: ['direito', 'ri', 'advog', 'juiz', 'diplomata'], d: 'Leis, contratos e direitos. Abre consultas jurídicas.' },
   { id: 'agro', t: 'Agro-negócio', ico: '🌱', st: 'saude', rel: ['agronomia', 'agronomo', 'agricult'], d: 'Fazendas, gado e exportação.' },
@@ -120,7 +120,6 @@ function v3CursoFim(a) {
   const k = v3Buff() ? .7 : 1;
   vr.energia = Math.max(0, vr.energia - (a.online ? 6 : 7) * k); vr.fome = Math.max(0, vr.fome - 4 * k);
   const ef = { [c.st]: 1 };
-  if (c.id === 'marketing') G.seg = (G.seg || 0) + 40 * n;
   let tit = `${c.ico} ${c.t}: nível ${n}/10 concluído!`;
   if (n === 5) { ef[c.st] = 3; ef.felicidade = 3; tit = `📜 CERTIFICADO em ${c.t} (nível 5)!`; }
   if (n === 10) { ef[c.st] = 4; ef.felicidade = 6; ef.fama = 2; tit = `🎓 DIPLOMA DE ESPECIALIZAÇÃO em ${c.t}!`; }
@@ -274,7 +273,7 @@ function v3Tick(dt) {
   };
   const _k = v2SalK; v2SalK = function (e) {
     let k = _k.apply(this, arguments); if (!G) return k;
-    const j = e ? job(e.id) : null; if (j && (j.informal || j.varFama || j.varSeg)) return k;
+    const j = e ? job(e.id) : null; if (j && (j.informal || j.varFama)) return k;
     let b = 0;
     V3_CURSOS.forEach(c => { const n = v3Lv(c.id); if (!n) return; const rel = j ? v3Rel(c, [j.id].concat(j.req && j.req.curso ? [].concat(j.req.curso) : [])) : false; b += n * (rel ? .02 : c.univ ? .005 : 0); });
     return k + Math.min(.3, b);
@@ -542,7 +541,7 @@ function v3Build() {
   mesh(bx(22.4, .5, .3), mat('#2e8b57'), 0, 6.15, 173.8, decor, false);
   V3.signC = sign('CANTINA POPULAR', 12, '#1f5a34', '#ffffff', 'PRATO DO DIA · ESTUDANTES −30%', 0, 4.7, 173.75, Math.PI);
   canopy(0, 172.6, 9, 2.4, 3.1, '#2e8b57', '#ffffff', Math.PI);
-  for (let i = 0; i < 3; i++) { const x = -8 + i * 8; if (Math.abs(x) < 3) continue; mesh(bx(2.6, .08, 1), mat('#8a5a3a'), x, .76, 171, decor); mesh(bx(2.6, .06, .35), mat('#8a5a3a'), x, .45, 170.3, decor, false); mesh(bx(2.6, .06, .35), mat('#8a5a3a'), x, .45, 171.7, decor, false); addCol(x, 171, 2.6, 1.4); }
+  for (let i = 0; i < 3; i++) { const x = -8 + i * 8; if (Math.abs(x) < 3) continue; mesh(bx(2.6, .08, 1), mat('#8a5a3a'), x, .76, 171, decor); mesh(bx(2.6, .06, .35), mat('#8a5a3a'), x, .45, 170.3, decor, false); mesh(bx(2.6, .06, .35), mat('#8a5a3a'), x, .45, 171.7, decor, false); if (typeof registerSeat === 'function') registerSeat(x, 171, 0, .8, 2.6, 1, 'Banco da cantina'); else addCol(x, 171, 2.6, 1.4); }
   // Ponto de Candongueiros (Viana)
   groundPatch(-176, 112.5, -124, 137, '#5b5d61', .03);
   for (let i = 0; i < 4; i++) mesh(bx(.25, .03, 6), mat('#ffffff'), -164 + i * 9 - 4.5, .05, 131, decor, false);
@@ -555,7 +554,7 @@ function v3Build() {
   V3.signK = sign('PONTO DE CANDONGUEIROS', 10, '#1f63c9', '#ffffff', 'VIANA · MUTAMBA · KILAMBA · CAZENGA', -150, 4.6, 119.35, Math.PI);
   [-1, 1].forEach(s => mesh(cyl(.1, .1, 4.2, 6), mat('#888'), -150 + s * 4.6, 2.1, 119.5, decor, false));
   // vans azul e branco estacionadas
-  [-164, -155, -146, -137].forEach((x, i) => { const v = vanModel(); v.position.set(x, 0, 131); v.rotation.y = Math.PI / 2 + (i % 2 ? .06 : -.05); decor.add(v); addCol(x, 131, 2.2, 4.6); });
+  [-164, -155, -146, -137].forEach((x, i) => { const v = vanModel(); v.position.set(x, 0, 131); v.rotation.y = Math.PI / 2 + (i % 2 ? .06 : -.05); decor.add(v); if (typeof addVehicleCollider === 'function') addVehicleCollider(v); else addCol(x, 131, 2.2, 4.6); });
   // bancas das zungueiras (bacias coloridas e guarda-sol)
   [[-171, 119], [-167, 124.5], [-131, 119], [-128.5, 124.5]].forEach(([x, z], i) => {
     mesh(bx(2, .8, 1.1), mat('#8a6a48'), x, .4, z, decor); addCol(x, z, 2.2, 1.3);

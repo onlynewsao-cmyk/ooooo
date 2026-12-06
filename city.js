@@ -252,15 +252,64 @@ function treeA(x, z, s = 1) { // acácia / árvore de rua
   addCol(x, z, .5, .5);
 }
 function carModel(col) {
-  const g = new T.Group(), body = mat(col || pick(['#f2f2f2', '#151515', '#c8102e', '#1f63c9', '#9aa0a6', '#2e8b57', '#e8b923']), { roughness: .35, metalness: .35 });
-  mesh(bx(4, .7, 1.8), body, 0, .65, 0, g);
-  const cab = mesh(bx(2.2, .65, 1.6), body, -.2, 1.3, 0, g);
-  mesh(bx(2.25, .5, 1.62), mat('#1b2530', { roughness: .1, metalness: .6 }), -.2, 1.32, 0, g, false);
-  [[-1.3, 1], [1.3, 1], [-1.3, -1], [1.3, -1]].forEach(([wx, s]) => { const w = mesh(cyl(.34, .34, .24, 12), mat('#141414'), wx, .34, s * .86, g); w.rotation.x = Math.PI / 2; });
-  mesh(bx(.05, .16, .4), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .6 }), 2.01, .75, .6, g, false);
-  mesh(bx(.05, .16, .4), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .6 }), 2.01, .75, -.6, g, false);
-  mesh(bx(.05, .14, .35), mat('#c8102e', { emissive: '#c8102e', emissiveIntensity: .5 }), -2.01, .8, .6, g, false);
-  mesh(bx(.05, .14, .35), mat('#c8102e', { emissive: '#c8102e', emissiveIntensity: .5 }), -2.01, .8, -.6, g, false);
+  const g = new T.Group();
+  const paint = mat(col || pick(['#f2f2f2', '#151515', '#c8102e', '#1f63c9', '#9aa0a6', '#2e8b57', '#e8b923']), { roughness: .3, metalness: .32 });
+  const glass = mat('#142635', { roughness: .13, metalness: .45 });
+  const trim = mat('#171a1e', { roughness: .65, metalness: .18 });
+  const chrome = mat('#aeb7be', { roughness: .28, metalness: .82 });
+  const tire = mat('#17191c', { roughness: .92 });
+  const alloy = mat('#9da7ad', { roughness: .32, metalness: .8 });
+  const head = mat('#fff2b8', { roughness: .28, emissive: '#ffe9a0', emissiveIntensity: .7 });
+  const tail = mat('#b51e31', { roughness: .32, emissive: '#7d0918', emissiveIntensity: .45 });
+  const plate = mat('#e7e5de', { roughness: .8 });
+  const profile = new T.Shape();
+  profile.moveTo(-2.08, .27); profile.lineTo(-2.12, .68); profile.quadraticCurveTo(-2.1, .82, -1.9, .88);
+  profile.lineTo(-1.28, 1.02); profile.lineTo(-.98, 1.38); profile.quadraticCurveTo(-.84, 1.48, -.62, 1.48);
+  profile.lineTo(.22, 1.48); profile.quadraticCurveTo(.48, 1.46, .67, 1.27); profile.lineTo(1.13, .98);
+  profile.lineTo(1.84, .86); profile.quadraticCurveTo(2.08, .8, 2.12, .62); profile.lineTo(2.08, .3); profile.closePath();
+  const shellGeo = new T.ExtrudeGeometry(profile, { depth: 1.82, steps: 1, bevelEnabled: true, bevelSegments: 1, bevelSize: .035, bevelThickness: .025 });
+  shellGeo.translate(0, 0, -.91); mesh(shellGeo, paint, 0, 0, 0, g);
+  // Capot, coffre et tejadilho dão planos de carroçaria em vez de um único bloco.
+  mesh(bx(1.12, .055, 1.66), paint, 1.35, .94, 0, g, false);
+  mesh(bx(.76, .055, 1.64), paint, -1.66, .94, 0, g, false);
+  mesh(bx(1.08, .075, 1.42), paint, -.18, 1.47, 0, g, false);
+  // Para-brisas inclinados e vidro lateral escurecido.
+  const wf = mesh(bx(.045, .57, 1.48), glass, .9, 1.13, 0, g, false); wf.rotation.z = .98;
+  const wr = mesh(bx(.045, .62, 1.4), glass, -1.11, 1.2, 0, g, false); wr.rotation.z = -.67;
+  const sunroof = mesh(bx(.48, .025, .62), glass, -.18, 1.516, 0, g, false);
+  sunroof.material = glass;
+  [-1, 1].forEach(side => {
+    const z = side * .955;
+    mesh(bx(.57, .34, .035), glass, -.08, 1.205, z, g, false);
+    mesh(bx(.39, .34, .035), glass, -.68, 1.205, z, g, false);
+    [-.43, .23, -.91].forEach(x => mesh(bx(.075, .41, .045), paint, x, 1.22, side * .97, g, false));
+    mesh(bx(.95, .035, .045), chrome, -.34, 1.015, side * .975, g, false);
+    mesh(bx(2.55, .11, .08), trim, -.02, .42, side * .955, g, false);
+    mesh(bx(.17, .045, .025), chrome, -.08, .86, side * .98, g, false);
+    mesh(bx(.12, .05, .08), paint, .48, 1.05, side * .955, g, false);
+    mesh(bx(.17, .11, .15), paint, .56, 1.11, side * 1.015, g, false);
+    mesh(bx(.026, .38, .018), trim, .45, .71, side * .975, g, false);
+  });
+  // Para-choques, grelha, matrícula e faróis dianteiros/traseiros.
+  mesh(bx(.16, .16, 1.82), trim, 2.13, .4, 0, g, false);
+  mesh(bx(.04, .045, 1.45), chrome, 2.2, .45, 0, g, false);
+  mesh(bx(.055, .22, .62), trim, 2.16, .64, 0, g, false);
+  [.57, .64, .71].forEach(y => mesh(bx(.025, .018, .48), chrome, 2.2, y, 0, g, false));
+  mesh(bx(.035, .11, .36), plate, 2.18, .51, 0, g, false);
+  [-.61, .61].forEach(z => {
+    mesh(bx(.09, .16, .39), head, 2.16, .77, z, g, false);
+    mesh(bx(.08, .055, .1), mat('#ffb52c', { emissive: '#ff8c20', emissiveIntensity: .4 }), 2.16, .68, Math.sign(z) * .82, g, false);
+    mesh(bx(.09, .19, .34), tail, -2.16, .75, z, g, false);
+  });
+  mesh(bx(.14, .15, 1.82), trim, -2.13, .39, 0, g, false);
+  mesh(bx(.035, .1, .32), plate, -2.18, .5, 0, g, false);
+  // Pneus com jantes e cubos metálicos visíveis dos dois lados.
+  [-1.32, 1.28].forEach(x => [-1, 1].forEach(side => {
+    const wheel = mesh(cyl(.35, .35, .24, 16), tire, x, .35, side * .92, g); wheel.rotation.x = Math.PI / 2;
+    const rim = mesh(cyl(.215, .215, .035, 16), alloy, x, .35, side * 1.045, g, false); rim.rotation.x = Math.PI / 2;
+    const hub = mesh(cyl(.075, .075, .045, 12), chrome, x, .35, side * 1.068, g, false); hub.rotation.x = Math.PI / 2;
+  }));
+  g.userData.vehicleBounds = { length: 4.36, width: 2.14, height: 1.55 };
   return g;
 }
 function wallRect(x0, z0, x1, z1, h, m, gap, gateN) { // muro com portão (+z, ou -z se gateN)
@@ -629,7 +678,7 @@ function buildWorld() {
   const lane = (x0, z0, x1, z1, col) => mesh(bx(x1 - x0, .04, z1 - z0), mat(col, { roughness: .95 }), (x0 + x1) / 2, .02, (z0 + z1) / 2, decor, false);
   const lanes = (cx, col, zc = 85, zw = 7) => { [-7.75, 7.75].forEach(o => lane(cx + o - 2.25, HZ0, cx + o + 2.25, HZ1, col)); lane(cx - 22, zc - zw / 2, cx + 22, zc + zw / 2, col); };
   const hedge = (x, z, w, d, h = .9) => { mesh(bx(w, h, d), mat('#3f7d2c', { roughness: .95 }), x, h / 2, z, decor); addCol(x, z, w, d); };
-  const bench = (x, z, ry = 0) => { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; decor.add(g); mesh(bx(1.8, .12, .5), mat('#8a5a3a'), 0, .5, 0, g); mesh(bx(1.8, .45, .1), mat('#8a5a3a'), 0, .8, -.22, g); [-.75, .75].forEach(o => mesh(bx(.1, .5, .45), mat('#444'), o, .25, 0, g)); };
+  const bench = (x, z, ry = 0) => { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; decor.add(g); mesh(bx(1.8, .12, .5), mat('#8a5a3a'), 0, .5, 0, g); mesh(bx(1.8, .45, .1), mat('#8a5a3a'), 0, .8, -.22, g); [-.75, .75].forEach(o => mesh(bx(.1, .5, .45), mat('#444'), o, .25, 0, g)); if (typeof registerSeat === 'function') registerSeat(x, z, ry, .5, 1.8, .5, 'Banco'); };
   const zMon = (zid, x, z = 69.4) => { // placa-monumento do bairro (muro baixo pintado)
     const Z = zonaCasa(zid);
     mesh(bx(7.4, 1.6, .6), mat('#efe9dc'), x, .8, z, decor); addCol(x, z, 7.4, .6);
@@ -778,7 +827,7 @@ function buildWorld() {
     for (let k = 0; k < path.length; k++) { const a = path[k], b = path[(k + 1) % path.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, L, s: total }); total += L; }
     const isVan = i % 3 === 0, g = isVan ? vanModel() : carModel(); g.scale.multiplyScalar(BODY_S); worldScene.add(g);
     const v = { g, segs, total, d: (i * .37 % 1) * total, speed: 10 + Math.random() * 5,
-      halfLength: (isVan ? 2.22 : 2.02) * BODY_S, halfWidth: (isVan ? .99 : .9) * BODY_S };
+      halfLength: (isVan ? 2.3 : 2.22) * BODY_S, halfWidth: (isVan ? 1.12 : 1.1) * BODY_S };
     vans.push(v); trafficInit(v);
   }
 

@@ -456,7 +456,7 @@ const AULAS = [
 const CURSOS7 = [
   { id: 'cinfo', t: 'Informática na Prática', mods: ['info1', 'info2', 'info3'], ef: '+30% nos trabalhos freelance e +3% no salário' },
   { id: 'cnego', t: 'Gestão e Finanças', mods: ['fin1', 'fin2', 'neg1'], ef: '+3% no salário e +5% no lucro dos negócios' },
-  { id: 'ccom', t: 'Comunicação Profissional', mods: ['ing1', 'port1', 'mkt1'], ef: '+3% no salário e mais seguidores' },
+  { id: 'ccom', t: 'Comunicação Profissional', mods: ['ing1', 'port1', 'mkt1'], ef: '+3% no salário' },
   { id: 'ccid', t: 'Cultura Geral e Cidadania', mods: ['hist1', 'geo1', 'saude1'], ef: '+3% no salário e +saúde' },
 ];
 const AU = { a: null, i: 0, t: 0, raf: 0, tts: true, quiz: null, prem: null, dev: 'phone' };
@@ -544,4 +544,4 @@ function auFim() {
 }
 onlineClass = function (premium) { if (G.tel < 2 && !G.bens.includes('portatil')) return toast('Precisas de smartphone ou portátil.'); auOpen(); };
 /* cada certificado conta no salário (máx. 4) */
-(function () { const _s = salario; salario = function (e) { const v = _s.apply(this, arguments); try { const j = job(e.id); if (j.informal || j.varFama || j.varSeg) return v; const n = Math.min(4, (G.aulas && G.aulas.certs || []).length); return Math.round(v * (1 + n * .03)); } catch (x) { return v; } }; })();
+(function () { const _s = salario; salario = function (e) { const v = _s.apply(this, arguments); try { const j = job(e.id); if (j.informal || j.varFama) return v; const n = Math.min(4, (G.aulas && G.aulas.certs || []).length); return Math.round(v * (1 + n * .03)); } catch (x) { return v; } }; })();

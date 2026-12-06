@@ -270,8 +270,11 @@ const V4_REQL = r => {
   if (r.limpo) add('limpo', 'Registo criminal limpo');
   if (r.mar) add('mar', 'Viver numa cidade com mar');
   if (r.treinos) add('treinos', `${r.treinos} treinos (tens ${G.treinos})`);
-  if (r.seguidores) add('seguidores', `${numShort(r.seguidores)} seguidores`);
-  const known = ['idade', 'maxIdade', 'edu', 'area', 'curso', 'tecnico', 'carta', 'bem', 'tel', 'mestrado', 'limpo', 'mar', 'treinos', 'seguidores'];
+  if (r.formacao) {
+    const nomes = Object.entries(r.formacao).map(([id, n]) => `${(typeof v3Curso === 'function' && v3Curso(id) ? v3Curso(id).t : id)} nível ${n}`).join(' e ');
+    add('formacao', nomes);
+  }
+  const known = ['idade', 'maxIdade', 'edu', 'area', 'curso', 'tecnico', 'carta', 'bem', 'tel', 'mestrado', 'limpo', 'mar', 'treinos', 'formacao'];
   const rest = Object.keys(r).filter(k => !known.includes(k));
   if (rest.length) { const f = reqOk(Object.fromEntries(rest.map(k => [k, r[k]]))); f.forEach(t => L.push({ t, ok: false })); }
   if (!L.length) L.push({ t: 'Sem requisitos especiais', ok: true });
@@ -310,7 +313,7 @@ const V4K = {
   },
   job(id) {
     const j = job(id), f = reqOk(j.req), mine = (G.emprego && G.emprego.id === id) || (G.part && G.part.id === id);
-    const s = j.varFama || j.varSeg ? 0 : salario({ id, nivel: 0 }), top = j.niv && s ? salario({ id, nivel: j.niv.length - 1 }) : s;
+    const s = j.varFama ? 0 : salario({ id, nivel: 0 }), top = j.niv && s ? salario({ id, nivel: j.niv.length - 1 }) : s;
     const pros = [], cons = [];
     if (j.informal) { pros.push('Começas já, sem papéis'); cons.push('Rendimento informal: o banco não conta para crédito'); } else pros.push('Contrato formal: conta para crédito e reforma');
     if (j.part) pros.push('Part-time: dá para conciliar com os estudos');
@@ -325,7 +328,7 @@ const V4K = {
       price: s ? kzShort(s / 12) + '/mês' : 'variável',
       keys: [f.length ? [`✗ ${f.length} requisito${f.length > 1 ? 's' : ''}`, 'no'] : ['✓ Requisitos', 'ok']].concat(j.niv ? [[`${j.niv.length} níveis`]] : []).concat(j.part ? [['Part-time']] : []),
       desc: `${j.ico} <b>${j.t}</b> — ${j.cat}. ${j.niv ? `Começas como <b>${j.niv[0]}</b> e, com bom desempenho e anos de casa, podes ser promovido(a).` : 'Trabalho sem escada de carreira: o salário sobe com aumentos e experiência.'}`,
-      stats: [{ l: 'Salário inicial', v: s, txt: s ? kzShort(s) + '/ano' : (j.varFama ? 'Varia com a fama' : 'Varia com seguidores') }, { l: 'Líquido (IRT+INSS)', v: s && !j.informal ? s - vrIRT(s) - Math.round(s * .03) : s, txt: s ? (j.informal ? 'sem descontos (informal)' : '≈' + kzShort(s - vrIRT(s) - Math.round(s * .03)) + '/ano') : '—' }, { l: 'Por mês', v: s / 12, txt: s ? kzShort(s / 12) : '—' },
+      stats: [{ l: 'Salário inicial', v: s, txt: s ? kzShort(s) + '/ano' : (j.varFama ? 'Varia com a fama' : '—') }, { l: 'Líquido (IRT+INSS)', v: s && !j.informal ? s - vrIRT(s) - Math.round(s * .03) : s, txt: s ? (j.informal ? 'sem descontos (informal)' : '≈' + kzShort(s - vrIRT(s) - Math.round(s * .03)) + '/ano') : '—' }, { l: 'Por mês', v: s / 12, txt: s ? kzShort(s / 12) : '—' },
         { l: 'Topo da carreira', v: top || 0, txt: top ? kzShort(top) + '/ano' : '—' }, { l: 'Níveis de carreira', v: j.niv ? j.niv.length : 1, txt: String(j.niv ? j.niv.length : 1), pct: (j.niv ? j.niv.length : 1) / 5 * 100 }],
       career: j.niv, careerT: 'Carreira', pros, cons, reqs: V4_REQL(j.req || {}),
       acts: [{ l: mine ? '✓ Já trabalhas aqui' : '📨 Candidatar-me', code: `applyJob('${id}')`, pri: true, dis: f.length > 0 || mine, why: f.length ? 'Falta: ' + f.join(', ') : '',
@@ -455,7 +458,7 @@ function v4VagasUI() {
   const all = JOBS.filter(j => !j.hidden), cats = [...new Set(all.map(j => j.cat))], f = V4.f.job || 'posso';
   h += v4Filt('job', [['posso', '✅ Posso já'], ['top', '💰 Melhor pagos'], ['todas', 'Todas']].concat(cats.map(c => [c, c])), 'posso');
   let js = all;
-  const sal = j => j.varFama || j.varSeg ? 0 : salario({ id: j.id, nivel: 0 });
+  const sal = j => j.varFama ? 0 : salario({ id: j.id, nivel: 0 });
   if (f === 'posso') js = js.filter(j => !reqOk(j.req).length).sort((a, b) => sal(b) - sal(a));
   else if (f === 'top') js = js.slice().sort((a, b) => sal(b) - sal(a));
   else if (f !== 'todas') js = js.filter(j => j.cat === f);
@@ -579,7 +582,6 @@ function v4PfHTML() {
   const badges = [];
   if (d && d.pol) badges.push('<em class="b">🚔 Agente em serviço</em>');
   if (d && d.wl) badges.push(`<em class="r">Procurado(a) ${vrStarsF(d.wl)}</em>`);
-  if (v && v.verificado) badges.push('<em class="b">✔ Verificado(a)</em>');
   if (v && v.origem === 'rua') badges.push('<em class="y">🌧️ Nasceu na rua</em>');
   if (d && d.rel === 'amigos') badges.push('<em class="g">🤝 Kamba</em>');
   if (d && d.grupo) badges.push(`<em>👥 [${esc(d.grupo.tag)}] ${esc(d.grupo.nome)}</em>`);
@@ -593,7 +595,7 @@ function v4PfHTML() {
     if (P.err) h += `<div class="sd4c">${noteBox('⚠️ ' + esc(P.err), true)}</div>`;
     if (v) {
       const it = (l, x) => `<div><small>${l}</small><b>${x}</b></div>`;
-      h += `<div class="pf4g">${it('Idade', v.idade + ' anos')}${it('Província', esc(v.prov || '—'))}${it('Respeito', '⭐ ' + d.rep)}${it('Trabalho', esc(jobT))}${it('Estudos', v.estudo ? esc(String(v.estudo).split(' — ')[0]) : esc(EDU[v.edu] || '—'))}${it('Património', v.pat)}${it('Casa', esc(casaTx))}${it('Amor', amor)}${it('Kambas', d.amigos)}${it('Seguidores', numShort(v.seg))}${it('Conquistas', '🏆 ' + v.conq)}${it('Filhos', v.filhos)}${v.negocios || v.grupoEmp ? it('Empresas', v.grupoEmp ? esc(v.grupoEmp) : v.negocios + ' negócio(s)') : ''}${v.diplomas || v.cursos.length ? it('Diplomas', (v.cursos.length + v.diplomas) + (v.mestrado ? ' + mestrado' : '')) : ''}${it('Membro desde', d.desde ? new Date(d.desde * 1000).toLocaleDateString('pt-PT', { month: 'short', year: 'numeric' }) : '—')}</div>`;
+      h += `<div class="pf4g">${it('Idade', v.idade + ' anos')}${it('Província', esc(v.prov || '—'))}${it('Respeito', '⭐ ' + d.rep)}${it('Trabalho', esc(jobT))}${it('Estudos', v.estudo ? esc(String(v.estudo).split(' — ')[0]) : esc(EDU[v.edu] || '—'))}${it('Património', v.pat)}${it('Casa', esc(casaTx))}${it('Amor', amor)}${it('Kambas', d.amigos)}${it('Conquistas', '🏆 ' + v.conq)}${it('Filhos', v.filhos)}${v.negocios || v.grupoEmp ? it('Empresas', v.grupoEmp ? esc(v.grupoEmp) : v.negocios + ' negócio(s)') : ''}${v.diplomas || v.cursos.length ? it('Diplomas', (v.cursos.length + v.diplomas) + (v.mestrado ? ' + mestrado' : '')) : ''}${it('Membro desde', d.desde ? new Date(d.desde * 1000).toLocaleDateString('pt-PT', { month: 'short', year: 'numeric' }) : '—')}</div>`;
       const bar = (l, x, c) => `<div>${l} ${x}<div class="bar"><i style="width:${x}%;background:${c}"></i></div></div>`;
       h += `<div class="pf4bars">${bar('Fama', v.fama, '#ffcb00')}${bar('Karma', v.karma, '#2ecc71')}${bar('Aparência', v.aparencia, '#ff6ba8')}</div>`;
       if (v.crimes || v.prisoes || v.presos) h += `<div class="pf4sv" style="font-size:11px;color:var(--mut);margin-top:8px">📜 Ficha: ${v.crimes} crime(s) · ${v.prisoes} prisão(ões) · ${v.presos} detenção(ões) feitas</div>`;
@@ -752,6 +754,14 @@ function v4Event(e) {
       else if (e.a === 'segue') ban('➕', e.de, 'começou a seguir-te na Bwé Social', e.id);
       addLog(`${e.a === 'like' ? '❤️' : '➕'} <b>${esc(e.de)}</b> ${e.a === 'like' ? 'gostou da tua publicação' : 'começou a seguir-te'} na Bwé Social.`);
       if (typeof BWEL !== 'undefined') { BWEL.ts = 0; if (BWEL.meu && e.a === 'segue') BWEL.meu.fol++; }
+      try { if (typeof SND !== 'undefined') SND.play('notif'); } catch (x) { }
+      return true;
+    }
+    case 'trend': {
+      if (e.a === 'like') ban('❤️', e.de, `gostou da tua participação ${esc(e.tag || '#TrendAO')}` , e.id);
+      else ban('🤝', e.de, `fez contigo o desafio ${esc(e.tag || '#TrendAO')}`, e.id);
+      addLog(`${e.a === 'like' ? '❤️' : '🤝'} <b>${esc(e.de)}</b> ${e.a === 'like' ? 'gostou da tua participação' : 'juntou-se a ti no desafio'} ${esc(e.tag || '#TrendAO')}.`);
+      if (typeof trendRefresh === 'function' && phoneApp === 'kuia') trendRefresh(true);
       try { if (typeof SND !== 'undefined') SND.play('notif'); } catch (x) { }
       return true;
     }

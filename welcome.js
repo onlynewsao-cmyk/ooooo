@@ -24,6 +24,7 @@ function welcomeLoadLinks(force = false) {
     if (d.ok) WELCOME_LINKS = Array.isArray(d.links) ? d.links : [];
     else WELCOME_LINKS = [];
     if (panelId === 'welcome' || panelId === 'cidade') renderPanel(true);
+    if (typeof phoneApp !== 'undefined' && phoneApp === 'comunidade' && typeof renderPhone === 'function') renderPhone(true);
   });
 }
 const welcomePlatform = p => ({ whatsapp: ['🟢', 'WhatsApp'], facebook: ['🔵', 'Facebook'], discord: ['🟣', 'Discord'], telegram: ['🩵', 'Telegram'], instagram: ['🟠', 'Instagram'], other: ['🔗', 'Comunidade'] }[p] || ['🔗', 'Comunidade']);
@@ -45,10 +46,22 @@ function welcomeLinksUI() {
   }
   return h;
 }
+if (typeof APPS !== 'undefined' && !APPS.some(a => a.id === 'comunidade')) {
+  const i = APPS.findIndex(a => a.id === 'bwe');
+  APPS.splice(i < 0 ? APPS.length : i + 1, 0, { id: 'comunidade', ico: '🌐', t: 'Comunidade', bg: 'linear-gradient(135deg,#20b56b,#1285a0)', tel: 2 });
+}
+if (typeof PHONE_VIEWS !== 'undefined') PHONE_VIEWS.comunidade = () => {
+  welcomeLoadLinks(); // usa cache local e volta a sincronizar no máximo a cada 30 segundos
+  return apHead('Comunidade', 'Grupos, canais e redes oficiais')
+    + '<p class="apnote">Abre os grupos e canais oficiais da comunidade. Os endereços são publicados pela administração e abrem fora do jogo.</p>'
+    + `<button class="pbtn sm" onclick="welcomeLoadLinks(true)">🔄 Actualizar ligações</button>`
+    + welcomeLinksUI();
+};
 async function welcomeSaveLinks(links) {
   const d = await welcomeApi('save_links', { links });
   if (!d.ok) return toast('❌ ' + esc(d.erro || 'Não foi possível guardar.'));
   WELCOME_LINKS = d.links || []; WELCOME_LINKS_AT = Date.now(); toast('✅ Ligações da comunidade actualizadas.'); renderPanel(true);
+  if (typeof phoneApp !== 'undefined' && phoneApp === 'comunidade' && typeof renderPhone === 'function') renderPhone(true);
 }
 function welcomeAddLink() {
   const name = (document.getElementById('welcomeLinkName') || {}).value || '';

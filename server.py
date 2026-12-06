@@ -8,7 +8,7 @@ Só usa a biblioteca padrão do Python 3 (sem instalações).
 
 API (JSON):
   GET  /api/ping
-  POST /api/register  {nome, email, senha, adulto, avatar}
+  POST /api/register  {nome, email, senha, adulto, avatar, convite?}
   POST /api/login     {email, senha}
   GET  /api/me                       (Authorization: Bearer <token>)
   POST /api/save      {save, meta}   (Authorization: Bearer <token>)
@@ -23,7 +23,8 @@ API (JSON):
   POST /api/crime     {tipo, alvo?}                         crime (PvP ou contra a cidade) -> nível de procurado
   POST /api/prender   {alvo}                                agente em serviço prende um procurado (< 5 m)
   POST /api/fianca    {}                                    sair da cadeia (o cliente paga a fiança)
-  POST /api/amigos    {op: list|add|del, fid?|nick?}        amigos (pedido + aceitação)
+  POST /api/amigos    {op: list|add|del|invite, fid?|nick?} amigos e convites de amizade
+  POST /api/trends     {op: feed|submit|like, ...}          trends e desafios diários da comunidade
   POST /api/grupo     {op: lista|meu|criar|entrar|sair|expulsar, ...}   gangues, empresas, clubes, partidos, famílias
   POST /api/pol       {op: estado|candidatar|votar|desistir, ...}       eleições para Governador(a) de Luanda
 """
@@ -53,6 +54,8 @@ SMS_T = {}            # uid -> últimos envios de SMS (limite de ritmo)
 NEWS = deque(maxlen=80)    # acontecimentos reais do jogo: {n, t, ts}
 NEWS_T = {}           # uid -> ts da última notícia publicada (1 a cada 5 min)
 BWEP_T = {}           # uid -> ts da última publicação na Bwé Social (1 a cada 90 s)
+BWE_IMG_MAX_BYTES = 80_000
+BWE_IMG_MAX_CHARS = 110_000
 LEAD = {}             # uid -> [nome, kz, fama]  (atualizado em cada /api/save)
 MP_TIMEOUT = 25   # rede móvel real tem falhas; só expira quem some mesmo
 PERTO = 35           # metros: alcance do chat "perto"
@@ -106,6 +109,22 @@ def _num(v, lo, hi):
     return max(lo, min(hi, v)) if v == v else 0.0
 
 
+def _bwe_image(value):
+    """validates a small JPEG data URL used by real-player Bwé Social posts"""
+    if not isinstance(value, str) or len(value) > BWE_IMG_MAX_CHARS:
+        return None
+    match = re.fullmatch(r'data:image/jpeg;base64,([A-Za-z0-9+/]+={0,2})', value)
+    if not match:
+        return None
+    try:
+        raw = base64.b64decode(match.group(1), validate=True)
+    except Exception:
+        return None
+    if not (100 <= len(raw) <= BWE_IMG_MAX_BYTES) or not raw.startswith(b'\xff\xd8\xff') or not raw.endswith(b'\xff\xd9'):
+        return None
+    return value
+
+
 def _sys(txt, sh=None):
     SEQ[0] += 1
     CHAT.append({'id': SEQ[0], 'uid': 0, 'nick': '', 'txt': txt, 'room': '*', 't': time.time(), 'sys': 1, '_sh': sh})
@@ -134,6 +153,21 @@ PFC = {}       # cache de perfis: uid -> (t, dados)
 DESP = {}      # (desafiante, desafiado) -> desafio pendente
 PRESENTES = ('flores', 'chocolate', 'gasosa', 'perfume', 'relogio', 'pano', 'telemovel', 'carro')
 DESAFIOS = ('braco', 'quiz', 'danca', 'corrida')
+TREND_LOCK = threading.RLock()   # serializa actualizações do quadro no processo; o PostgreSQL também bloqueia a linha partilhada
+TREND_CHALLENGES = (
+    {'id': 'kuduro', 'tag': '#KuduroChallenge', 'title': 'Passinho do Candongueiro', 'ico': '💃',
+     'prompt': 'Conta como seria o teu passinho de kuduro e desafia a banda.'},
+    {'id': 'humor', 'tag': '#HumorAO', 'title': 'A vida na banda', 'ico': '😂',
+     'prompt': 'Conta uma história engraçada da vida em Angola.'},
+    {'id': 'luanda', 'tag': '#LuandaVibes', 'title': 'O teu canto favorito', 'ico': '🌅',
+     'prompt': 'Descreve um momento do teu dia e o lugar onde aconteceu.'},
+    {'id': 'carreira', 'tag': '#CarreiraAO', 'title': 'Dica de carreira', 'ico': '💡',
+     'prompt': 'Partilha uma dica que aprendeste na escola ou no trabalho.'},
+    {'id': 'estrada', 'tag': '#AngolaEmRota', 'title': 'Angola em rota', 'ico': '🧭',
+     'prompt': 'Faz uma viagem no jogo e descreve a província onde chegaste.', 'travel': True},
+    {'id': 'kamba', 'tag': '#PasseioComKambas', 'title': 'Passeio com um kamba', 'ico': '🤝',
+     'prompt': 'Encontra um kamba online perto de ti e conta como passearam juntos.', 'friend': True},
+)
 SOC_ACOES = ('acenar', 'abracar', 'dancar', 'respeito', 'bebida', 'elogio', 'visita')
 KZ_MAX, KZ_DIA = 5_000_000, 20_000_000
 IPSALT = os.environ.get('IP_SALT', 'pe3d-kianda-ao')   # sal para não guardar IPs em claro
@@ -184,7 +218,7 @@ def _pf_extract(sv):
         'reformado': bool(g.get('reformado')), 'estudo': sv_(est.get('t'), 60) if est else None, 'edu': int(_num(g.get('edu'), 0, 9)),
         'cursos': [sv_(c, 20) for c in (g.get('cursosFeitos') or [])[:8]], 'mestrado': bool(g.get('mestrado')), 'tecnicos': len(g.get('tecnicos') or []),
         'fama': int(_num(st.get('fama'), 0, 100)), 'karma': int(_num(st.get('karma'), 0, 100)), 'aparencia': int(_num(st.get('aparencia'), 0, 100)),
-        'seg': int(_num(g.get('seg'), 0, 1e10)), 'verificado': bool(g.get('verificado')), 'negocios': len(g.get('negocios') or []),
+        'negocios': len(g.get('negocios') or []),
         'grupoEmp': sv_((g.get('grupo') or {}).get('nome'), 40) if isinstance(g.get('grupo'), dict) else None, 'imoveis': len(ims),
         'bens': [sv_(b, 16) for b in (g.get('bens') or [])[:40]], 'tel': int(_num(g.get('tel'), 0, 9)),
         'parceiro': {'nome': sv_(par.get('nome'), 30), 'casado': bool(par.get('casado')), 'uid': int(_num(par.get('uid'), 0, 1e12)) or None} if par else None,
@@ -1518,6 +1552,24 @@ class H(SimpleHTTPRequestHandler):
         if p == '/api/amigos':
             op = str(d.get('op') or 'list')
             with db() as c:
+                if op == 'invite':
+                    own_key = f'amigo:convite_uid:{uid}'
+                    saved = c.execute('SELECT v FROM kv WHERE k=?', (own_key,)).fetchone()
+                    token, expires = '', 0.0
+                    try:
+                        old = json.loads(saved[0]) if saved and saved[0] else {}
+                        token, expires = str(old.get('token') or ''), float(old.get('exp') or 0)
+                    except Exception:
+                        pass
+                    if token and expires <= now:
+                        c.execute('DELETE FROM kv WHERE k=?', ('amigo:convite:' + token,))
+                    if not token or expires <= now:
+                        token = secrets.token_urlsafe(16)
+                        expires = now + 30 * 86400
+                        payload = json.dumps({'uid': uid, 'exp': expires}, separators=(',', ':'))
+                        c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', ('amigo:convite:' + token, payload))
+                        c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', (own_key, json.dumps({'token': token, 'exp': expires}, separators=(',', ':'))))
+                    return J({'ok': True, 'token': token, 'exp': expires, 'nick': _nome(c, uid)})
                 if op in ('add', 'del'):
                     fid = int(_num(d.get('fid'), 0, 1e12))
                     if not fid and d.get('nick'):
@@ -2015,15 +2067,37 @@ class H(SimpleHTTPRequestHandler):
                                      json.dumps(d.get('avatar') or {}), time.time()))
                 except pedb.IntegrityError:
                     return self.send_json(409, {'erro': 'Já existe uma conta com este e-mail.'})
+                new_uid = cur.lastrowid
                 tok = secrets.token_urlsafe(32)
-                c.execute('INSERT INTO sessions VALUES(?,?,?)', (tok, cur.lastrowid, time.time()))
-                _ident_note(self, c, cur.lastrowid, str(d.get('dv') or '')[:32], time.time())
+                c.execute('INSERT INTO sessions VALUES(?,?,?)', (tok, new_uid, time.time()))
+                _ident_note(self, c, new_uid, str(d.get('dv') or '')[:32], time.time())
+                invite_from = None
+                invite_code = re.sub(r'[^A-Za-z0-9_-]', '', str(d.get('convite') or ''))[:64]
+                if invite_code:
+                    inv = c.execute('SELECT v FROM kv WHERE k=?', ('amigo:convite:' + invite_code,)).fetchone()
+                    try:
+                        invd = json.loads(inv[0]) if inv and inv[0] else {}
+                        inviter = int(invd.get('uid') or 0)
+                        expires = float(invd.get('exp') or 0)
+                    except Exception:
+                        inviter, expires = 0, 0
+                    if inviter and inviter != new_uid and expires > time.time() and not c.execute('SELECT 1 FROM amigos WHERE (uid=? AND fid=?) OR (uid=? AND fid=?)', (new_uid, inviter, inviter, new_uid)).fetchone():
+                        dono = c.execute('SELECT id,nome FROM users WHERE id=?', (inviter,)).fetchone()
+                        if dono:
+                            created = c.execute('INSERT OR IGNORE INTO amigos(uid,fid,ok,criado) VALUES(?,?,0,?)', (new_uid, inviter, time.time()))
+                            invite_from = dono['nome']
+                            if created.rowcount:
+                                ev = {'t': 'pedido', 'de': nome, 'id': new_uid}
+                                if inviter in PLAYERS:
+                                    q = EVQ.setdefault(inviter, []); q.append(ev); del q[:-20]
+                                elif CLUSTER:
+                                    c.execute('INSERT INTO evq(uid,e,t) VALUES(?,?,?)', (inviter, json.dumps(ev, ensure_ascii=False), time.time()))
                 if email in ADMIN_EMAILS or email == DEV_EMAIL:
-                    c.execute('UPDATE users SET adm=1 WHERE id=?', (cur.lastrowid,))
-                    ADMC.pop(cur.lastrowid, None)
-                u = c.execute('SELECT * FROM users WHERE id=?', (cur.lastrowid,)).fetchone()
+                    c.execute('UPDATE users SET adm=1 WHERE id=?', (new_uid,))
+                    ADMC.pop(new_uid, None)
+                u = c.execute('SELECT * FROM users WHERE id=?', (new_uid,)).fetchone()
                 _stat('reg', 1, c)
-                return self.send_json(200, {'token': tok, 'user': public(u), 'save': None, 'meta': None})
+                return self.send_json(200, {'token': tok, 'user': public(u), 'save': None, 'meta': None, 'invite_from': invite_from})
             if p == '/api/login':
                 ip = self.client_address[0]
                 if not _rl_ok('log', ip, 10, 300):
@@ -2422,6 +2496,9 @@ class H(SimpleHTTPRequestHandler):
                     c.execute('UPDATE users SET adulto=? WHERE id=?', (1 if d['adulto'] else 0, u['id']))
                 u = c.execute('SELECT * FROM users WHERE id=?', (u['id'],)).fetchone()
                 return self.send_json(200, {'user': public(u)})
+            if p == '/api/trends':
+                with TREND_LOCK:
+                    return self.trends(c, u, d)
             if p == '/api/bwe':
                 # Bwé Social AO VIVO: publicações, gostos e seguidores reais entre jogadores
                 op = str(d.get('op') or 'feed')
@@ -2455,6 +2532,11 @@ class H(SimpleHTTPRequestHandler):
                         return self.send_json(400, {'erro': motivo or 'Essa publicação não passa no filtro.'})
                     if not limpo:
                         return self.send_json(400, {'erro': 'Escreve alguma coisa primeiro.'})
+                    image = ''
+                    if d.get('img'):
+                        image = _bwe_image(d.get('img'))
+                        if not image:
+                            return self.send_json(400, {'erro': 'A imagem tem de ser um JPEG válido até 80 KB.'})
                     BWEP_T[uid] = now
                     try:
                         av = json.loads(u['avatar'] or '{}')
@@ -2462,7 +2544,7 @@ class H(SimpleHTTPRequestHandler):
                         av = {}
                     posts = _bwe_posts()
                     pid = (int(posts[0]['i']) + 1) if posts else 1
-                    posts.insert(0, {'i': pid, 'u': uid, 'n': u['nome'], 'av': av, 't': limpo, 'ts': now})
+                    posts.insert(0, {'i': pid, 'u': uid, 'n': u['nome'], 'av': av, 't': limpo, 'img': image, 'ts': now})
                     del posts[150:]
                     c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', ('bwe:posts', json.dumps(posts, separators=(',', ':'))))
                     return self.send_json(200, {'ok': True, 'id': pid})
@@ -2522,13 +2604,15 @@ class H(SimpleHTTPRequestHandler):
                 posts = _bwe_posts()[:40]
                 seg = _bwe_list(f'bwe:seg:{uid}')
                 fol = _bwe_list(f'bwe:fol:{uid}')
+                friends = {r[0] for r in c.execute('SELECT fid FROM amigos WHERE uid=? AND ok=1', (uid,)).fetchall()}
                 items = []
                 for x in posts:
                     likes = _bwe_list(f"bwe:lk:{x.get('i')}")
+                    image = _bwe_image(x.get('img')) if x.get('img') else ''
                     items.append({'i': x.get('i'), 'u': x.get('u'), 'n': x.get('n'), 'av': x.get('av') or {},
-                                  't': x.get('t'), 'ts': x.get('ts'), 'l': len(likes), 'ml': uid in likes,
-                                  'sg': x.get('u') in seg, 'eu': x.get('u') == uid})
-                return self.send_json(200, {'ok': True, 'items': items, 'meu': {'seg': len(seg), 'fol': len(fol)}})
+                                  't': x.get('t'), 'img': image or '', 'ts': x.get('ts'), 'l': len(likes), 'ml': uid in likes,
+                                  'sg': x.get('u') in seg, 'am': x.get('u') in friends, 'eu': x.get('u') == uid})
+                return self.send_json(200, {'ok': True, 'items': items, 'meu': {'seg': len(seg), 'fol': len(fol), 'ami': len(friends)}})
             if p == '/api/news/pub':
                 who = self.mp_uid()
                 if not who:
@@ -2604,6 +2688,122 @@ class H(SimpleHTTPRequestHandler):
                 TOKC.pop(self.headers.get('Authorization', '')[7:], None)
                 return self.send_json(200, {'ok': True})
         return self.send_json(404, {'erro': 'Rota desconhecida'})
+
+    def trends(self, c, u, d):
+        uid, now = u['id'], time.time()
+        op = str(d.get('op') or 'feed')
+        day = time.strftime('%Y-%m-%d', time.gmtime(now + 3600))  # Angola (UTC+1)
+        key = 'trends:ao:today'
+        legacy_key = 'trends:ao:' + day
+        if getattr(pedb, 'PG', False):
+            has_legacy = c.execute('SELECT 1 FROM kv WHERE k=?', (legacy_key,)).fetchone() if op == 'feed' else None
+            if op in ('submit', 'like') or has_legacy:
+                c.execute('INSERT OR IGNORE INTO kv VALUES(?, ?)', (key, json.dumps({'day': day, 'items': []}, separators=(',', ':'))))
+                c.execute('SELECT v FROM kv WHERE k=? FOR UPDATE', (key,)).fetchone()
+        row = c.execute('SELECT v FROM kv WHERE k=?', (key,)).fetchone()
+        try:
+            saved = json.loads(row[0]) if row and row[0] else {}
+            state = saved.get('items', []) if isinstance(saved, dict) and saved.get('day') == day else []
+            if not state:
+                legacy = c.execute('SELECT v FROM kv WHERE k=?', (legacy_key,)).fetchone()
+                legacy_items = json.loads(legacy[0]) if legacy and legacy[0] else []
+                state = legacy_items if isinstance(legacy_items, list) else []
+            if not isinstance(state, list):
+                state = []
+        except Exception:
+            state = []
+        legacy_day_row = c.execute('SELECT v FROM kv WHERE k=?', (legacy_key,)).fetchone()
+        if legacy_day_row:
+            c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', (key, json.dumps({'day': day, 'items': state}, ensure_ascii=False, separators=(',', ':'))))
+            c.execute('DELETE FROM kv WHERE k=?', (legacy_key,))
+        by_id = {t['id']: t for t in TREND_CHALLENGES}
+
+        def view(entry):
+            likes = entry.get('likes') if isinstance(entry.get('likes'), list) else []
+            return {'id': entry.get('id'), 'nick': str(entry.get('n') or 'Jogador')[:24],
+                    'txt': str(entry.get('txt') or '')[:140], 'ts': float(entry.get('ts') or 0),
+                    'likes': len(likes), 'ml': uid in likes, 'mine': entry.get('u') == uid,
+                    'with': str(entry.get('wn') or '')[:24]}
+
+        if op == 'submit':
+            if MUTE.get(uid, 0) > now:
+                return self.send_json(429, {'ok': False, 'erro': f'Estás silenciado(a) por mais {round(MUTE[uid] - now)} s.'})
+            tid = str(d.get('trend') or '')[:24]
+            trend = by_id.get(tid)
+            if not trend:
+                return self.send_json(400, {'ok': False, 'erro': 'Este desafio já não está disponível.'})
+            existing = next((x for x in state if x.get('u') == uid and x.get('trend') == tid), None)
+            if existing:
+                return self.send_json(200, {'ok': True, 'duplicate': True, 'entry': view(existing)})
+            if len(state) >= 600:
+                return self.send_json(429, {'ok': False, 'erro': 'O quadro de hoje está cheio. Volta amanhã para o próximo trend.'})
+            friend_id, friend_name = 0, ''
+            if trend.get('friend'):
+                friend_id = int(_num(d.get('fid'), 0, 1e12))
+                if not friend_id or friend_id == uid:
+                    return self.send_json(400, {'ok': False, 'erro': 'Escolhe um kamba da tua lista de amigos.'})
+                if not c.execute('SELECT 1 FROM amigos WHERE uid=? AND fid=? AND ok=1', (uid, friend_id)).fetchone() or not c.execute('SELECT 1 FROM amigos WHERE uid=? AND fid=? AND ok=1', (friend_id, uid)).fetchone():
+                    return self.send_json(400, {'ok': False, 'erro': 'Este desafio só pode ser feito com um kamba que já aceitou o pedido.'})
+                me = PLAYERS.get(uid)
+                pal = PLAYERS.get(friend_id)
+                if not me or not pal or me.get('room') != pal.get('room') or me.get('sh') != pal.get('sh'):
+                    return self.send_json(400, {'ok': False, 'erro': 'O teu kamba precisa de estar na mesma zona da cidade.'})
+                if str(me.get('room') or '').startswith('rua') and (me.get('x', 0) - pal.get('x', 0)) ** 2 + (me.get('z', 0) - pal.get('z', 0)) ** 2 > 35 ** 2:
+                    return self.send_json(400, {'ok': False, 'erro': 'Aproxima-te a menos de 35 m do teu kamba para fazerem o desafio.'})
+                friend = c.execute('SELECT nome FROM users WHERE id=?', (friend_id,)).fetchone()
+                if not friend:
+                    return self.send_json(404, {'ok': False, 'erro': 'Esse kamba já não existe.'})
+                friend_name = str(friend['nome'])[:24]
+            txt = str(d.get('txt') or '').strip()[:140]
+            limpo, hits, bloqueado, motivo = filtrar(txt)
+            if bloqueado:
+                return self.send_json(400, {'ok': False, 'erro': motivo or 'Essa publicação não passa no filtro.'})
+            if not limpo:
+                return self.send_json(400, {'ok': False, 'erro': 'Escreve uma participação para este desafio.'})
+            tag = trend['tag']
+            if tag.lower() not in limpo.lower():
+                limpo = (limpo + ' ' + tag)[:140]
+            entry = {'id': secrets.token_urlsafe(9), 'trend': tid, 'u': uid, 'n': str(u['nome'])[:24],
+                     'txt': limpo, 'ts': now, 'likes': [], 'fid': friend_id or None, 'wn': friend_name}
+            state.insert(0, entry)
+            c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', (key, json.dumps({'day': day, 'items': state}, ensure_ascii=False, separators=(',', ':'))))
+            if friend_id:
+                _ev(friend_id, {'t': 'trend', 'a': 'dupla', 'de': str(u['nome'])[:24], 'id': uid, 'tag': tag})
+            return self.send_json(200, {'ok': True, 'duplicate': False, 'entry': view(entry)})
+
+        if op == 'like':
+            entry_id = str(d.get('id') or '')[:32]
+            entry = next((x for x in state if x.get('id') == entry_id), None)
+            if not entry:
+                return self.send_json(404, {'ok': False, 'erro': 'Esta participação já não aparece no trend de hoje.'})
+            if entry.get('u') == uid:
+                return self.send_json(400, {'ok': False, 'erro': 'Não podes gostar da tua própria participação.'})
+            likes = entry.get('likes') if isinstance(entry.get('likes'), list) else []
+            if uid in likes:
+                likes.remove(uid)
+                on = False
+            else:
+                likes.append(uid)
+                on = True
+                _ev(entry.get('u'), {'t': 'trend', 'a': 'like', 'de': str(u['nome'])[:24], 'id': uid, 'tag': by_id.get(entry.get('trend'), {}).get('tag', '#TrendAO')})
+            entry['likes'] = likes
+            c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', (key, json.dumps({'day': day, 'items': state}, ensure_ascii=False, separators=(',', ':'))))
+            return self.send_json(200, {'ok': True, 'on': on, 'likes': len(likes)})
+
+        if op != 'feed':
+            return self.send_json(400, {'ok': False, 'erro': 'Operação inválida.'})
+        day_num = int(time.strftime('%j', time.gmtime(now + 3600)))
+        featured_ids = {TREND_CHALLENGES[(day_num + i) % len(TREND_CHALLENGES)]['id'] for i in range(3)}
+        trends = []
+        for trend in TREND_CHALLENGES:
+            entries = [x for x in state if x.get('trend') == trend['id']]
+            entries.sort(key=lambda x: (-len(x.get('likes') or []), -float(x.get('ts') or 0)))
+            mine = next((x for x in entries if x.get('u') == uid), None)
+            trends.append({'id': trend['id'], 'tag': trend['tag'], 'title': trend['title'], 'ico': trend['ico'],
+                           'prompt': trend['prompt'], 'friend': bool(trend.get('friend')),
+                           'travel': bool(trend.get('travel')), 'featured': trend['id'] in featured_ids,
+                           'count': len(entries), 'joined': bool(mine), 'entries': [view(x) for x in entries[:3]]})
+        return self.send_json(200, {'ok': True, 'day': day, 'trends': trends})
 
 
 def seed_dev():

@@ -104,6 +104,10 @@ const SND = (() => {
     kiss: () => { tone(1200, .07, { vol: .08, to: 700 }); noise(.05, { f: 2600, q: 2, vol: .07, delay: .06 }); },
     gym: () => { for (let i = 0; i < 2; i++) { noise(.1, { f: 500, q: 1, vol: .1, delay: i * .4 }); tone(160, .14, { vol: .08, type: 'triangle', delay: i * .4, to: 110 }); } },
     dance2: () => { for (let i = 0; i < 4; i++) tone(120, .11, { type: 'sine', vol: .12, delay: i * .18, to: 60 }); noise(.05, { f: 6000, q: 1, vol: .05, delay: .09 }); noise(.05, { f: 6000, q: 1, vol: .05, delay: .27 }); },
+    danceKuduro: () => { for (let i = 0; i < 8; i++) { tone(i % 4 === 0 ? 92 : 118, .085, { type: 'sine', vol: .11, delay: i * .13, to: 48 }); if (i % 2) noise(.045, { f: 3300, q: 1.2, vol: .045, ft: 'highpass', delay: i * .13 + .035 }); } },
+    danceKizomba: () => { [130, 110, 98, 110].forEach((f, i) => tone(f, .22, { type: 'sine', vol: .09, delay: i * .28, to: f * .72 })); [0, 1, 2, 3].forEach(i => noise(.045, { f: 2200, q: .8, vol: .035, ft: 'highpass', delay: i * .28 + .14 })); },
+    danceSemba: () => { for (let i = 0; i < 6; i++) { noise(.075, { f: i % 3 ? 700 : 430, q: 1.5, vol: .095, ft: 'bandpass', delay: i * .17 }); if (i % 2 === 0) tone(180, .09, { type: 'triangle', vol: .07, delay: i * .17, to: 110 }); } },
+    danceAfro: () => { for (let i = 0; i < 8; i++) { if (i % 2 === 0) tone(68, .12, { type: 'sine', vol: .105, delay: i * .16, to: 44 }); noise(.045, { f: 5200, q: .7, vol: .035, ft: 'highpass', delay: i * .16 + .07 }); } },
     clap: () => { for (let i = 0; i < 5; i++) noise(.05, { f: 1800 + Math.random() * 800, q: 1.2, vol: .07, delay: i * .11 + Math.random() * .05 }); },
     prayS: () => { tone(784, 1.2, { vol: .04 }); tone(1047, 1.6, { vol: .035, delay: .5 }); },
     siren: () => { for (let i = 0; i < 3; i++) { tone(660, .3, { type: 'square', vol: .04, lp: 2200, delay: i * .6 }); tone(550, .3, { type: 'square', vol: .04, lp: 2200, delay: i * .6 + .3 }); } },
@@ -336,7 +340,7 @@ const RADIO = SND.RADIO;
     const b = e.target.closest && e.target.closest('button,.app,.tab,[onclick]'); if (!b || b.disabled) return;
     if (b.classList.contains('app')) return SND.play('app');
     if (b.closest('.aphead') && b === b.parentNode.firstElementChild) return SND.play('back');
-    if (b.classList.contains('ckey')) return;
+    if (b.classList.contains('ckey') || b.id === 'hbGest' || b.closest('#v5wheel')) return;
     SND.play('tap');
   }, true);
   document.addEventListener('keydown', e => { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) SND.play('key'); }, true);
@@ -371,7 +375,6 @@ const RADIO = SND.RADIO;
   wrap('takeSelfie', () => SND.play('shutter'));
   wrap('callPerson', () => { SND.play('ring'); setTimeout(() => SND.play('pickup'), 1900); });
   wrap('sendMsg', () => SND.play('send'));
-  wrap('postSocial', () => SND.play('shutter'));
   // doAct: cada animação tem o seu som
   wrap('doAct', (cost, fn, anim) => SND.play({ train: 'gym', love: 'kiss', dance: 'dance2', pray: 'prayS', cheer: 'clap', think: 'pop' }[anim] || 'pop'));
   // vida quotidiana e compras

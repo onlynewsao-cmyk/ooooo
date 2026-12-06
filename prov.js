@@ -289,6 +289,7 @@ function provBuild(P) {
     mesh(bx(2.6, .1, .7), bancoM, 0, .55, 0, bg2, false);
     mesh(bx(2.6, .6, .1), bancoM, 0, .95, -.3, bg2, false);
     [-1.1, 1.1].forEach(lx2 => mesh(bx(.12, .55, .6), ferroM, lx2, .27, 0, bg2, false));
+    if (typeof registerSeat === 'function') registerSeat(qx + ox, qz + oz, or2, .55, 2.6, .7, 'Banco da praça');
   });
   mesh(cyl(.09, .11, 12, 8), mat('#dddddd', { metalness: .6 }), qx + 15, 6, qz, decor); addCol(qx + 15, qz, .5, .5);
   const flT = ctex(300, 200, x => {
@@ -316,7 +317,7 @@ function provBuild(P) {
     const tx = PX - 120 + k * 40, side = k % 2 ? 1 : -1;
     if (Math.abs(tx - PX) < 14) continue;
     (P.mar ? palm : treeA)(tx, PZ + side * 10.5, .85 + (k % 3) * .12);
-    if (k % 2 === 0) { mesh(bx(2.2, .5, .7), bancoM, tx + 14, .25, PZ - side * 8.6, decor, false); }
+    if (k % 2 === 0) { const bx0 = tx + 14, bz0 = PZ - side * 8.6; mesh(bx(2.2, .5, .7), bancoM, bx0, .25, bz0, decor, false); if (typeof registerSeat === 'function') registerSeat(bx0, bz0, 0, .5, 2.2, .7, 'Banco da avenida'); }
   }
   /* vida nos passeios: paragem, zungueiras, publicidade e lixo */
   if (typeof paragem === 'function') {
@@ -328,7 +329,7 @@ function provBuild(P) {
     mupi(PX + 140, PZ - 8.6, 'Txova', '#2e8b57', '#ffffff', Math.PI);
   }
   /* candongueiro parado junto à paragem */
-  if (typeof vanModel === 'function') { const van2 = vanModel(); van2.scale.multiplyScalar(BODY_S); van2.position.set(PX + 57, 0, PZ + 5.4); worldScene.add(van2); }
+  if (typeof vanModel === 'function') { const van2 = vanModel(); van2.scale.multiplyScalar(BODY_S); van2.position.set(PX + 57, 0, PZ + 5.4); worldScene.add(van2); if (typeof addVehicleCollider === 'function') addVehicleCollider(van2); }
   /* cais com barcos de pesca no litoral; avião estacionado no interior */
   if (P.mar) {
     const pierM = mat('#8a6b46', { roughness: .9 });
@@ -378,7 +379,7 @@ function provBuild(P) {
     if (P.mar) treeA(tx, tz, rr(.8, 1.3)); else if (deserto || pobre) baobab(tx, tz, rr(deserto ? .55 : .7, deserto ? .95 : 1.2)); else (rng() < .5 ? treeA : baobab)(tx, tz, rr(.7, mata ? 1.5 : 1.2));
   }
   /* carros estacionados e skyline ao longe */
-  if (typeof carModel === 'function') for (let c = 0; c < 3; c++) { const v = carModel(); v.scale.multiplyScalar(BODY_S); v.position.set(PX - 40 + c * 34, 0, PZ + (c % 2 ? -5.6 : 5.6)); v.rotation.y = Math.PI / 2; worldScene.add(v); }
+  if (typeof carModel === 'function') for (let c = 0; c < 3; c++) { const v = carModel(); v.scale.multiplyScalar(BODY_S); v.position.set(PX - 40 + c * 34, 0, PZ + (c % 2 ? -5.6 : 5.6)); v.rotation.y = Math.PI / 2; worldScene.add(v); if (typeof addVehicleCollider === 'function') addVehicleCollider(v); }
   if (!(typeof LITE !== 'undefined' && LITE)) for (let s2 = 0; s2 < 8; s2++) {
     const ang = s2 / 8 * Math.PI * 2, rx = PX + Math.cos(ang) * rr(190, 250), rz = PZ + Math.sin(ang) * rr(160, 210);
     if (P.mar && rz < PZ - 130) continue;

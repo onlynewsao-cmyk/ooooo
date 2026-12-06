@@ -469,7 +469,6 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .aibadge{font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;background:conic-gradient(from 200deg,#4285f4,#9b72cb,#d96570,#f6b26b,#4285f4)}
 .prof{display:flex;gap:14px;align-items:center;margin-bottom:12px}.prof img{width:74px;height:74px;border-radius:50%;object-fit:cover;border:3px solid transparent;background:linear-gradient(#000,#000) padding-box,linear-gradient(45deg,#f9a03f,#e1306c,#833ab4) border-box}
 .prof .n{font-weight:800;font-size:16px}
-.stats3{display:flex;gap:14px;margin-top:6px;font-size:11px;color:#aaa}.stats3 b{display:block;color:#fff;font-size:15px}
 .igrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:10px 0}
 .ig{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;border-radius:4px}.ig small{font-size:10px;font-weight:700;margin-top:2px}
 .post{background:#121218;border:1px solid #22222c;border-radius:16px;margin-bottom:12px;overflow:hidden}
@@ -486,14 +485,8 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .bwe-f{margin-left:auto}
 .bwe-f.on{border-color:#2e8b57;background:rgba(46,139,87,.18);color:#7ef0ad}
 .bwe-x{margin-left:auto;background:none;border:none;cursor:pointer;font-size:14px}
-.bwepost{margin:9px 0 13px;border:1px solid #292933;border-radius:16px;background:#14141b;overflow:hidden}.bwepost-head{display:flex;align-items:center;gap:9px;padding:10px}.bwepost-head>div{display:flex;flex-direction:column;gap:2px}.bwepost-head b{font-size:12.5px}.bwepost-head small{font-size:10px;color:#9696a1}.bwepost-media{height:150px;display:grid;place-items:center;background:radial-gradient(circle at 50% 25%,#343044,#17171f 70%);font-size:60px}.bwepost-media img{width:100%;height:100%;object-fit:cover}.bwepost-caption{padding:10px 11px 2px;margin:0;font-size:13px;line-height:1.45}.bwepost-actions{display:flex;gap:4px;padding:8px}.bwepost-actions button{flex:1;border-radius:10px;background:#202029;padding:8px 4px;font-size:11px;color:#eee}.bwecomments{padding:0 11px 8px;font-size:11.5px;color:#ccc}.bwecomments p{margin:4px 0}.bwe-comment-form{display:flex;gap:6px;padding:8px;border-top:1px solid #292933}.bwe-comment-form input{min-width:0;flex:1;border:1px solid #33333e;border-radius:9px;background:#202029;padding:8px;color:#fff;font-size:12px}.bwe-comment-form button{border-radius:9px;background:#0a84ff;padding:0 12px;font-weight:800}.bwe-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:18px 14px;border:1px dashed #383843;border-radius:14px;color:#eee}.bwe-empty>span{font-size:28px}.bwe-empty small{font-size:11px;color:#999;line-height:1.45}.pub-result{display:flex;align-items:center;gap:10px;padding:11px;margin:2px 0 12px;border:1px solid #326b4a;border-radius:13px;background:linear-gradient(120deg,#102a1d,#161c22)}.pub-result>span{font-size:22px}.pub-result>div{display:flex;flex-direction:column;gap:3px;flex:1}.pub-result b{font-size:12.5px}.pub-result small{font-size:10.5px;color:#a7d8b8}.pub-result button{width:30px;height:30px;border-radius:50%;background:#ffffff12;color:#fff}
-.pub-success{text-align:center}.pub-success-icon{font-size:38px;margin:2px 0 8px}.pub-success h3{margin:4px 0 10px}.pub-success>p{font-size:12.5px;color:#bbb}.pub-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0}.pub-metrics span{display:flex;flex-direction:column;gap:2px;padding:10px 4px;background:#ffffff0c;border-radius:12px;font-size:15px}.pub-metrics b{font-size:14px}.pub-metrics small{font-size:10px;color:#999}
-.kv{height:320px;border-radius:18px;background:linear-gradient(180deg,#1b1b25,#000);position:relative;overflow:hidden;margin-bottom:10px}
-.kvbg{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;animation:bob 1.2s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(-12px) rotate(4deg)}}
-.kvside{position:absolute;right:10px;bottom:70px;display:flex;flex-direction:column;gap:14px;font-size:26px;text-align:center}.kvside small{display:block;font-size:10px;font-weight:700}
-.kvtxt{position:absolute;left:12px;bottom:12px;right:60px;font-size:12.5px;line-height:1.4;text-shadow:0 1px 4px #000}
-.chips{display:flex;flex-wrap:wrap;gap:6px}.tchip{padding:6px 10px;border-radius:14px;background:#1c1c24;font-size:12px;color:#25f4ee}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
 .viewf{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:3/4;background:#222}.viewf img{width:100%;height:100%;object-fit:cover}
 .vfgrid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.18) 1px,transparent 1px);background-size:33.4% 33.4%}
 .vflbl{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.5);padding:4px 10px;border-radius:10px;font-size:11px}
@@ -602,8 +595,12 @@ body.in-int #minimap{display:none}
 @media (max-width:1180px){.hint{display:none}}
 @media (max-width:1500px){.hint{display:none}}
 #prompt{bottom:96px}
-body.panel-open .hint{display:none}
+#seatPrompt{position:absolute;bottom:146px;left:50%;transform:translateX(-50%);padding:10px 15px;border-radius:14px;background:rgba(5,28,18,.95);border:1.5px solid #3ddc84;color:#fff;font:700 14px system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;z-index:5}
+#seatPrompt .k{display:inline-block;margin-left:8px;background:#3ddc84;color:#08150d;font-weight:900;padding:3px 9px;border-radius:8px;font-size:12px}
+body.panel-open .hint,body.panel-open #seatPrompt{display:none}
 @media (max-width:820px){
+  #seatPrompt{left:auto;right:10px;transform:none;bottom:158px;font-size:13px;padding:9px 12px}
+  #seatPrompt .k{margin-left:6px;font-size:11px;padding:3px 8px}
   .hdock{padding:12px 10px calc(8px + env(safe-area-inset-bottom,0px));gap:8px}
   .hdock .hbtns{gap:6px}
   .hdock .hb{min-width:54px;height:52px;padding:5px 6px;font-size:19px;border-radius:13px}
@@ -730,17 +727,6 @@ b.g,i.g{color:#30d158}b.r,i.r{color:#ff6b6b}
 .trbar{position:relative;height:6px;background:#2a2a35;border-radius:3px;margin:16px 4px 10px}.trbar i{display:block;height:100%;background:linear-gradient(90deg,#ff3d6e,#ff9f1c);border-radius:3px;transition:width 1s linear}.trbar em{position:absolute;top:-14px;transform:translateX(-50%);font-style:normal;font-size:18px;transition:left 1s linear}
 .trst{display:flex;justify-content:space-between;gap:4px}.trst span{font-size:9.5px;color:#666;flex:1;text-align:center}.trst span.on{color:#fff;font-weight:700}
 .rest{border-radius:16px;padding:16px 14px;margin:10px 0 8px;min-height:64px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:inset 0 -40px 40px rgba(0,0,0,.25)}.rest b{font-size:16px}.rest span{font-size:11.5px;opacity:.9}
-/* kuia */
-.kv2{position:relative;height:380px;border-radius:18px;overflow:hidden;display:grid;place-items:center;touch-action:none;user-select:none;animation:kvin .35s ease-out}
-@keyframes kvin{from{transform:translateY(30px);opacity:.3}}
-.kvico{font-size:90px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.3));animation:kvb 2.4s ease-in-out infinite}@keyframes kvb{50%{transform:scale(1.08) rotate(-4deg)}}
-.kvprog{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.2)}.kvprog i{display:block;height:100%;background:#fff;animation:kvp 9s linear infinite}@keyframes kvp{from{width:0}to{width:100%}}
-.kvside{position:absolute;right:8px;bottom:60px;display:flex;flex-direction:column;gap:14px;align-items:center}.kvside button{display:flex;flex-direction:column;align-items:center;font-size:24px;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}.kvside small{font-size:10.5px;font-weight:700;margin-top:2px}
-.kvside button.lk{color:#ff2d55;animation:pop .35s}
-.disc{width:30px;height:30px;border-radius:50%;background:conic-gradient(#222,#555,#222,#555,#222);border:6px solid #111;animation:spin 3s linear infinite}
-.kvtxt{position:absolute;left:12px;right:58px;bottom:14px;font-size:12.5px;line-height:1.45;text-shadow:0 1px 4px rgba(0,0,0,.6)}.kvs{font-size:11px;opacity:.9}
-.kvnav{position:absolute;left:10px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.3);font-size:13px}.kvnav.up{top:12px}.kvnav.dn{top:48px}
-.kvcom{position:absolute;left:0;right:0;bottom:0;background:rgba(18,18,24,.96);border-radius:16px 16px 0 0;padding:12px;font-size:12.5px;animation:kvin .25s}.kvcom b{display:block;text-align:center;margin-bottom:6px}.kvcom div{padding:5px 0}.kvcom span{color:#888;font-weight:700}
 @keyframes pop{50%{transform:scale(1.4)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* música */
@@ -1425,6 +1411,7 @@ body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1
     <div id="clock"></div>
   </div>
   <button id="prompt" class="hidden" onclick="nearLoc&&openLocation(nearLoc)"></button>
+  <button id="seatPrompt" class="hidden" type="button" aria-live="polite" onclick="v5Emote('sit')"></button>
   <div class="hdock">
     <div class="hbtns">
       <button class="hb" id="hbMenu" title="Menu" onclick="gameMenu()">☰<small>Menu</small></button>
@@ -5836,7 +5823,12 @@ const Acc = (() => {
     },
     async register(d) {
       check(d);
-      if (online) { const r = await api('register', Object.assign({}, d, { dv: DEV_ID })); sess = { mode: 'online', token: r.token, user: r.user }; ls.set(SK, sess); return result(r.user, null, null); }
+      if (online) {
+        let convite = ''; try { convite = new URLSearchParams(location.search).get('convite') || ''; } catch (e) { }
+        const r = await api('register', Object.assign({}, d, { dv: DEV_ID, convite }));
+        sess = { mode: 'online', token: r.token, user: r.user }; ls.set(SK, sess);
+        const out = result(r.user, null, null); out.invite_from = r.invite_from || null; return out;
+      }
       const users = ls.get(UK) || {}; const email = d.email.trim().toLowerCase();
       if (users[email]) throw new Error('Já existe uma conta com este e-mail neste dispositivo.');
       if (Object.values(users).some(x => (x.nome || '').toLowerCase() === d.nome.toLowerCase())) throw new Error('Este nome já está a ser usado neste dispositivo.');
@@ -6160,7 +6152,7 @@ const CLASSES = [
 const TALENTOS = [
   { id: 'estudo', t: 'Cabeça boa', ico: '🧠', d: 'Aprende depressa: estudar rende mais.' },
   { id: 'desporto', t: 'Atleta nato', ico: '🏃', d: 'Treinar dá mais saúde e abre o desporto profissional.' },
-  { id: 'arte', t: 'Artista', ico: '🎤', d: 'Dança, música e redes sociais rendem fama a dobrar.' },
+  { id: 'arte', t: 'Artista', ico: '🎤', d: 'Dança e música rendem fama a dobrar.' },
   { id: 'negocio', t: 'Faro para negócio', ico: '💼', d: 'Negócios e biscates rendem +35%.' },
   { id: 'labia', t: 'Lábia', ico: '😏', d: 'Entrevistas, namoro e cunhas correm melhor.' },
   { id: 'saude', t: 'Saúde de ferro', ico: '💪', d: 'Adoece menos e vive mais.' },
@@ -6242,14 +6234,13 @@ const JOBS = [
   { id: 'psicologo', t: 'Psicólogo(a)', ico: '🛋️', cat: 'Superior', sal: 4200000, req: { curso: 'psicologia' } },
   // Arte & desporto
   { id: 'kudurista', t: 'Artista de Kuduro', ico: '🎤', cat: 'Arte & Desporto', sal: 0, varFama: true, req: { idade: 16, fama: 25, aparencia: 50 }, outfit: 'kuduro' },
-  { id: 'influencer', t: 'Influenciador(a) Digital', ico: '📸', cat: 'Arte & Desporto', sal: 0, varSeg: true, req: { idade: 16, seguidores: 50000 }, outfit: 'kuduro', part: true },
   { id: 'basquete', t: 'Basquetebolista Profissional', ico: '🏀', cat: 'Arte & Desporto', sal: 8000000, req: { saude: 80, maxIdade: 30, treinos: 6 }, outfit: 'atleta', niv: ['Suplente', 'Titular', 'Estrela', 'Capitão(ã) da Seleção'] },
   { id: 'futebol', t: 'Futebolista da Liga Mwangolé', ico: '⚽', cat: 'Arte & Desporto', sal: 6000000, req: { saude: 80, maxIdade: 30, treinos: 6 }, outfit: 'atleta', niv: ['Suplente', 'Titular', 'Craque', 'Palanca Negra'] },
   // Digital
   { id: 'estafeta', t: 'Estafeta de Entregas (Txova)', ico: '🛵', cat: 'Digital', sal: 900000, req: { idade: 18, bem: ['moto', 'bike'], tel: 2 }, informal: true, part: true },
   { id: 'yango', t: 'Motorista Kandonga', ico: '🚕', cat: 'Digital', sal: 2600000, req: { idade: 21, carta: true, bem: ['carro', 'carroel', 'carronovo', 'jeep'], tel: 2 }, informal: true },
   { id: 'freelancer', t: 'Freelancer Digital (design & web)', ico: '🧑‍💻', cat: 'Digital', sal: 2200000, req: { idade: 16, bem: 'portatil', inteligencia: 60 }, part: true },
-  { id: 'gestorredes', t: 'Gestor(a) de Redes Sociais', ico: '📲', cat: 'Digital', sal: 3200000, req: { idade: 18, bem: 'portatil', seguidores: 5000 }, outfit: 'executivo' },
+  { id: 'gestorredes', t: 'Gestor(a) de Redes Sociais', ico: '📲', cat: 'Digital', sal: 3200000, req: { idade: 18, bem: 'portatil', formacao: { marketing: 5 } }, outfit: 'executivo' },
   { id: 'devapps', t: 'Desenvolvedor(a) de Apps', ico: '📱', cat: 'Digital', sal: 8000000, req: { curso: 'informatica', bem: 'portatil' }, niv: ['Dev Júnior', 'Dev', 'Dev Sénior', 'Head of Mobile', 'CTO'] },
   { id: 'dados', t: 'Cientista de Dados / IA', ico: '🤖', cat: 'Digital', sal: 11000000, req: { curso: ['informatica', 'economia'], mestrado: true, inteligencia: 70 }, niv: ['Analista', 'Cientista de Dados', 'Lead de IA', 'Diretor(a) de IA'] },
   // Política
@@ -6326,12 +6317,12 @@ const BENS = [
   { id: 'tel1', cat: 'Telemóveis', t: 'Tijolinho 105 (básico)', ico: '📞', p: 15000, tel: 1, d: 'Chamadas, SMS, rádio e jogo da cobrinha' },
   { id: 'tel2', cat: 'Telemóveis', t: 'Faísca 30', ico: '📱', p: 120000, tel: 2, d: 'Smartphone 4G: apps, redes sociais, Kandonga, entregas', ef: { felicidade: 4 } },
   { id: 'telS', cat: 'Telemóveis', t: 'Nova S25 Ultra', ico: '📱', p: 1100000, tel: 3, d: '5G, câmara 200MP, assistente IA', ef: { felicidade: 6, aparencia: 1 } },
-  { id: 'tel3', cat: 'Telemóveis', t: 'Lumi 17 Pro Max', ico: '📲', p: 1600000, tel: 4, d: '5G, Face ID, fotos de estúdio: muito mais seguidores', ef: { felicidade: 7, aparencia: 2, fama: 1 } },
+  { id: 'tel3', cat: 'Telemóveis', t: 'Lumi 17 Pro Max', ico: '📲', p: 1600000, tel: 4, d: '5G, Face ID e câmara de alta resolução', ef: { felicidade: 7, aparencia: 2 } },
   { id: 'telF', cat: 'Telemóveis', t: 'Nova Dobra 7', ico: '📖', p: 2200000, tel: 5, d: 'Ecrã dobrável gigante, topo de gama absoluto', ef: { felicidade: 8, aparencia: 2, fama: 2 } },
   // Tecnologia
   { id: 'watch', cat: 'Tecnologia', t: 'Smartwatch', ico: '⌚', p: 150000, d: 'Conta passos e vigia o coração (+1 saúde/ano)', ef: { saude: 2 } },
   { id: 'portatil', cat: 'Tecnologia', t: 'Portátil (laptop)', ico: '💻', p: 450000, d: 'Trabalho remoto, freelancing e aulas online', ef: { inteligencia: 2 } },
-  { id: 'starlink', cat: 'Tecnologia', t: 'Internet por satélite (Céu Net)', ico: '🛰️', p: 600000, manut: 360000, d: 'Internet rápida: posts e aulas online rendem mais' },
+  { id: 'starlink', cat: 'Tecnologia', t: 'Internet por satélite (Céu Net)', ico: '🛰️', p: 600000, manut: 360000, d: 'Internet rápida: ajuda nas aulas online e no trabalho freelance' },
   { id: 'ps5', cat: 'Tecnologia', t: 'Consola KZ Station 5', ico: '🎮', p: 650000, d: 'Futebol e corridas com a malta', ef: { felicidade: 6 } },
   { id: 'smarttv', cat: 'Tecnologia', t: 'Smart TV 65" 4K', ico: '📺', p: 900000, d: 'Filmes, canais e a Liga Mwangolé em grande', ef: { felicidade: 5 } },
   // Casa
@@ -6375,8 +6366,49 @@ const NIV_M = [1, 1.8, 3, 4.8, 7.5];
 /* ---------------- ESTADO ---------------- */
 let G = null, USER = null;
 let meta = { karmaBonus: 0, vidas: [] };
-const saveMeta = () => Acc.persist(G && G.vivo ? G : null, meta);
-const save = () => { if (G && G.vivo) Acc.persist(G, meta); };
+function clearCareerSocialSimulation(game) {
+  if (!game || typeof game !== 'object') return false;
+  let changed = false;
+  ['seg', 'posts', 'verificado', 'feed', 'bweCommenting'].forEach(k => {
+    if (Object.prototype.hasOwnProperty.call(game, k)) { delete game[k]; changed = true; }
+  });
+  if (Array.isArray(game.inbox)) {
+    const inbox = game.inbox.filter(m => !m || m.key !== 'marca');
+    if (inbox.length !== game.inbox.length) { game.inbox = inbox; changed = true; }
+  }
+  if (game.msgAno && typeof game.msgAno === 'object' && Object.prototype.hasOwnProperty.call(game.msgAno, 'marca')) {
+    delete game.msgAno.marca; changed = true;
+  }
+  if (Array.isArray(game.conq)) {
+    const conq = game.conq.filter(id => id !== 'influencer');
+    if (conq.length !== game.conq.length) { game.conq = conq; changed = true; }
+  }
+  if (Array.isArray(game.historico)) {
+    const history = game.historico.filter(t => !/influenciador\(a\) digital/i.test(String(t || '')));
+    if (history.length !== game.historico.length) { game.historico = history; changed = true; }
+  }
+  if (Array.isArray(game.log)) {
+    const legacyLog = /seguidores \(total|perdeste seguidores|choveram likes|comentários estão a bombar|partilharam o teu post|o teu post está em todo o lado|parcerias nas redes sociais|proposta de patrocínio|marca de bebidas quer pagar|publicitar nas redes|produtor de kuduro viu os teus vídeos/i;
+    game.log.forEach(y => {
+      if (!y || !Array.isArray(y.e)) return;
+      const entries = y.e.filter(e => !legacyLog.test(String(e && e.t || '')));
+      if (entries.length !== y.e.length) { y.e = entries; changed = true; }
+    });
+  }
+  let endedLegacyJob = false;
+  ['emprego', 'part'].forEach(k => {
+    if (game[k] && game[k].id === 'influencer') { game[k] = null; changed = true; endedLegacyJob = true; }
+  });
+  if (endedLegacyJob && Array.isArray(game.log)) {
+    const last = game.log[game.log.length - 1];
+    const entry = { t: 'A antiga carreira de Influenciador(a) Digital foi retirada porque dependia de seguidores simulados. Podes candidatar-te a outras profissões com requisitos reais.', c: 'gold' };
+    if (last && Array.isArray(last.e)) last.e.push(entry);
+    else game.log.push({ idade: game.idade || 0, ano: game.ano || 0, e: [entry] });
+  }
+  return changed;
+}
+const saveMeta = () => { if (G && G.vivo) clearCareerSocialSimulation(G); Acc.persist(G && G.vivo ? G : null, meta); };
+const save = () => { if (G && G.vivo) { clearCareerSocialSimulation(G); Acc.persist(G, meta); } };
 const cid = () => PROVINCIAS.find(p => p.n === G.cidade.prov) || PROVINCIAS[0];
 const adulto = () => G.idade >= 18;
 const maxAcoes = () => G.idade >= 70 ? 7 : 10; // energia do corpo ÷ 10 (ver ano9.js)
@@ -6416,11 +6448,11 @@ function newLife() {
     carta: false, cadastro: false, treinos: 0,
     emprego: null, historico: [], reformado: false,
     casa: { tipo: 'rua' }, origem: rua ? 'rua' : 'familia', fundo, imoveis: [], bens: [], negocios: [], moveis: [], telNum: null,
-    tel: 0, seg: 0, posts: 0, verificado: false,
+    tel: 0,
     pai, mae, irmaos, amigos: [], parceiro: null, filhos: [], ex: 0,
     roupa: null, roupas: ['casual', 'luanda', 'bata'],
     doente: false, preso: 0, acoes: 4, vivo: true, conq: [], log: [], cunha: 0,
-    inv: { bodiva: 0, cripto: 0, dolar: 0 }, inbox: [], feed: [], fotos: [], msgAno: {}, wall: 0,
+    inv: { bodiva: 0, cripto: 0, dolar: 0 }, inbox: [], fotos: [], msgAno: {}, wall: 0,
   };
   const inf = infancia(cls, ci, tal, prov);
   pai.idade += 16; mae.idade += 16;
@@ -6724,14 +6756,19 @@ function reqOk(r) {
   if (r.limpo && G.cadastro) f.push('registo criminal limpo');
   if (r.mar && !cid().mar) f.push('viver numa cidade com mar');
   if (r.treinos && G.treinos < r.treinos) f.push(`${r.treinos} treinos (tens ${G.treinos})`);
-  if (r.seguidores && G.seg < r.seguidores) f.push(`${numShort(r.seguidores)} seguidores`);
+  if (r.formacao) Object.entries(r.formacao).forEach(([id, nivel]) => {
+    const atual = Number(G.v3 && G.v3.cur && G.v3.cur[id]) || 0;
+    if (atual < nivel) {
+      const nome = typeof v3Curso === 'function' && v3Curso(id) ? v3Curso(id).t : id;
+      f.push(`${nome} nível ${nivel}`);
+    }
+  });
   ['saude', 'inteligencia', 'aparencia', 'fama'].forEach(k => { if (r[k] && G.stats[k] < r[k]) f.push(`${LABEL[k]} ${r[k]}+`); });
   return f;
 }
 function salario(e) {
   const j = job(e.id);
   if (j.varFama) return Math.round(300000 + G.stats.fama * G.stats.fama * 2500);
-  if (j.varSeg) return Math.round(G.seg * 40 * (1 + G.stats.aparencia / 100));
   let s = j.sal * (j.mult ? j.mult[e.nivel] || 1 : j.niv ? LVL_M[e.nivel] || 1 : 1) * (j.informal ? 1 : cid().sal) * (G.mestrado && j.cat === 'Superior' ? 1.25 : 1);
   return Math.round(s * (e.bonus || 1));
 }
@@ -7147,57 +7184,6 @@ function takeLoan(v) {
 }
 function payLoan() { const e = G.emprestimo; if (!e) return; if (!pay(e.divida)) return; G.emprestimo = null; addLog('🏦 Liquidaste o empréstimo! ' + fx({ felicidade: 6 }), 'good'); save(); refresh(); }
 
-/* ---------------- REDES SOCIAIS ---------------- */
-const POSTS = [
-  { id: 'selfie', t: 'Publicar uma selfie', ico: '🤳', k: 'aparencia' },
-  { id: 'danca', t: 'Vídeo de dança (kuduro challenge)', ico: '💃', k: 'fama' },
-  { id: 'humor', t: 'Vídeo de humor sobre a vida em Luanda', ico: '😂', k: 'inteligencia' },
-  { id: 'luxo', t: 'Mostrar a vida de luxo', ico: '💎', k: 'aparencia', req: () => G.dinheiro > 20000000 || G.bens.includes('jeep') || G.imoveis.some(i => ['vivenda', 'mansao'].includes(i.id)) },
-  { id: 'dica', t: 'Dica profissional', ico: '💡', k: 'inteligencia', req: () => G.edu >= 4 || (G.emprego && job(G.emprego.id).cat === 'Superior') },
-  { id: 'polemica', t: 'Opinião polémica', ico: '🔥', k: 'fama' },
-];
-function postSocial(id) {
-  if (G.tel < 2) return toast('Precisas de um smartphone.');
-  const P = POSTS.find(x => x.id === id); if (!P) return toast('Esta publicação ainda não está disponível.');
-  if (P.req && !P.req()) return toast('Ainda não tens conteúdo para isso.');
-  const captions = {
-    selfie: `📸 Um momento da minha vida em ${G.cidade.mun}. #Luanda #ProximaEncarnacao`,
-    danca: '💃 O desafio de kuduro está lançado! Quem dança melhor? #KuduroChallenge',
-    humor: '😂 A vida em Luanda dá sempre uma história para contar. #HumorAO',
-    luxo: '✨ A trabalhar pelos meus sonhos — cada conquista conta. #VidaEmLuanda',
-    dica: '💡 Uma dica que aprendi no caminho: investe sempre em ti. #CarreiraAO',
-    polemica: '🔥 Tenho uma opinião e quero ouvir a tua. Vamos conversar com respeito.',
-  };
-  let published = null;
-  window.PE_SILENT_ACTION_TOAST = true;
-  try {
-    doAct(0, () => {
-      const q = ([0, 0, 1, 1.4, 1.9, 2.2][G.tel] || 1) * (G.bens.includes('starlink') ? 1.15 : 1);
-      let g = (20 + G.stats[P.k] * 3 + G.seg * .04) * q * (talento('arte') ? 1.8 : 1) * (Math.random() * 1.2 + .4);
-      let t = '', fam = 0;
-      if (id === 'polemica') {
-        if (chance(.45)) { g *= 4; fam = R(2, 5); t = '🔥 A tua opinião incendiou as redes! Toda a gente está a comentar. '; fx({ karma: -3 }); }
-        else { g = -G.seg * .08; t = '😬 Cancelaram-te! Perdeste seguidores. '; fx({ felicidade: -8 }); }
-      } else if (chance(.05)) { g *= 20; fam = R(5, 10); t = '🚀 VIRALIZOU! O teu post está em todo o lado! '; }
-      else t = pick(['Publicaste e choveram likes.', 'Os comentários estão a bombar.', 'Os amigos partilharam o teu post.']) + ' ';
-      g = Math.round(g); G.seg = Math.max(0, G.seg + g); G.posts++;
-      const post = { id: 'pe' + Date.now().toString(36), ico: P.ico, t: P.t, caption: captions[id] || P.t, g, likes: Math.max(0, Math.round(Math.abs(g) * (1.8 + Math.random() * 2.8))), comments: [], liked: false, ano: G.ano, viral: g > 2000 };
-      G.feed = G.feed || []; G.feed.unshift(post); if (G.feed.length > 24) G.feed.pop();
-      published = { id: post.id, caption: post.caption, followers: g, total: G.seg, viral: post.viral, likes: post.likes };
-      if (G.seg >= 100000 && !G.verificado) { G.verificado = true; t += '✅ A tua conta foi VERIFICADA! '; }
-      if (G.seg >= 20000) unlockOutfit('kuduro');
-      return `${P.ico} ${t}${g >= 0 ? '+' : ''}${numShort(g)} seguidores (total ${numShort(G.seg)}). ` + fx({ fama: fam || (g > 500 ? 1 : 0), felicidade: g > 0 ? R(1, 4) : 0 });
-    }, id === 'danca' ? 'dance' : 'cheer');
-  } finally { window.PE_SILENT_ACTION_TOAST = false; }
-  if (!published) return;
-  phonePublishResult = published;
-  if (phoneApp) {
-    phoneNavDir = 1; phoneApp = 'bwe'; chatKey = null; renderPhone();
-  } else {
-    openModal(`<div class="pub-success"><div class="pub-success-icon">${published.viral ? '🚀' : '✅'}</div><h3>${published.viral ? 'A tua publicação viralizou!' : 'Publicado no Bwé Social'}</h3><p>${esc(published.caption)}</p><div class="pub-metrics"><span>❤️ <b>${numShort(published.likes)}</b><small>gostos</small></span><span>👥 <b>${published.followers >= 0 ? '+' : ''}${numShort(published.followers)}</b><small>seguidores</small></span><span>⭐ <b>${numShort(published.total)}</b><small>total</small></span></div><div class="choices"><button class="btn btn-yel" onclick="closeModal();openPhone()">Abrir o telemóvel</button><button class="btn btn-ghost" onclick="closeModal()">Continuar</button></div></div>`);
-  }
-}
-
 /* ---------------- TELEMÓVEL ---------------- */
 const FOODS = [
   { id: 'funje', t: 'Funje com peixe grelhado', ico: '🐟', p: 6000, ef: { saude: 1, felicidade: 3 } },
@@ -7217,7 +7203,6 @@ function genInbox() {
   G.amigos.slice(0, 3).forEach((f, i) => { if (chance(.5)) m(n1(f.nome), '🧑🏿', pick(['Mano, bora à farra sábado? 🎶', 'Viste o vídeo que te mandei? 😂', 'Preciso de um favor... liga-me', 'Bwé de tempo que não nos vemos!']), 'a' + i); });
   if (G.emprego && chance(.4)) m('Chefe', '💼', pick(['Reunião amanhã às 8h em ponto.', 'Bom trabalho este mês 👏', 'Preciso do relatório até sexta.']), 'chefe');
   if (chance(.6)) m('DarkCell', '📶', pick(['Semana Bwé: chamadas e SMS à vontade por 9.900 Kz!', 'Recebeste 500 MB de bónus 🎁', 'O teu saldo está a acabar. Recarrega já.']), 'darkcell');
-  if (G.seg > 5000 && chance(.6)) m('Marca parceira', '🤝', `Olá! Adorávamos colaborar contigo (${numShort(G.seg)} seguidores). Interessado(a)?`, 'marca');
   if (G.inbox.length > 40) G.inbox.length = 40;
 }
 function sendMsg(key) {
@@ -7294,7 +7279,7 @@ const EVENTS = [
     ch: [['Fazer sozinho(a)', 'Honestidade', () => { G.estudo.esf += G.stats.inteligencia > 55 ? 1 : 0; return fx({ karma: 2, inteligencia: 1 }); }],
          ['Copiar ("cábula")', 'Ninguém vê...', () => chance(.7) ? (G.estudo.esf++, 'Correu bem. ' + fx({ karma: -3 })) : (G.estudo.faltas++, 'Apanhado(a)! Zero no teste. ' + fx({ felicidade: -6, karma: -3 }))]] },
   { ico: '📱', t: 'Telemóvel de Presente', cond: () => G.idade >= 11 && G.idade <= 16 && G.tel === 0 && ['media', 'rica', 'elite'].includes(G.classe) && parentsAlive(), txt: () => 'Os teus pais chegaram a casa com uma caixa embrulhada...',
-    ch: [['Abrir!', '', () => { const id = ['rica', 'elite'].includes(G.classe) ? 'tel3' : 'tel2'; G.bens.push(id); G.tel = bemT(id).tel; return `Ganhaste um ${bemT(id).t}! Já podes usar redes sociais. ` + fx({ felicidade: 15 }); }]] },
+    ch: [['Abrir!', '', () => { const id = ['rica', 'elite'].includes(G.classe) ? 'tel3' : 'tel2'; G.bens.push(id); G.tel = bemT(id).tel; return `Ganhaste um ${bemT(id).t}! Já podes usar as aplicações do telemóvel. ` + fx({ felicidade: 15 }); }]] },
   { ico: '💘', t: 'Primeira Paixão', cond: () => G.idade >= 13 && G.idade <= 17 && !G.parceiro, txt: () => 'Tens um fraquinho por alguém da tua turma. Os amigos dizem que é recíproco...',
     ch: [['Declarar-me', 'Coragem!', () => chance(.5) ? (G.idade >= 16 ? (G.parceiro = newPartner(), `Disse que sim! Estás a namorar com ${G.parceiro.nome}! `) : 'Disse que sim! Andam de mãos dadas no recreio. ') + fx({ felicidade: 12 }) : 'Riu-se e contou a toda a gente... ' + fx({ felicidade: -10 })],
          ['Ficar calado(a)', '', () => fx({ felicidade: -2 })]] },
@@ -7339,12 +7324,10 @@ const EVENTS = [
     ch: [['Entrar na greve', 'Lutar pelos direitos', () => { if (chance(.5)) { G.emprego.bonus = (G.emprego.bonus || 1) * 1.1; return 'A greve resultou! +10% salário. ' + fx({ felicidade: 8, karma: 3 }); } G.emprego = null; return 'Foste despedido(a) por "insubordinação". ' + fx({ felicidade: -15 }); }], ['Continuar a trabalhar', '', () => { G.emprego.desemp = clamp(G.emprego.desemp + 10); return fx({ felicidade: -5 }); }]] },
   { ico: '🧾', t: 'Fiscalização da AGT', cond: () => G.negocios.length > 0, txt: () => 'Os fiscais da AGT apareceram no teu negócio e encontraram "irregularidades" nos impostos.',
     ch: [['Pagar a multa oficial', '', () => { const v = Math.round(negT(G.negocios[0].id).base * .15); return fx({ dinheiro: -v, karma: 3 }); }], ['Oferecer uma "gasosa"', 'Mais barato... talvez', () => chance(.6) ? fx({ dinheiro: -150000, karma: -6 }) : 'O fiscal era honesto! Multa a dobrar. ' + fx({ dinheiro: -Math.round(negT(G.negocios[0].id).base * .3), karma: -6 })]] },
-  { ico: '🤳', t: 'Proposta de Patrocínio', cond: () => G.seg >= 5000, txt: () => `Uma marca de bebidas quer pagar-te para publicitar nas redes (tens ${numShort(G.seg)} seguidores).`,
-    ch: [['Aceitar', '', () => fx({ dinheiro: Math.round(G.seg * 12), fama: 2 })], ['Recusar', 'Não promovo álcool', () => fx({ karma: 3 })]] },
   { ico: '🏀', t: 'Olheiro do Clube', cond: () => G.stats.saude >= 75 && G.idade >= 15 && G.idade <= 26 && G.treinos >= 4 && !(G.emprego && ['basquete', 'futebol'].includes(G.emprego.id)), txt: () => 'Um olheiro de um grande clube viu-te jogar e convida-te para um teste.',
     ch: [['Fazer o teste', 'Dar tudo em campo', () => { if (chance(.25 + (talento('desporto') ? .45 : 0) + G.treinos / 60)) { const id = chance(.5) ? 'basquete' : 'futebol'; G.emprego = { id, nivel: 0, desemp: 60, anos: 0, anosNivel: 0 }; unlockOutfit('atleta'); G.roupa = 'atleta'; if (typeof checkPlayerLook === 'function') setTimeout(checkPlayerLook, 50); return `PASSASTE! És agora ${job(id).t}! ` + fx({ fama: 15, felicidade: 20 }); } return 'Não ficaste, mas foi uma boa experiência. ' + fx({ fama: 2 }); }], ['Não ir', '', () => fx({ felicidade: -3 })]] },
-  { ico: '🎤', t: 'Convite para Gravar', cond: () => G.idade >= 14 && (G.stats.aparencia > 60 || G.stats.fama > 20), txt: () => 'Um produtor de kuduro viu os teus vídeos e quer-te num videoclipe!',
-    ch: [['Aceitar!', '', () => { unlockOutfit('kuduro'); G.seg += R(500, 5000); return fx({ fama: R(6, 14), felicidade: 10, dinheiro: R(30000, 150000) }); }], ['Recusar', '', () => fx({ felicidade: -2 })]] },
+  { ico: '🎤', t: 'Convite para Gravar', cond: () => G.idade >= 14 && (G.stats.aparencia > 60 || G.stats.fama > 20), txt: () => 'Um produtor de kuduro ouviu falar de ti e quer-te num videoclipe!',
+    ch: [['Aceitar!', '', () => { unlockOutfit('kuduro'); return fx({ fama: R(6, 14), felicidade: 10, dinheiro: R(30000, 150000) }); }], ['Recusar', '', () => fx({ felicidade: -2 })]] },
   { ico: '📉', t: 'Desvalorização do Kwanza', cond: () => G.dinheiro > 1000000, txt: () => 'O Kwanza desvalorizou face ao dólar. As tuas poupanças valem menos.',
     ch: [['Comprar dólares na rua', 'Arriscado', () => chance(.75) ? 'Protegeste as poupanças. ' + fx({ dinheiro: Math.round(G.dinheiro * .05) }) : 'Notas falsas! ' + fx({ dinheiro: -Math.round(G.dinheiro * .15) })], ['Deixar no banco', '', () => fx({ dinheiro: -Math.round(G.dinheiro * .06) })]] },
   { ico: '🏚️', t: 'Inquilino Caloteiro', cond: () => G.imoveis.some(i => i.inq), txt: () => 'O inquilino da tua casa não paga a renda há meses e diz que "não tem como".',
@@ -7361,7 +7344,6 @@ const CONQ = [
   { id: 'casado', ico: '💍', t: 'Alembamento feito', f: () => G.parceiro && G.parceiro.casado },
   { id: 'pais', ico: '👶', t: 'Pai/Mãe de família', f: () => G.filhos.length > 0 },
   { id: 'empresario', ico: '🏪', t: 'Empresário(a)', f: () => G.negocios.length > 0 },
-  { id: 'influencer', ico: '📸', t: '100 mil seguidores', f: () => G.seg >= 100000 },
   { id: 'milionario', ico: '💰', t: '100 milhões de Kz', f: () => G.dinheiro >= 100000000 },
   { id: 'chefe', ico: '🚀', t: 'Topo da carreira', f: () => G.emprego && job(G.emprego.id).niv && G.emprego.nivel >= job(G.emprego.id).niv.length - 1 },
   { id: 'imperio', ico: '👑', t: 'Império (negócio nível 5)', f: () => G.negocios.some(n => n.nivel >= 5) },
@@ -7388,7 +7370,7 @@ function custoVida() {
   const kids = G.filhos.filter(f => f.idade < 18);
   kids.forEach(f => { c += 250000 * C + (f.idade >= 6 ? (f.escola === 'privada' ? 1500000 : 100000) : 0); });
   if (kids.length) det.push(kids.length + ' filho(s)');
-  c += [0, 12000, 60000, 120000, 150000, 180000][G.tel] || 0; 
+  c += [0, 12000, 60000, 120000, 150000, 180000][G.tel] || 0;
   G.bens.forEach(b => { const B = bemT(b); if (B.manut) c += B.manut; });
   const p = G.parceiro;
   if (p && p.juntos) { if (p.emprego) { c -= Math.round(job(p.emprego).sal * .4); det.push('ajuda de ' + p.nome.split(' ')[0]); } else c += 300000 * C; }
@@ -7491,12 +7473,6 @@ function ageUpLogic() {
   if (G.bens.includes('watch')) fx({ saude: 1 });
   G.msgAno = {}; G.comidaAno = 0; G.musicaAno = false; G.noticiasAno = false;
   if (G.tel >= 1) genInbox();
-  // redes sociais
-  if (G.seg > 0) {
-    const d = Math.round(G.seg * (G.posts ? .02 : -.12)); G.seg = Math.max(0, G.seg + d); G.posts = 0;
-    if (G.seg >= 5000 && !(G.emprego && G.emprego.id === 'influencer')) { const v = Math.round(G.seg * 8); G.dinheiro += v; addLog(`📸 Parcerias nas redes sociais: +${kzShort(v)}.`); }
-    if (G.seg >= 10000) fx({ fama: Math.min(3, Math.floor(Math.log10(G.seg)) - 3) });
-  }
   // custo de vida
   if (!G.preso) {
     const cv = custoVida();
@@ -7861,6 +7837,7 @@ function setDayCycleMinutes(n) {
 const keys = {};
 const joy = { x: 0, y: 0, active: false };
 const colliders = [];
+const seatSpots = [];
 const npcs = [], vans = [], markers = {}, nightMats = [], dancers = [];
 let decor = null;
 let sun, hemi, seaGeo, seaBase, flagGeo, flagBase, minimapCtx, dying = 0;
@@ -8973,6 +8950,14 @@ function updateShowroom(dt) {
    MUNDO — Bairro de Luanda
    ========================================================= */
 function addCol(cx, cz, w, d, h) { const c = { x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 }; if (h) c.h = h; colliders.push(c); return c; }
+function addVehicleCollider(g, length = 4.4, width = 1.95) {
+  if (!g) return null;
+  const b = g.userData && g.userData.vehicleBounds || {};
+  const sx = Math.abs(g.scale.x || 1), sy = Math.abs(g.scale.y || 1), sz = Math.abs(g.scale.z || 1);
+  const hx = (b.length || length) * sx / 2, hz = (b.width || width) * sz / 2;
+  const c = Math.abs(Math.cos(g.rotation.y || 0)), s = Math.abs(Math.sin(g.rotation.y || 0)), pad = .12;
+  return addCol(g.position.x, g.position.z, 2 * (c * hx + s * hz + pad), 2 * (s * hx + c * hz + pad), (b.height || 1.6) * sy);
+}
 let colMaxH = 9;   // altura do edifício mais alto com colisão (a câmara verifica até aí)
 
 const _wt = {};
@@ -9040,15 +9025,43 @@ function lamp(x, z, ry) {
 }
 function vanModel() {
   const g = new T.Group();
-  mesh(bx(4.4, 1.0, 1.95), mat('#1f63c9', { roughness: .4, metalness: .2 }), 0, .85, 0, g);
-  mesh(bx(4.4, .95, 1.9), mat('#f2f2f2', { roughness: .4 }), 0, 1.8, 0, g);
-  const gl = mat('#1b2530', { roughness: .1, metalness: .6 });
-  mesh(bx(3.2, .55, 1.94), gl, -.4, 1.9, 0, g, false);
-  mesh(bx(.05, .7, 1.7), gl, 2.21, 1.85, 0, g, false);
-  mesh(bx(4.42, .1, 1.97), mat('#ffcb00'), 0, 1.33, 0, g, false);
-  [[-1.4, 1], [1.4, 1], [-1.4, -1], [1.4, -1]].forEach(([wx, s]) => { const w = mesh(cyl(.38, .38, .25, 12), mat('#141414'), wx, .38, s * .95, g); w.rotation.x = Math.PI / 2; });
-  mesh(bx(.06, .2, .4), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .6 }), 2.21, .9, .7, g, false);
-  mesh(bx(.06, .2, .4), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .6 }), 2.21, .9, -.7, g, false);
+  const blue = mat('#1f63c9', { roughness: .34, metalness: .22 }), white = mat('#f2f2f2', { roughness: .42 });
+  const glass = mat('#172a39', { roughness: .14, metalness: .42 }), trim = mat('#171a1e', { roughness: .68 });
+  const chrome = mat('#aeb7be', { roughness: .3, metalness: .78 }), tire = mat('#17191c', { roughness: .92 }), alloy = mat('#9da7ad', { roughness: .34, metalness: .8 });
+  const head = mat('#fff2b8', { emissive: '#ffe9a0', emissiveIntensity: .65 }), tail = mat('#b51e31', { emissive: '#7d0918', emissiveIntensity: .45 });
+  mesh(bx(4.34, .18, 1.95), trim, 0, .34, 0, g);
+  mesh(bx(4.4, 1.0, 1.93), blue, 0, .83, 0, g);
+  mesh(bx(4.32, .94, 1.9), white, -.01, 1.78, 0, g);
+  mesh(bx(4.34, .12, 1.96), mat('#ffcb00', { roughness: .48 }), 0, 1.32, 0, g, false);
+  // Janelas individuais, separadas por pilares para dar escala de carrinha real.
+  [-1, 1].forEach(side => {
+    [-1.42, -.52, .38].forEach((x, i) => mesh(bx(i === 2 ? .54 : .68, .48, .035), glass, x, 1.91, side * .968, g, false));
+    [-1.83, -.94, -.08, .70].forEach(x => mesh(bx(.065, .58, .05), white, x, 1.9, side * .987, g, false));
+    mesh(bx(.035, .55, .045), chrome, .88, 1.88, side * .989, g, false);
+    mesh(bx(.035, .52, .035), trim, -1.99, 1.87, side * .986, g, false);
+    mesh(bx(.15, .055, .025), chrome, -.1, 1.48, side * .986, g, false);
+    mesh(bx(.12, .06, .08), blue, .9, 1.45, side * .97, g, false);
+    mesh(bx(.18, .12, .15), blue, 1.02, 1.48, side * 1.045, g, false);
+    mesh(bx(3.6, .045, .04), blue, -.05, 1.26, side * .977, g, false);
+  });
+  // Vidro dianteiro, grelha, matrícula e pára-choques.
+  mesh(bx(.06, .69, 1.68), glass, 2.2, 1.84, 0, g, false);
+  mesh(bx(.15, .17, 1.86), trim, 2.23, .4, 0, g, false);
+  mesh(bx(.055, .23, .64), trim, 2.24, .78, 0, g, false);
+  [.72, .79, .86].forEach(y => mesh(bx(.025, .018, .49), chrome, 2.275, y, 0, g, false));
+  mesh(bx(.035, .13, .38), mat('#e7e5de'), 2.28, .53, 0, g, false);
+  [-.67, .67].forEach(z => {
+    mesh(bx(.08, .2, .42), head, 2.245, .92, z, g, false);
+    mesh(bx(.08, .2, .32), tail, -2.22, 1.84, z, g, false);
+  });
+  mesh(bx(.14, .15, 1.86), trim, -2.2, .4, 0, g, false);
+  mesh(bx(.035, .12, .38), mat('#e7e5de'), -2.28, .58, 0, g, false);
+  [-1.4, 1.4].forEach(x => [-1, 1].forEach(side => {
+    const w = mesh(cyl(.38, .38, .25, 16), tire, x, .38, side * .95, g); w.rotation.x = Math.PI / 2;
+    const r = mesh(cyl(.23, .23, .035, 16), alloy, x, .38, side * 1.085, g, false); r.rotation.x = Math.PI / 2;
+    const h = mesh(cyl(.08, .08, .045, 12), chrome, x, .38, side * 1.108, g, false); h.rotation.x = Math.PI / 2;
+  }));
+  g.userData.vehicleBounds = { length: 4.5, width: 2.18, height: 2.3 };
   return g;
 }
 /* cidadão anónimo (tela inicial) — ninguém tem personagem fixa */
@@ -9118,6 +9131,45 @@ function npcNext(n, xs, zs) {
   n.to = pick(opts); n.t = 0; n.L = Math.hypot(n.to[0] - x, n.to[1] - z);
 }
 
+/* ---------- Lugares para sentar ---------- */
+function addRotatedCol(cx, cz, w, d, ry = 0, h) {
+  const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
+  return addCol(cx, cz, c * w + s * d, s * w + c * d, h);
+}
+function registerSeat(x, z, ry = 0, height = .5, width = 1.8, depth = .5, label = 'Banco') {
+  const spot = { x, z, ry, height, width, depth, label };
+  seatSpots.push(spot);
+  // Um AABB alinhado ao banco evita atravessá-lo, sem bloquear a aproximação pela frente.
+  const back = .08, cx = x - Math.sin(ry) * back, cz = z - Math.cos(ry) * back;
+  addRotatedCol(cx, cz, width + .12, depth + .2, ry, height + .45);
+  return spot;
+}
+function nearestSeat(p = playerPos, maxDist = 2.6) {
+  let best = null, bestD = maxDist;
+  for (const s of seatSpots) {
+    const d = Math.hypot(p.x - s.x, p.z - s.z);
+    if (d <= bestD) { best = s; bestD = d; }
+  }
+  return best;
+}
+function sitPlayerOnSeat(s) {
+  if (!player || !s) return false;
+  autoGo = null; playerPos.set(s.x, 0, s.z); playerYaw = s.ry;
+  player.sitSpot = s;
+  player.sitSeat = s.height / Math.max(.1, Math.abs(player.g.scale.y || BODY_S || 1));
+  player.g.position.copy(playerPos); player.g.rotation.y = playerYaw; player.g.rotation.x = 0;
+  return true;
+}
+function standFromSeat() {
+  const s = player && player.sitSpot; if (!s) return false;
+  const f = s.depth * .5 + PLAYER_RADIUS + .18, dx = Math.sin(s.ry), dz = Math.cos(s.ry);
+  player.sitSpot = null; player.sitSeat = null; player.emote = null; player.emoteT = 0; player.emAge = 0;
+  playerPos.set(s.x + dx * f, 0, s.z + dz * f); playerYaw = s.ry;
+  collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS);
+  player.g.position.copy(playerPos); player.g.rotation.y = playerYaw;
+  return true;
+}
+
 /* ---------- Jogador ---------- */
 function spawnPlayer(at) {
   if (!worldScene) buildWorld();
@@ -9142,7 +9194,9 @@ function checkPlayerLook() { if (player && mode === 'game' && player.lookKey !==
 const checkPlayerAgeLook = checkPlayerLook;
 function updatePlayerProps() { }
 function playerEmote(type) {
-  if (!player) return; player.emote = type; player.emoteT = emDur(type); player.emAge = 0;
+  if (!player) return;
+  if (type !== 'sit' && player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
+  player.emote = type; player.emoteT = emDur(type); player.emAge = 0;
   const em = { cheer: '🎉', sad: '😢', dance: '🎶', pray: '🙏', train: '💪', think: '💡', love: '💖', kuduro: '🎶', kizomba: '💃', semba: '🎶', afro: '🎶', wave: '👋', clap: '👏', laugh: '😂', angry: '😠', shrug: '🤷', facepalm: '🤦', point: '👉', bow: '🙇', pushup: '💪', sit: '🪑', selfie: '📸', kiss: '😘', yes: '👍', no: '👎' }[type] || '✨';
   const s = textSprite(em, { bg: false, size: 110, w: 160, h: 160, scale: 1.3 });
   s.position.copy(playerPos).add(new T.Vector3(0, 2.6, 0)); s.userData.life = 1.6; worldScene.add(s); floaters.push(s);
@@ -9512,6 +9566,7 @@ function updateWorld(dt) {
     }
     const run = (keys.ShiftLeft || keys.ShiftRight || len > .95 && joy.active || agDir) && G && G.idade < 70;
     if (moving) {
+      if (player.sitSpot) standFromSeat();
       const fx_ = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
       let mx = fx_ * iy + rx * ix, mz = fz * iy + rz * ix; if (agDir) { mx = agDir[0]; mz = agDir[1]; } const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml;
       const bx0 = playerPos.x, bz0 = playerPos.z;
@@ -9527,7 +9582,10 @@ function updateWorld(dt) {
         if (autoGo && (autoGo.hard > 12 || autoGo.t > 150)) goTeleport(autoGo.id);
       }
       const target = Math.atan2(mx, mz); let diff = target - playerYaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); playerYaw += diff * Math.min(1, dt * 12);
-      if (player.emoteT > 0) player.emoteT = 0;
+      if (player.emoteT > 0) {
+        player.emoteT = 0;
+        if (player.emote === 'sit') { player.sitSpot = null; player.sitSeat = null; }
+      }
     }
     if (player.s0 == null) player.s0 = player.g.scale.x;
     if (player.g.scale.x !== player.s0 * BODY_S) player.g.scale.setScalar(player.s0 * BODY_S);
@@ -9809,15 +9867,64 @@ function treeA(x, z, s = 1) { // acácia / árvore de rua
   addCol(x, z, .5, .5);
 }
 function carModel(col) {
-  const g = new T.Group(), body = mat(col || pick(['#f2f2f2', '#151515', '#c8102e', '#1f63c9', '#9aa0a6', '#2e8b57', '#e8b923']), { roughness: .35, metalness: .35 });
-  mesh(bx(4, .7, 1.8), body, 0, .65, 0, g);
-  const cab = mesh(bx(2.2, .65, 1.6), body, -.2, 1.3, 0, g);
-  mesh(bx(2.25, .5, 1.62), mat('#1b2530', { roughness: .1, metalness: .6 }), -.2, 1.32, 0, g, false);
-  [[-1.3, 1], [1.3, 1], [-1.3, -1], [1.3, -1]].forEach(([wx, s]) => { const w = mesh(cyl(.34, .34, .24, 12), mat('#141414'), wx, .34, s * .86, g); w.rotation.x = Math.PI / 2; });
-  mesh(bx(.05, .16, .4), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .6 }), 2.01, .75, .6, g, false);
-  mesh(bx(.05, .16, .4), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .6 }), 2.01, .75, -.6, g, false);
-  mesh(bx(.05, .14, .35), mat('#c8102e', { emissive: '#c8102e', emissiveIntensity: .5 }), -2.01, .8, .6, g, false);
-  mesh(bx(.05, .14, .35), mat('#c8102e', { emissive: '#c8102e', emissiveIntensity: .5 }), -2.01, .8, -.6, g, false);
+  const g = new T.Group();
+  const paint = mat(col || pick(['#f2f2f2', '#151515', '#c8102e', '#1f63c9', '#9aa0a6', '#2e8b57', '#e8b923']), { roughness: .3, metalness: .32 });
+  const glass = mat('#142635', { roughness: .13, metalness: .45 });
+  const trim = mat('#171a1e', { roughness: .65, metalness: .18 });
+  const chrome = mat('#aeb7be', { roughness: .28, metalness: .82 });
+  const tire = mat('#17191c', { roughness: .92 });
+  const alloy = mat('#9da7ad', { roughness: .32, metalness: .8 });
+  const head = mat('#fff2b8', { roughness: .28, emissive: '#ffe9a0', emissiveIntensity: .7 });
+  const tail = mat('#b51e31', { roughness: .32, emissive: '#7d0918', emissiveIntensity: .45 });
+  const plate = mat('#e7e5de', { roughness: .8 });
+  const profile = new T.Shape();
+  profile.moveTo(-2.08, .27); profile.lineTo(-2.12, .68); profile.quadraticCurveTo(-2.1, .82, -1.9, .88);
+  profile.lineTo(-1.28, 1.02); profile.lineTo(-.98, 1.38); profile.quadraticCurveTo(-.84, 1.48, -.62, 1.48);
+  profile.lineTo(.22, 1.48); profile.quadraticCurveTo(.48, 1.46, .67, 1.27); profile.lineTo(1.13, .98);
+  profile.lineTo(1.84, .86); profile.quadraticCurveTo(2.08, .8, 2.12, .62); profile.lineTo(2.08, .3); profile.closePath();
+  const shellGeo = new T.ExtrudeGeometry(profile, { depth: 1.82, steps: 1, bevelEnabled: true, bevelSegments: 1, bevelSize: .035, bevelThickness: .025 });
+  shellGeo.translate(0, 0, -.91); mesh(shellGeo, paint, 0, 0, 0, g);
+  // Capot, coffre et tejadilho dão planos de carroçaria em vez de um único bloco.
+  mesh(bx(1.12, .055, 1.66), paint, 1.35, .94, 0, g, false);
+  mesh(bx(.76, .055, 1.64), paint, -1.66, .94, 0, g, false);
+  mesh(bx(1.08, .075, 1.42), paint, -.18, 1.47, 0, g, false);
+  // Para-brisas inclinados e vidro lateral escurecido.
+  const wf = mesh(bx(.045, .57, 1.48), glass, .9, 1.13, 0, g, false); wf.rotation.z = .98;
+  const wr = mesh(bx(.045, .62, 1.4), glass, -1.11, 1.2, 0, g, false); wr.rotation.z = -.67;
+  const sunroof = mesh(bx(.48, .025, .62), glass, -.18, 1.516, 0, g, false);
+  sunroof.material = glass;
+  [-1, 1].forEach(side => {
+    const z = side * .955;
+    mesh(bx(.57, .34, .035), glass, -.08, 1.205, z, g, false);
+    mesh(bx(.39, .34, .035), glass, -.68, 1.205, z, g, false);
+    [-.43, .23, -.91].forEach(x => mesh(bx(.075, .41, .045), paint, x, 1.22, side * .97, g, false));
+    mesh(bx(.95, .035, .045), chrome, -.34, 1.015, side * .975, g, false);
+    mesh(bx(2.55, .11, .08), trim, -.02, .42, side * .955, g, false);
+    mesh(bx(.17, .045, .025), chrome, -.08, .86, side * .98, g, false);
+    mesh(bx(.12, .05, .08), paint, .48, 1.05, side * .955, g, false);
+    mesh(bx(.17, .11, .15), paint, .56, 1.11, side * 1.015, g, false);
+    mesh(bx(.026, .38, .018), trim, .45, .71, side * .975, g, false);
+  });
+  // Para-choques, grelha, matrícula e faróis dianteiros/traseiros.
+  mesh(bx(.16, .16, 1.82), trim, 2.13, .4, 0, g, false);
+  mesh(bx(.04, .045, 1.45), chrome, 2.2, .45, 0, g, false);
+  mesh(bx(.055, .22, .62), trim, 2.16, .64, 0, g, false);
+  [.57, .64, .71].forEach(y => mesh(bx(.025, .018, .48), chrome, 2.2, y, 0, g, false));
+  mesh(bx(.035, .11, .36), plate, 2.18, .51, 0, g, false);
+  [-.61, .61].forEach(z => {
+    mesh(bx(.09, .16, .39), head, 2.16, .77, z, g, false);
+    mesh(bx(.08, .055, .1), mat('#ffb52c', { emissive: '#ff8c20', emissiveIntensity: .4 }), 2.16, .68, Math.sign(z) * .82, g, false);
+    mesh(bx(.09, .19, .34), tail, -2.16, .75, z, g, false);
+  });
+  mesh(bx(.14, .15, 1.82), trim, -2.13, .39, 0, g, false);
+  mesh(bx(.035, .1, .32), plate, -2.18, .5, 0, g, false);
+  // Pneus com jantes e cubos metálicos visíveis dos dois lados.
+  [-1.32, 1.28].forEach(x => [-1, 1].forEach(side => {
+    const wheel = mesh(cyl(.35, .35, .24, 16), tire, x, .35, side * .92, g); wheel.rotation.x = Math.PI / 2;
+    const rim = mesh(cyl(.215, .215, .035, 16), alloy, x, .35, side * 1.045, g, false); rim.rotation.x = Math.PI / 2;
+    const hub = mesh(cyl(.075, .075, .045, 12), chrome, x, .35, side * 1.068, g, false); hub.rotation.x = Math.PI / 2;
+  }));
+  g.userData.vehicleBounds = { length: 4.36, width: 2.14, height: 1.55 };
   return g;
 }
 function wallRect(x0, z0, x1, z1, h, m, gap, gateN) { // muro com portão (+z, ou -z se gateN)
@@ -10186,7 +10293,7 @@ function buildWorld() {
   const lane = (x0, z0, x1, z1, col) => mesh(bx(x1 - x0, .04, z1 - z0), mat(col, { roughness: .95 }), (x0 + x1) / 2, .02, (z0 + z1) / 2, decor, false);
   const lanes = (cx, col, zc = 85, zw = 7) => { [-7.75, 7.75].forEach(o => lane(cx + o - 2.25, HZ0, cx + o + 2.25, HZ1, col)); lane(cx - 22, zc - zw / 2, cx + 22, zc + zw / 2, col); };
   const hedge = (x, z, w, d, h = .9) => { mesh(bx(w, h, d), mat('#3f7d2c', { roughness: .95 }), x, h / 2, z, decor); addCol(x, z, w, d); };
-  const bench = (x, z, ry = 0) => { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; decor.add(g); mesh(bx(1.8, .12, .5), mat('#8a5a3a'), 0, .5, 0, g); mesh(bx(1.8, .45, .1), mat('#8a5a3a'), 0, .8, -.22, g); [-.75, .75].forEach(o => mesh(bx(.1, .5, .45), mat('#444'), o, .25, 0, g)); };
+  const bench = (x, z, ry = 0) => { const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; decor.add(g); mesh(bx(1.8, .12, .5), mat('#8a5a3a'), 0, .5, 0, g); mesh(bx(1.8, .45, .1), mat('#8a5a3a'), 0, .8, -.22, g); [-.75, .75].forEach(o => mesh(bx(.1, .5, .45), mat('#444'), o, .25, 0, g)); if (typeof registerSeat === 'function') registerSeat(x, z, ry, .5, 1.8, .5, 'Banco'); };
   const zMon = (zid, x, z = 69.4) => { // placa-monumento do bairro (muro baixo pintado)
     const Z = zonaCasa(zid);
     mesh(bx(7.4, 1.6, .6), mat('#efe9dc'), x, .8, z, decor); addCol(x, z, 7.4, .6);
@@ -10335,7 +10442,7 @@ function buildWorld() {
     for (let k = 0; k < path.length; k++) { const a = path[k], b = path[(k + 1) % path.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, L, s: total }); total += L; }
     const isVan = i % 3 === 0, g = isVan ? vanModel() : carModel(); g.scale.multiplyScalar(BODY_S); worldScene.add(g);
     const v = { g, segs, total, d: (i * .37 % 1) * total, speed: 10 + Math.random() * 5,
-      halfLength: (isVan ? 2.22 : 2.02) * BODY_S, halfWidth: (isVan ? .99 : .9) * BODY_S };
+      halfLength: (isVan ? 2.3 : 2.22) * BODY_S, halfWidth: (isVan ? 1.12 : 1.1) * BODY_S };
     vans.push(v); trafficInit(v);
   }
 
@@ -10409,6 +10516,7 @@ function setSession(r) {
     ['irmaos', 'amigos', 'filhos', 'ex', 'familia'].forEach(k => Array.isArray(G[k]) && G[k].forEach(fix));
     G.semApelidos = 1;
   }
+  if (G && clearCareerSocialSimulation(G)) save();
 }
 function goTitle() {
   mode = 'title'; curScene = showScene; layoutTitle(); showOv('ovTitle'); closePanel(); closePhone(); closeModal();
@@ -10577,6 +10685,7 @@ async function creatorDone() {
       b.textContent = 'A criar conta…';
       const r = await Acc.register(Object.assign({}, regData, { adulto: !!crAv.adulto, avatar }));
       setSession(r); regData = null; ['rNome', 'rEmail', 'rPass', 'rPass2'].forEach(i => $('#' + i).value = '');
+      if (r.invite_from) toast(`🤝 Entraste pelo convite de ${esc(r.invite_from)}. O pedido de amizade foi enviado ao anfitrião, que o pode aceitar em Cidade → Amigos.`);
       newLifeFlow(true);
     } else {
       const u = await Acc.updateProfile({ avatar, adulto: !!crAv.adulto }); if (u) USER = u;
@@ -10892,14 +11001,14 @@ function vagasUI() {
   cats.forEach(cat => {
     h += sec(cat) + list(JOBS.filter(j => j.cat === cat).map(j => {
       const f = reqOk(j.req); const mine = (G.emprego && G.emprego.id === j.id) || (G.part && G.part.id === j.id);
-      const sal = j.varFama ? 'Varia c/ fama' : j.varSeg ? 'Varia c/ seguidores' : kzShort(salario({ id: j.id, nivel: 0 })) + '/ano';
+      const sal = j.varFama ? 'Varia c/ fama' : kzShort(salario({ id: j.id, nivel: 0 })) + '/ano';
       return btnItem(j.ico, j.t + (mine ? ' <span class="tag">o teu</span>' : '') + (j.part ? ' <span class="tag" style="background:#3a2d0b;color:#ffcb00">part-time</span>' : ''), reqTxt(f), sal, `applyJob('${j.id}')`, f.length || mine);
     }));
   });
   return h;
 }
 function cvUI() {
-  return noteBox(`📄 <b>Currículo de ${esc(G.nome)}</b><br>🎓 ${EDU[G.edu]}${G.cursosFeitos.length ? ' em ' + G.cursosFeitos.map(c => CURSOS.find(x => x.id === c).t).join(', ') : ''}${G.mestrado ? ' + Mestrado' : ''}<br>🛠️ Técnicos: ${G.tecnicos.length ? G.tecnicos.map(t => TECNICOS.find(x => x.id === t).t).join(', ') : '—'}<br>🪪 Carta: ${G.carta ? 'Sim' : 'Não'} · ⚖️ Registo criminal: ${G.cadastro ? '<b class="r">Com cadastro</b>' : '<b class="g">Limpo</b>'}<br>🏀 Treinos desportivos: ${G.treinos} · 📸 Seguidores: ${numShort(G.seg)}`) +
+  return noteBox(`📄 <b>Currículo de ${esc(G.nome)}</b><br>🎓 ${EDU[G.edu]}${G.cursosFeitos.length ? ' em ' + G.cursosFeitos.map(c => CURSOS.find(x => x.id === c).t).join(', ') : ''}${G.mestrado ? ' + Mestrado' : ''}<br>🛠️ Técnicos: ${G.tecnicos.length ? G.tecnicos.map(t => TECNICOS.find(x => x.id === t).t).join(', ') : '—'}<br>🪪 Carta: ${G.carta ? 'Sim' : 'Não'} · ⚖️ Registo criminal: ${G.cadastro ? '<b class="r">Com cadastro</b>' : '<b class="g">Limpo</b>'}<br>🏀 Treinos desportivos: ${G.treinos}`) +
     sec('Experiência') + (G.historico.length ? list(G.historico.slice().reverse().map(t => infoItem('💼', t, ''))) : noteBox('Ainda sem experiência profissional.'));
 }
 
@@ -11534,7 +11643,7 @@ if (typeof PANELS !== 'undefined') PANELS.admin = {
    PRÓXIMA ENCARNAÇÃO — Telemóvel (smartphone moderno)
    ========================================================= */
 let chatKey = null, kambaProf = null, phoneHist = [];
-let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null, phonePublishResult = null;
+let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null;
 
 const WALLS = [
   { t: 'Luanda à noite', css: 'radial-gradient(120% 70% at 50% 0%,#5a1530 0%,#1a0b16 45%,#071425 100%)' },
@@ -11594,7 +11703,7 @@ function openPhone() {
   $('#phone').classList.remove('hidden'); renderPhone();
 }
 function closePhone() { if (!phoneApp) return; phoneApp = null; chatKey = null; $('#phone').classList.add('hidden'); uiBlocked = modalOpen || !!panelId; }
-function phoneHome() { if (!phoneApp) return; phoneNavDir = -1; phonePublishResult = null; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; renderPhone(); }
+function phoneHome() { if (!phoneApp) return; phoneNavDir = -1; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; renderPhone(); }
 function phoneBack() { if (chatKey) { chatKey = null; phoneNavDir = -1; renderPhone(); return; } phoneHome(); }
 function unlockPhone() {
   const s = $('#phBody'); s.classList.add('unlocking');
@@ -11681,29 +11790,6 @@ if (phoneBodyNode) {
 }
 const apHead = (t, sub, right) => `<div class="aphead"><button onclick="phoneBack()" aria-label="Voltar">‹</button><div style="flex:1;min-width:0"><h3>${t}</h3>${sub ? `<div class="apsub">${sub}</div>` : ''}</div>${right || ''}</div>`;
 const appIcon = a => `<button class="app ${appOk(a) ? '' : 'off'}" onclick="phoneOpen('${a.id}')"><i style="background:${a.bg}">${a.ico}${a.id === 'mensagens' && unread() ? `<span class="bd">${unread()}</span>` : ''}${!appOk(a) ? '<em>🔒</em>' : ''}</i><span>${a.t}</span></button>`;
-function bweLikePost(i) {
-  const f = G && G.feed && G.feed[i]; if (!f) return;
-  f.comments = f.comments || []; f.likes = Math.max(0, f.likes || 0);
-  f.liked = !f.liked; f.likes = Math.max(0, f.likes + (f.liked ? 1 : -1));
-  save(); renderPhone(true);
-}
-function bweStartComment(i) { if (!G || !G.feed || !G.feed[i]) return; G.bweCommenting = G.bweCommenting === i ? null : i; renderPhone(true); }
-function bweAddComment(ev, i) {
-  ev.preventDefault(); const f = G && G.feed && G.feed[i], input = ev.currentTarget.elements.comment;
-  const text = String(input && input.value || '').trim().slice(0, 160); if (!f || !text) return;
-  f.comments = f.comments || []; f.comments.push({ text, ano: G.ano }); if (f.comments.length > 20) f.comments.shift();
-  G.bweCommenting = null; save(); renderPhone(true);
-}
-async function bweSharePost(i) {
-  const f = G && G.feed && G.feed[i]; if (!f) return;
-  const text = `${f.caption || f.t || 'Publicação'} — ${G.nome} · Bwé Social`;
-  try { if (navigator.share) await navigator.share({ title: 'Bwé Social', text }); else if (navigator.clipboard) { await navigator.clipboard.writeText(text); toast('📋 Texto da publicação copiado.'); } else toast('Selecciona e copia o texto da publicação.'); } catch (e) { }
-}
-const bwePostCard = (f, i) => {
-  const comments = (f.comments || []).slice(-3);
-  return `<article class="bwepost"><div class="bwepost-head"><span class="cav sm">${f.ico || '📣'}</span><div><b>${esc(G.nome)}</b><small>${f.ano || G.ano} · ${f.viral ? '🚀 Em alta' : 'Publicação'}</small></div></div><div class="bwepost-media">${f.pid && typeof v5FStore === 'function' && v5FStore()[f.pid] ? `<img src="${v5FStore()[f.pid]}" alt="Foto publicada">` : `<span>${f.ico || '📣'}</span>`}</div><p class="bwepost-caption">${esc(f.caption || f.t || 'Nova publicação')}</p><div class="bwepost-actions"><button onclick="bweLikePost(${i})">${f.liked ? '❤️' : '🤍'} ${numShort(f.likes || 0)}</button><button onclick="bweStartComment(${i})">💬 ${(f.comments || []).length}</button><button onclick="bweSharePost(${i})">↗️ Partilhar</button></div>${comments.length ? `<div class="bwecomments">${comments.map(c => `<p><b>${esc(G.nome.split(' ')[0])}</b> ${esc(c.text || '')}</p>`).join('')}</div>` : ''}${G.bweCommenting === i ? `<form class="bwe-comment-form" onsubmit="bweAddComment(event,${i})"><input name="comment" maxlength="160" placeholder="Escreve um comentário…" aria-label="Comentário"><button type="submit">Enviar</button></form>` : ''}</article>`;
-};
-
 const PHONE_VIEWS = {
   semtel: () => `<div class="lockc" style="padding-top:70px"><div style="font-size:64px">📵</div><h3 style="margin:10px 0 6px">Não tens telemóvel</h3><p style="color:#bbb;font-size:13px;line-height:1.5">Compra um Tijolinho, um Faísca ou um Lumi no<br><b>Banco → Stand & Loja</b>.</p>
     <button class="pbtn" onclick="closePhone();openPanel('shopping','loja')">🛒 Ir à loja</button></div>
@@ -11747,7 +11833,7 @@ const PHONE_VIEWS = {
 
   mensagens: () => {
     if (chatKey) return chatView(chatKey);
-    const cs = contacts(), extra = [['chefe', '💼', 'Chefe'], ['darkcell', '📶', 'DarkCell'], ['unitel', '📶', 'DarkCell'], ['marca', '🤝', 'Marca parceira']].filter(([k]) => (G.inbox || []).some(m => m.key === k));
+    const cs = contacts(), extra = [['chefe', '💼', 'Chefe'], ['darkcell', '📶', 'DarkCell'], ['unitel', '📶', 'DarkCell']].filter(([k]) => (G.inbox || []).some(m => m.key === k));
     const jogs = smsThreads().map(j => ({ key: 'p' + j.num, ico: '📶', nome: j.nome + ' · ' + fmtTel(j.num) }));
     const all = [...jogs, ...cs.map(c => ({ key: c.key, ico: c.ico, nome: c.nome })), ...extra.map(([key, ico, nome]) => ({ key, ico, nome }))];
     const rows = all.map(c => { const ms = (G.inbox || []).filter(m => m.key === c.key); const last = ms[0]; const un = ms.filter(m => !m.lida).length; return { c, last, un }; })
@@ -11755,35 +11841,14 @@ const PHONE_VIEWS = {
     return apHead('Fala Já', 'Conversas', `<button style="background:none;border:0;font-size:20px;cursor:pointer" onclick="smsNovo()" title="SMS a um número">✉️＋</button>`) + `<div class="clist">${rows.map(({ c, last, un }) => `<button class="crow" onclick="chatKey='${c.key}';renderPhone()"><div class="cav">${c.ico}</div><div class="cinfo"><b>${esc(c.nome)}</b><span>${last ? esc(last.txt) : 'Toca para conversar'}</span></div>${un ? `<span class="unb">${un}</span>` : ''}</button>`).join('')}</div>`;
   },
 
-  bwe: () => {
-    const handle = '@' + G.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_');
-    const feed = G.feed || [];
-    const friends = [...G.amigos, ...G.irmaos].slice(0, 4).map((f, i) => { const hh = phHash(f.nome + G.ano); return `<div class="post"><div class="pu"><span class="cav sm">${f.g === 'F' ? '👩🏿' : '🧑🏿'}</span><b>${esc(f.nome.split(' ')[0])}</b><small>${['há 2 h', 'há 5 h', 'ontem', 'há 3 dias'][i]}</small></div><div class="pimg" style="background:${['linear-gradient(135deg,#ff9a3d,#c2185b)', 'linear-gradient(135deg,#14b8a6,#1f63c9)', 'linear-gradient(135deg,#ffcb00,#2e8b57)', 'linear-gradient(135deg,#8a4dff,#ff6fb5)'][hh % 4]}">${['🏖️', '🍲', '🎉', '⚽', '💃', '🌅'][hh % 6]}</div><div class="pa">❤️ ${numShort(20 + hh % 900)} · 💬 ${hh % 60}</div><div class="pt">${['Domingo na Ilha com a família', 'Muamba da mãe é outra coisa 😋', 'Kizomba até de manhã 🎶', 'Petro campeão!! 🏆', 'Fim de semana no Mussulo', 'Pôr do sol em Luanda ❤️'][hh % 6]}</div></div>`; }).join('');
-    return apHead('Bwé Social', handle) + `<div class="prof"><img src="${myShot()}" alt=""><div style="flex:1"><div class="n">${esc(G.nome)}${G.verificado ? ' <span style="color:#3fa9ff">✔</span>' : ''}</div>
-      <div class="stats3"><div><b>${feed.length}</b>posts</div><div><b>${numShort(G.seg)}</b>seguidores</div><div><b>${numShort(40 + G.amigos.length * 30 + Math.round(G.seg * .02))}</b>a seguir</div></div></div></div>
-      ${phonePublishResult ? `<div class="pub-result"><span>${phonePublishResult.viral ? '🚀' : '✅'}</span><div><b>${phonePublishResult.viral ? 'Publicação viral!' : 'Publicado com sucesso'}</b><small>${phonePublishResult.followers >= 0 ? '+' : ''}${numShort(phonePublishResult.followers)} seguidores · ❤️ ${numShort(phonePublishResult.likes)} gostos</small></div><button onclick="phonePublishResult=null;renderPhone(true)" aria-label="Fechar resultado">✕</button></div>` : ''}
-      ${energyBar()}
-      <div class="apsec">Criar publicação</div><div class="pgrid2">${POSTS.filter(P => P.id !== 'danca' && P.id !== 'humor').map(P => { const ok = !P.req || P.req(); return `<button class="pbtn sm" ${ok ? '' : 'disabled'} onclick="postSocial('${P.id}')">${P.ico} ${P.t.replace('Publicar uma ', '').replace('Mostrar a ', '')}</button>`; }).join('')}</div>
-      <div class="apsec">As minhas publicações${feed.length ? ` · ${feed.length}` : ''}</div>${feed.length ? feed.slice(0, 6).map((f, i) => bwePostCard(f, i)).join('') : '<div class="bwe-empty"><span>📸</span><b>A tua história começa aqui</b><small>Publica uma foto, uma dança ou uma ideia para partilhar com a cidade.</small></div>'}
-      <div class="apsec">Feed da comunidade</div>${friends || '<p class="apnote">Faz amigos para veres publicações deles. Segue pessoas pelo perfil e pelo chat da cidade.</p>'}
-      <p class="apnote">Sem publicar pelo menos uma vez por ano, perdes 12% dos seguidores. 5k+ dá parcerias pagas; 50k+ abre a carreira de influenciador(a).</p>`;
-  },
+  bwe: () => apHead('Bwé Social', 'Ao vivo · jogadores reais') + `<div class="prof"><img src="${myShot()}" alt=""><div style="flex:1"><div class="n">${esc(G.nome)}</div><p class="apnote">Publicações, gostos e seguidores aqui são de jogadores reais ligados ao servidor.</p></div></div>`,
 
-  kuia: () => {
-    const hh = phHash(G.ano + 'kuia');
-    const trends = ['#KudurоChallenge', '#Kizombeira', '#LuandaVibes', '#FunjeChallenge', '#DançaDoCandongueiro', '#AfroHouseAO'];
-    return apHead('Kuia', 'Para ti') + `<div class="kv"><div class="kvbg">${['💃', '🕺', '🎤', '😂'][hh % 4]}</div>
-      <div class="kvside"><span>❤️<small>${numShort(1000 + hh % 90000)}</small></span><span>💬<small>${numShort(hh % 3000)}</small></span><span>↗️<small>Partilhar</small></span></div>
-      <div class="kvtxt"><b>@${['kiesse_oficial', 'dj_malvado_ao', 'humor_do_musseque', 'luanda_dance'][hh % 4]}</b><br>${trends[hh % 6]} 🔥 · 🎵 som original</div></div>
-      ${energyBar()}<div class="pgrid2"><button class="pbtn" onclick="postSocial('danca')">💃 Gravar dança</button><button class="pbtn" onclick="postSocial('humor')">😂 Vídeo de humor</button></div>
-      <div class="apsec">Em alta em Angola</div><div class="chips">${trends.map(t => `<span class="tchip">${t}</span>`).join('')}</div>
-      <p class="apnote">Seguidores: <b>${numShort(G.seg)}</b> · os vídeos usam a tua fama e inteligência. Talento artístico dá o dobro!</p>`;
-  },
+  kuia: () => apHead('Kuia', 'Desafios diários') + '<p class="apnote">Participa nos desafios da comunidade. As entradas e os gostos apresentados vêm de jogadores reais.</p>',
 
   camara: () => `${apHead('Câmara', G.tel >= 3 ? 'Modo Retrato · ' + (G.tel >= 4 ? '48MP Pro' : '200MP') : 'Foto')}
     <div class="viewf"><img src="${avatarShot(playerCfg(), '#3a3442', true)}" alt=""><div class="vfgrid"></div><span class="vflbl">${nearLoc ? LOC_POS[nearLoc].n : G.cidade.mun}</span></div>
-    <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${(G.fotos || [])[0] ? `<img src="${avatarShot(G.fotos[0].cfg, G.fotos[0].bg, true)}">` : '🖼️'}</button><button class="shut" onclick="takeSelfie(nearLoc?('em '+LOC_POS[nearLoc].n):'no bairro')"></button><button class="thumbb" onclick="postSocial('selfie')" title="Publicar">↗️</button></div>
-    <p class="apnote">Tira selfies para guardar memórias da tua vida. ↗️ publica uma selfie no Bwé Social (gasta 1 energia).</p>`,
+    <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${(G.fotos || [])[0] ? `<img src="${avatarShot(G.fotos[0].cfg, G.fotos[0].bg, true)}">` : '🖼️'}</button><button class="shut" onclick="takeSelfie(nearLoc?('em '+LOC_POS[nearLoc].n):'no bairro')"></button><button class="thumbb" onclick="closePhone();v5Foto(true)" title="Modo foto">↗️</button></div>
+    <p class="apnote">Tira selfies para guardar memórias. No Modo Foto podes publicar uma imagem na Bwé Social real ou guardá-la na galeria.</p>`,
 
   galeria: () => {
     const f = G.fotos || [];
@@ -12053,20 +12118,17 @@ function callPerson(k) {
 function chatView(k) {
   if (k && k[0] === 'p') return smsThread(k.slice(1));
   const p = personByKey(k);
-  const nome = p ? p.nome : { chefe: 'Chefe', unitel: 'DarkCell', darkcell: 'DarkCell', marca: 'Marca parceira' }[k] || k;
+  const nome = p ? p.nome : { chefe: 'Chefe', unitel: 'DarkCell', darkcell: 'DarkCell' }[k] || k;
   const ms = (G.inbox || []).filter(m => m.key === k).slice().reverse();
   ms.forEach(m => m.lida = true); setTimeout(updateBadge, 0);
   G.msgAno = G.msgAno || {};
   let quick = '';
   if (p) quick = G.msgAno[k] ? '<div class="apnote">Já falaste este ano. Liga para fortalecer mais a relação.</div>' : `<button class="pbtn" onclick="sendMsg('${k}');renderPhone(true)">${pick(['❤️ Responder com carinho', '😂 Mandar um meme', '👋 Perguntar como está'])}</button>`;
-  else if (k === 'marca') quick = G.seg > 5000 && !G.msgAno.marca ? `<button class="pbtn" onclick="acceptBrand()">🤝 Aceitar parceria (+${kzShort(Math.round(G.seg * 6))})</button>` : '';
   else if (k === 'chefe' && G.emprego && !G.msgAno.chefe) quick = `<button class="pbtn" onclick="G.msgAno.chefe=1;G.emprego.desemp=clamp(G.emprego.desemp+3);toast('👍 O chefe gostou da tua prontidão.');save();renderPhone(true)">👍 Ok chefe, conte comigo!</button>`;
   else if ((k === 'darkcell' || k === 'unitel') && !G.msgAno.darkcell) quick = `<button class="pbtn" onclick="if(pay(9900)){G.msgAno.darkcell=1;fx({felicidade:1});toast('📶 DarkCell: Semana Bwé ativada — chamadas e SMS à vontade!');save();refresh();}">📶 Ativar Semana Bwé (9.900 Kz)</button>`;
-  return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : '🧑🏿') : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${p ? 'online' : 'conta verificada'}</div></div><span>📞</span></div>
+  return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : '🧑🏿') : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${p ? 'contacto pessoal' : 'notificação do serviço'}</div></div><span>📞</span></div>
     <div class="chatbg">${ms.map(m => `<div class="bub in">${esc(m.txt)}<small>${m.ano}</small></div>`).join('') || '<div class="apnote" style="text-align:center">Ainda não há mensagens.</div>'}${p && G.msgAno[k] ? '<div class="bub out">Também te adoro ❤️ Falamos em breve!<small>✓✓</small></div>' : ''}</div>${quick}`;
 }
-function acceptBrand() { G.msgAno.marca = 1; const v = Math.round(G.seg * 6); const t = `🤝 Fechaste uma parceria paga nas redes! ` + fx({ dinheiro: v, fama: 1 }); addLog(t, 'good'); toast(strip(t)); save(); refresh(); }
-
 /* ---------------- KAMBA / YANGO / IA ---------------- */
 function newKambaProf() {
   const g = G.genero === 'M' ? 'F' : 'M';
@@ -12101,7 +12163,7 @@ function aiTips() {
   if (G.edu === 3 && !G.estudo && G.idade < 35) { const best = CURSOS.map(c => [c, uniChance(c, true)]).sort((a, b) => b[1] - a[1])[0]; t.push(`🏛️ Já podes ir para a universidade. A tua melhor hipótese na pública é <b>${best[0].t}</b> (${Math.round(best[1] * 100)}%).`); }
   if (G.idade >= 18 && !G.carta) t.push('🪪 Tira a <b>carta de condução</b> — abre empregos como motorista Kandonga, taxista e kupapata.');
   if (G.idade >= 16 && G.preso === 0) {
-    const ok = JOBS.filter(j => !reqOk(j.req).length && !(G.emprego && G.emprego.id === j.id) && !j.varFama && !j.varSeg).sort((a, b) => salario({ id: b.id, nivel: 0 }) - salario({ id: a.id, nivel: 0 }))[0];
+    const ok = JOBS.filter(j => !reqOk(j.req).length && !(G.emprego && G.emprego.id === j.id) && !j.varFama).sort((a, b) => salario({ id: b.id, nivel: 0 }) - salario({ id: a.id, nivel: 0 }))[0];
     if (ok && (!G.emprego || salario({ id: ok.id, nivel: 0 }) > salario(G.emprego) * 1.2)) t.push(`💼 Podes candidatar-te a <b>${ok.t}</b> (${kzShort(salario({ id: ok.id, nivel: 0 }))}/ano)${G.emprego ? ', que paga mais do que o teu emprego atual' : ''}.`);
     const near = JOBS.map(j => [j, reqOk(j.req)]).filter(([j, f]) => f.length === 1 && j.sal > (G.emprego ? job(G.emprego.id).sal : 0)).sort((a, b) => b[0].sal - a[0].sal)[0];
     if (near) t.push(`🎯 Falta-te só <b>${near[1][0]}</b> para seres <b>${near[0].t}</b>.`);
@@ -12113,7 +12175,6 @@ function aiTips() {
   if (G.casa.tipo === 'rua') t.push('🏚️ Estás a viver na rua. Faz biscates, arranja um emprego e aluga um <b>quarto no musseque</b> na app <b>Casa Já</b>.');
   if (!G.amigos.length && G.idade >= 14) t.push('👥 Ainda não tens kambas. Toca noutro jogador no mapa ou abre <b>Cidade › Online</b> para fazer amizades.');
   if (G.casa.tipo === 'pais' && G.idade >= 25 && G.dinheiro > 1000000) t.push('🏠 Já tens idade e dinheiro para sair de casa dos pais. Vê a app <b>Casa Já</b>.');
-  if (G.tel >= 2 && !G.posts && G.idade >= 13) t.push('📸 Ainda não publicaste este ano no Bwé Social. Sem publicações, perdes seguidores.');
   if (S.karma < 35) t.push('☯️ O teu karma está baixo. Voluntariado e ajudar a família melhoram a próxima encarnação.');
   if (G.idade >= 18 && !G.parceiro && S.felicidade < 60) t.push('💘 Andas em baixo… que tal conhecer alguém? Experimenta a discoteca ou a app Kamba.');
   if (!t.length) t.push('🌟 Estás a ir muito bem! Continua a equilibrar estudos, trabalho, família e saúde.');
@@ -13385,6 +13446,8 @@ function ivCasaKey() {
 }
 function ivEnter(id) {
   const L = LOC_POS[id]; if (!L || !player) return openPanel(id);
+  // Cancela a pose de banco exterior antes de mudar a cena para um interior.
+  if (player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
   const key = id === 'casa' ? ivCasaKey() : id;
   const f = $('#fade'); f.innerHTML = `<div><small>A entrar em…</small><b style="font-size:34px">${L.ico} ${L.n}</b></div>`; f.classList.add('on'); uiBlocked = true; autoGo = null;
   closePanel(); if (typeof closePhone === 'function') closePhone();
@@ -13686,7 +13749,7 @@ function angolaApp() {
    Notas, Lanterna) e apps antigas com muito mais conteúdo.
    ========================================================= */
 const P2 = {
-  bankTab: 'card', newsTab: 0, newsOpen: null, kuiaIdx: 0, kuiaLiked: {}, kuiaCom: false, rideCls: 'eco', lastRide: null,
+  bankTab: 'card', newsTab: 0, newsOpen: null, rideCls: 'eco', lastRide: null,
   calc: { v: '0', acc: null, op: null, fresh: true }, game: null, camF: 0, foto: null, clockTab: 'mundo',
   sw: { on: false, t0: 0, acc: 0, laps: [] }, typing: null, track: null, torch: false, torchL: null, saudeAgua: 0,
 };
@@ -13753,7 +13816,6 @@ function p2Bar() {
       const b = $('#phBody');
       if (phoneApp === 'mensagens' && chatKey && b) b.scrollTop = b.scrollHeight;
       if (phoneApp === 'musica') p2VizStart();
-      if (phoneApp === 'kuia') p2KuiaSwipe();
       const ph = $('#ph'); if (ph) ph.classList.toggle('torch', phoneApp === 'lanterna' && P2.torch);
     } catch (e) { console.error(e); }
     return r;
@@ -13802,7 +13864,6 @@ function p2Reply(k, txt) {
   if (kind === 'chefe') return pick(['Ok. Amanhã às 8h no escritório.', 'Recebido. Foca-te nos resultados.', 'Fala comigo depois da reunião.', has(/aumento|salario|salário/) ? 'Aumento só com resultados. Vamos ver no fim do ano.' : 'Certo, obrigado pela mensagem.']);
   if (kind === 'unitel' || kind === 'darkcell') return pick(['DarkCell: a tua mensagem foi recebida. Ativa a Semana Bwé na app DarkCell!', 'Obrigado por escolheres a DarkCell. Mais rede, mais Angola! 📶']);
   if (has(/liga-me|liga me|chamada|ligar-me/)) return kind === 'pais' ? pick(['Vi o teu pedido. Quando sair do trabalho ligo-te, filho(a) ❤️', 'Agora estou ocupado(a), mas já te ligo.']) : kind === 'par' ? pick(['Vi! Ligo-te assim que puder, amor ❤️', 'Já te ligo, meu bem 😘']) : pick(['Vi o teu pedido! Já te ligo quando puder 📞', 'Kkkk acabaram os créditos? Já ligo, mano 😂']);
-  if (kind === 'marca') return pick(['Ótimo! A nossa equipa vai enviar a proposta. 🤝', 'Adoramos o teu conteúdo! Continua a publicar.']);
   if (has(/\b(ol[aá]|oi|bom dia|boa tarde|boa noite|mbote|tudo bem|como est[aá]s|wi)\b/)) return kind === 'pais' ? pick([`Olá ${me}! Estou bem, graças a Deus. E tu, já comeste? 🍲`, 'Oi filho(a)! Por aqui tudo bem. Tens saudades da comida da mãe? 😄']) : kind === 'par' ? pick(['Oi amor 🥰 Estava agora a pensar em ti!', 'Olá meu bem ❤️ Como foi o teu dia?']) : pick(['Mbote mano! Tudo fixe, e contigo? 😎', 'Ei! Bwé de tempo, tudo bem?', 'Oi! Tudo tranquilo por aqui.']) /* mbote=gíria */;
   if (has(/dinheiro|kumbu|kz|emprest|ajud|transfer/)) {
     if (kind === 'pais') { const p = personByKey(k); G.msgAno = G.msgAno || {}; if (p && p.rel > 60 && !G.msgAno['kz_' + k] && G.dinheiro < 500000) { G.msgAno['kz_' + k] = 1; G.dinheiro += 10000; setTimeout(() => { toast('💸 ' + p2N1(p.nome) + ' transferiu-te 10 mil Kz pelo Palanca Pay.'); save(); refresh(); }, 300); return 'Mandei-te 10 mil pelo Palanca Pay. Não gastes em farra! 😅'; } return 'Filho(a), a situação não está fácil… mas reza e trabalha que Deus abre portas 🙏'; }
@@ -13855,15 +13916,14 @@ function p2Bub(m, i) {
 chatView = function (k) {
   if (k && k[0] === 'p' && typeof smsThread === 'function') return smsThread(k.slice(1));
   const p = personByKey(k);
-  const nome = p ? p.nome : { chefe: 'Chefe', unitel: 'DarkCell', darkcell: 'DarkCell', marca: 'Marca parceira' }[k] || k;
+  const nome = p ? p.nome : { chefe: 'Chefe', unitel: 'DarkCell', darkcell: 'DarkCell' }[k] || k;
   const ms = (G.inbox || []).filter(m => m.key === k).slice().reverse();
   ms.forEach(m => m.lida = true); setTimeout(updateBadge, 0);
   G.msgAno = G.msgAno || {};
   let quick = '';
-  if (k === 'marca') quick = G.seg > 5000 && !G.msgAno.marca ? `<button class="pbtn" onclick="acceptBrand()">🤝 Aceitar parceria (+${kzShort(Math.round(G.seg * 6))})</button>` : '';
-  else if (k === 'chefe' && G.emprego && !G.msgAno.chefe) quick = `<button class="pbtn" onclick="G.msgAno.chefe=1;G.emprego.desemp=clamp(G.emprego.desemp+3);toast('👍 O chefe gostou da tua prontidão.');save();renderPhone(true)">👍 Ok chefe, conte comigo!</button>`;
+  if (k === 'chefe' && G.emprego && !G.msgAno.chefe) quick = `<button class="pbtn" onclick="G.msgAno.chefe=1;G.emprego.desemp=clamp(G.emprego.desemp+3);toast('👍 O chefe gostou da tua prontidão.');save();renderPhone(true)">👍 Ok chefe, conte comigo!</button>`;
   else if ((k === 'unitel' || k === 'darkcell') && G.pacoteAno !== G.ano) quick = `<button class="pbtn" onclick="phoneOpen('darkcell')">📶 Abrir a app DarkCell</button>`;
-  const online = p ? (P2.typing === k ? '<span class="typing">a escrever…</span>' : (phHash(k + G.ano) % 3 ? 'online' : 'visto por último hoje')) : 'conta verificada ✔';
+  const online = p ? (P2.typing === k ? '<span class="typing">a escrever…</span>' : (phHash(k + G.ano) % 3 ? 'online' : 'visto por último hoje')) : 'notificação do serviço';
   const conv = p2Chat(k);
   return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : (p.g === 'F' || k === 'mae' ? '👩🏿' : '🧑🏿')) : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${online}</div></div>${p ? `<button class="chcall" onclick="callPerson('${k}')" aria-label="Ligar">📞</button>` : ''}</div>
     <div class="chatbg"><div class="chday">Mensagens encriptadas · Fala Já</div>${ms.map(m => `<div class="bub in">${esc(m.txt)}<small>${m.ano}</small></div>`).join('')}${conv.map(p2Bub).join('')}${P2.typing === k ? '<div class="bub in tdots"><i></i><i></i><i></i></div>' : ''}${!ms.length && !conv.length ? '<div class="apnote" style="text-align:center">Diz olá! 👋</div>' : ''}</div>${quick}
@@ -14156,41 +14216,10 @@ PHONE_VIEWS.tupuca = () => apHead('Txova', `Entrega em ${G.cidade.mun} · 30 min
   + '<p class="apnote">A entrega custa +20% (mín. 1.000 Kz) — no restaurante comes ao preço do menu. Encomendar não gasta energia. Depois de 3 refeições no ano o efeito diminui. Comida de plástico tira saúde!</p>';
 
 /* =========================================================
-   KUIA — feed de vídeos (deslizar, gostar, comentar)
+   KUIA — tendências reais da comunidade
    ========================================================= */
-const P2_KV = [
-  { u: 'kiesse_oficial', c: 'Passinho novo de kuduro 🔥 quem consegue?', ico: '💃', bg: 'linear-gradient(160deg,#ff006e,#8338ec)', s: 'Toque do Candongueiro' },
-  { u: 'humor_do_musseque', c: 'Quando a mãe diz "temos comida em casa" 😂', ico: '😂', bg: 'linear-gradient(160deg,#ffbe0b,#fb5607)', s: 'som original' },
-  { u: 'luanda_vibes', c: 'Pôr do sol na Marginal de Luanda 🌅', ico: '🌅', bg: 'linear-gradient(180deg,#ff9e00,#ff006e 55%,#3a0ca3)', s: 'Muxima Minha' },
-  { u: 'chef_da_banda', c: 'Muamba de galinha em 60 segundos 🍲', ico: '🍲', bg: 'linear-gradient(160deg,#e85d04,#370617)', s: 'Semba do Kota' },
-  { u: 'dj_palanca', c: 'Set de afro house ao vivo no Kianda Mall 🎧', ico: '🎧', bg: 'linear-gradient(160deg,#00f5d4,#00bbf9 50%,#9b5de5)', s: 'Afro Kilamba' },
-  { u: 'futebol_ao', c: 'Golo do ano na Liga Mwangolé ⚽', ico: '⚽', bg: 'linear-gradient(160deg,#2d6a4f,#081c15)', s: 'som original' },
-  { u: 'kizombeira_ao', c: 'Aula de kizomba para iniciantes 💃🕺', ico: '🕺', bg: 'linear-gradient(160deg,#c9184a,#590d22)', s: 'Amor de Kianda' },
-  { u: 'viagens_angola', c: 'Quedas de Kalandula vistas de cima 🌊', ico: '🌊', bg: 'linear-gradient(180deg,#48cae4,#023e8a)', s: 'Luanda Lua Cheia' },
-];
-const P2_COM = ['Kkkkk morri 😂', 'Isso é Angola meu! 🇦🇴', 'Bwé de bom 🔥', 'Quem veio pelo trend? 🙋', 'Ensina-me isso mano', 'Top demais 👏', 'A minha mãe faz igual 😂', 'Partilhei com a família toda'];
-function p2Kuia(dir) { P2.kuiaIdx = (P2.kuiaIdx + dir + 1000) % P2_KV.length; P2.kuiaCom = false; SND.play('flip'); renderPhone(true); }
-function p2KuiaLike() { const i = P2.kuiaIdx; P2.kuiaLiked[i] = !P2.kuiaLiked[i]; if (P2.kuiaLiked[i]) SND.play('like'); renderPhone(true); }
-function p2KuiaSwipe() {
-  const el = document.querySelector('.kv2'); if (!el || el._sw) return; el._sw = 1;
-  let y0 = null, last = 0;
-  el.addEventListener('pointerdown', e => { y0 = e.clientY; });
-  el.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (Math.abs(dy) > 40) p2Kuia(dy < 0 ? 1 : -1); else { const n = Date.now(); if (n - last < 320) { if (!P2.kuiaLiked[P2.kuiaIdx]) p2KuiaLike(); } last = n; } });
-  el.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > 30) p2Kuia(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-}
-PHONE_VIEWS.kuia = () => {
-  const i = P2.kuiaIdx, V = P2_KV[i], hh = phHash(G.ano + 'kv' + i), lk = (1200 + hh % 90000) + (P2.kuiaLiked[i] ? 1 : 0);
-  const trends = ['#KuduroChallenge', '#Kizombeira', '#LuandaVibes', '#FunjeChallenge', '#DançaDoCandongueiro', '#AfroHouseAO'];
-  return apHead('Kuia', 'Para ti · A seguir') + `<div class="kv2" style="background:${V.bg}"><div class="kvico">${V.ico}</div><div class="kvprog"><i></i></div>
-      <div class="kvside"><button class="${P2.kuiaLiked[i] ? 'lk' : ''}" onclick="p2KuiaLike()">❤️<small>${numShort(lk)}</small></button><button onclick="P2.kuiaCom=!P2.kuiaCom;renderPhone(true)">💬<small>${numShort(hh % 3000)}</small></button><button onclick="toast('↗️ Partilhaste no Fala Já!')">↗️<small>Partilhar</small></button><span class="disc"></span></div>
-      <div class="kvtxt"><b>@${V.u}</b><br>${esc(V.c)}<br><span class="kvs">🎵 ${V.s}</span></div>
-      <button class="kvnav up" onclick="p2Kuia(-1)" aria-label="Anterior">⬆️</button><button class="kvnav dn" onclick="p2Kuia(1)" aria-label="Seguinte">⬇️</button>
-      ${P2.kuiaCom ? `<div class="kvcom"><b>Comentários</b>${[0, 1, 2, 3].map(j => `<div><span>@${['kamba', 'mwangole', 'zungueira', 'kota', 'bebucha'][(hh + j) % 5]}_${(hh >> j) % 99}</span> ${P2_COM[(hh + j * 3) % P2_COM.length]}</div>`).join('')}</div>` : ''}</div>
-      <div class="apnote" style="text-align:center;margin:2px 0 8px">Desliza para cima ou para baixo · toque duplo para gostar</div>
-      ${energyBar()}<div class="pgrid2"><button class="pbtn" onclick="postSocial('danca')">💃 Gravar dança</button><button class="pbtn" onclick="postSocial('humor')">😂 Vídeo de humor</button></div>
-      <div class="apsec">Em alta em Angola</div><div class="chips">${trends.map(t => `<span class="tchip">${t}</span>`).join('')}</div>
-      <p class="apnote">Seguidores: <b>${numShort(G.seg)}</b> · os vídeos usam a tua fama e inteligência. Talento artístico dá o dobro!</p>`;
-};
+PHONE_VIEWS.kuia = () => apHead('Kuia', 'Desafios diários')
+  + '<p class="apnote">Participa nos desafios da comunidade. As entradas e os gostos apresentados vêm de jogadores reais ligados ao servidor.</p>';
 
 /* =========================================================
    KIZOMBA FM — rádio com música gerada em tempo real
@@ -14252,7 +14281,7 @@ function p2News() {
     ['🇦🇴 Acontecimentos', real.length ? real : [tab('🌱', 'Ainda não há grandes acontecimentos', 'Sê o primeiro a fazer história: casa, compra casa, tem filhos — a cidade fala de ti!')]],
     ...[
     ['Destaques', [
-      G.stats.fama >= 25 ? tab('⭐', `${G.nome} é uma das figuras mais faladas de ${G.cidade.prov}!`, `As redes sociais não param de falar de ${G.nome}. Com ${numShort(G.seg)} seguidores, já é reconhecido(a) nas ruas de ${G.cidade.mun}.`) : null,
+      G.stats.fama >= 25 ? tab('⭐', `${G.nome} é uma das figuras mais faladas de ${G.cidade.prov}!`, `A tua fama é conhecida em ${G.cidade.mun}.`) : null,
       tab('🛣️', sel(['Nova estrada liga Luanda a Catete', 'Obras do metro de superfície de Luanda avançam', 'Novo aeroporto internacional recebe mais voos'], 'a'), 'O Governo garante que as obras vão criar milhares de empregos e reduzir o trânsito nas horas de ponta.'),
       tab('🌧️', sel(['Chuvas fortes causam inundações em vários bairros', 'Cacimbo chega mais cedo este ano', 'Calor intenso: médicos pedem para beber muita água'], 'b'), 'A protecção civil pede cuidado redobrado e aconselha a população a evitar zonas de risco.'),
       tab('🗺️', sel(['As 21 províncias celebram um ano da nova divisão', 'Ícolo e Bengo cresce com novas centralidades', 'Moxico Leste recebe primeiro hospital provincial'], 'c'), 'A nova divisão administrativa aproxima os serviços das populações, dizem os governos provinciais.'),
@@ -14414,12 +14443,12 @@ function p2Snap() {
 PHONE_VIEWS.camara = () => `${apHead('Câmara', G.tel >= 3 ? 'Modo Retrato · ' + (G.tel >= 4 ? '48MP Pro' : '200MP') : 'Foto')}
   <div class="viewf"><img src="${avatarShot(playerCfg(), '#3a3442', true)}" alt="" style="filter:${P2_FILTROS[P2.camF][1]}"><div class="vfgrid"></div><span class="vflbl">${nearLoc ? LOC_POS[nearLoc].n : G.cidade.mun}</span><span class="vfrec">${P2_FILTROS[P2.camF][0]}</span></div>
   <div class="cfil">${P2_FILTROS.map(([n], i) => `<button class="${i === P2.camF ? 'on' : ''}" onclick="P2.camF=${i};renderPhone(true)">${n}</button>`).join('')}</div>
-  <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${(G.fotos || [])[0] ? `<img src="${avatarShot(G.fotos[0].cfg, G.fotos[0].bg, true)}" style="filter:${P2_FILTROS[G.fotos[0].f || 0][1]}">` : '🖼️'}</button><button class="shut" onclick="p2Snap()" aria-label="Tirar foto"></button><button class="thumbb" onclick="postSocial('selfie')" title="Publicar">↗️</button></div>
-  <p class="apnote">Escolhe um filtro e tira selfies para guardar memórias da tua vida. ↗️ publica uma selfie no Bwé Social (gasta 1 energia).</p>`;
+  <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${(G.fotos || [])[0] ? `<img src="${avatarShot(G.fotos[0].cfg, G.fotos[0].bg, true)}" style="filter:${P2_FILTROS[G.fotos[0].f || 0][1]}">` : '🖼️'}</button><button class="shut" onclick="p2Snap()" aria-label="Tirar foto"></button><button class="thumbb" onclick="closePhone();v5Foto(true)" title="Modo foto">↗️</button></div>
+  <p class="apnote">Escolhe um filtro e tira selfies para guardar memórias. Abre o Modo Foto para publicar uma foto na Bwé Social real ou guardá-la na galeria.</p>`;
 PHONE_VIEWS.galeria = () => {
   const f = G.fotos || [];
-  if (P2.foto != null && f[P2.foto]) { const x = f[P2.foto]; return `<div class="aphead"><button onclick="P2.foto=null;renderPhone()">‹</button><div style="flex:1"><h3>${x.idade} anos</h3><div class="apsub">${esc(x.onde)} · ${x.ano}</div></div></div><div class="gbig"><img src="${avatarShot(x.cfg, x.bg, true, 360)}" style="filter:${P2_FILTROS[x.f || 0][1]}"></div><div class="pgrid2"><button class="pbtn" onclick="postSocial('selfie')">↗️ Publicar</button><button class="pbtn" style="background:#3a1a1f" onclick="G.fotos.splice(P2.foto,1);P2.foto=null;save();renderPhone()">🗑️ Apagar</button></div>`; }
-  return apHead('Galeria', `${f.length} fotos`) + (f.length ? `<div class="gal">${f.map((x, i) => `<button class="gph" onclick="P2.foto=${i};renderPhone()"><img src="${avatarShot(x.cfg, x.bg, true)}" alt="" style="filter:${P2_FILTROS[x.f || 0][1]}"><small>${x.idade} anos · ${esc(x.onde)}</small></button>`).join('')}</div>` : '<p class="apnote" style="text-align:center;margin-top:40px">Ainda não tiraste fotos. Abre a Câmara! 📷</p>');
+  if (P2.foto != null && f[P2.foto]) { const x = f[P2.foto], canPublish = !!(x.pid && typeof v5FImg === 'function' && v5FImg(x.pid)); return `<div class="aphead"><button onclick="P2.foto=null;renderPhone()">‹</button><div style="flex:1"><h3>${x.idade} anos</h3><div class="apsub">${esc(x.onde)} · ${x.ano}</div></div></div><div class="gbig"><img src="${canPublish ? v5FImg(x.pid) : avatarShot(x.cfg, x.bg, true, 360)}" style="filter:${P2_FILTROS[x.f || 0][1]}"></div>${canPublish ? `<button class="pbtn" style="width:100%;margin-bottom:7px" onclick="v5PublicarGaleriaFoto(P2.foto)">↗️ Publicar no Bwé Social real</button>` : ''}<button class="pbtn" style="width:100%;background:#3a1a1f" onclick="G.fotos.splice(P2.foto,1);if(typeof v5FSave==='function')v5FSave(v5FStore());P2.foto=null;save();renderPhone()">🗑️ Apagar foto</button>`; }
+  return apHead('Galeria', `${f.length} fotos`) + (f.length ? `<div class="gal">${f.map((x, i) => `<button class="gph" onclick="P2.foto=${i};renderPhone()"><img src="${((x.pid && typeof v5FImg === 'function' && v5FImg(x.pid)) || avatarShot(x.cfg, x.bg, true))}" alt="" style="filter:${P2_FILTROS[x.f || 0][1]}"><small>${x.idade} anos · ${esc(x.onde)}</small></button>`).join('')}</div>` : '<p class="apnote" style="text-align:center;margin-top:40px">Ainda não tiraste fotos. Abre a Câmara! 📷</p>');
 };
 
 /* =========================================================
@@ -14459,8 +14488,8 @@ function p2RandomNotif() {
   if (!G || G.tel < 2 || phoneApp || (typeof mode !== 'undefined' && mode !== 'game') || (typeof modalOpen !== 'undefined' && modalOpen) || (typeof panelId !== 'undefined' && panelId) || (typeof dying !== 'undefined' && dying)) return;
   const cs = contacts(), c = cs.length ? pick(cs) : null;
   const opts = [
-    c && (() => { const t = pick(c.key === 'mae' || c.key === 'pai' ? ['Já comeste hoje?', 'Liga-me quando puderes ❤️', 'Não te esqueças de rezar 🙏', 'Vem almoçar no domingo!'] : c.key === 'par' ? ['Saudades tuas 🥰', 'Onde estás? 😘', 'Hoje à noite jantamos juntos?'] : ['Mano, bora à farra sábado? 🎶', 'Viste o golo de ontem?! ⚽', 'Kkkk vê isto no Kuia 😂', 'Tens 5 mil emprestado? 😅']); p2Push(c.key, { o: 0, txt: t }); return ['💬', 'Fala Já · ' + p2N1(c.nome), t, () => p2OpenApp('mensagens', c.key)]; }),
-    () => { const V = P2_KV[R(0, P2_KV.length - 1)]; return ['🎵', 'Kuia', `@${V.u} publicou: ${V.c}`, () => { P2.kuiaIdx = P2_KV.indexOf(V); p2OpenApp('kuia'); }]; },
+    c && (() => { const t = pick(c.key === 'mae' || c.key === 'pai' ? ['Já comeste hoje?', 'Liga-me quando puderes ❤️', 'Não te esqueças de rezar 🙏', 'Vem almoçar no domingo!'] : c.key === 'par' ? ['Saudades tuas 🥰', 'Onde estás? 😘', 'Hoje à noite jantamos juntos?'] : ['Mano, bora à farra sábado? 🎶', 'Viste o golo de ontem?! ⚽', 'Kkkk ainda me estou a rir dessa piada 😂', 'Tens 5 mil emprestado? 😅']); p2Push(c.key, { o: 0, txt: t }); return ['💬', 'Fala Já · ' + p2N1(c.nome), t, () => p2OpenApp('mensagens', c.key)]; }),
+    () => ['🔥', 'Kuia', 'Há desafios diários novos na comunidade.', () => p2OpenApp('kuia')],
     () => ['🛵', 'Txova', pick(['Fome? Muamba com entrega grátis hoje! 🍲', 'Pizza familiar com 20% de desconto 🍕', 'O teu restaurante favorito está aberto']), () => p2OpenApp('tupuca')],
     () => ['📰', 'Notícias', strip(p2News()[R(0, 3)][1][0]?.t || 'Últimas notícias de Angola'), () => { P2.newsOpen = null; p2OpenApp('noticias'); }],
     () => ['📶', 'DarkCell', (G.telNum ? 'Número: ' + (typeof fmtTel === 'function' ? fmtTel(G.telNum) : G.telNum) + ' · ' : '') + (G.pacoteAno === G.ano ? 'Semana Bwé ativa 🚀' : 'Ativa a Semana Bwé e tem rede em todo o lado!'), () => p2OpenApp('darkcell')],
@@ -14968,6 +14997,10 @@ const SND = (() => {
     kiss: () => { tone(1200, .07, { vol: .08, to: 700 }); noise(.05, { f: 2600, q: 2, vol: .07, delay: .06 }); },
     gym: () => { for (let i = 0; i < 2; i++) { noise(.1, { f: 500, q: 1, vol: .1, delay: i * .4 }); tone(160, .14, { vol: .08, type: 'triangle', delay: i * .4, to: 110 }); } },
     dance2: () => { for (let i = 0; i < 4; i++) tone(120, .11, { type: 'sine', vol: .12, delay: i * .18, to: 60 }); noise(.05, { f: 6000, q: 1, vol: .05, delay: .09 }); noise(.05, { f: 6000, q: 1, vol: .05, delay: .27 }); },
+    danceKuduro: () => { for (let i = 0; i < 8; i++) { tone(i % 4 === 0 ? 92 : 118, .085, { type: 'sine', vol: .11, delay: i * .13, to: 48 }); if (i % 2) noise(.045, { f: 3300, q: 1.2, vol: .045, ft: 'highpass', delay: i * .13 + .035 }); } },
+    danceKizomba: () => { [130, 110, 98, 110].forEach((f, i) => tone(f, .22, { type: 'sine', vol: .09, delay: i * .28, to: f * .72 })); [0, 1, 2, 3].forEach(i => noise(.045, { f: 2200, q: .8, vol: .035, ft: 'highpass', delay: i * .28 + .14 })); },
+    danceSemba: () => { for (let i = 0; i < 6; i++) { noise(.075, { f: i % 3 ? 700 : 430, q: 1.5, vol: .095, ft: 'bandpass', delay: i * .17 }); if (i % 2 === 0) tone(180, .09, { type: 'triangle', vol: .07, delay: i * .17, to: 110 }); } },
+    danceAfro: () => { for (let i = 0; i < 8; i++) { if (i % 2 === 0) tone(68, .12, { type: 'sine', vol: .105, delay: i * .16, to: 44 }); noise(.045, { f: 5200, q: .7, vol: .035, ft: 'highpass', delay: i * .16 + .07 }); } },
     clap: () => { for (let i = 0; i < 5; i++) noise(.05, { f: 1800 + Math.random() * 800, q: 1.2, vol: .07, delay: i * .11 + Math.random() * .05 }); },
     prayS: () => { tone(784, 1.2, { vol: .04 }); tone(1047, 1.6, { vol: .035, delay: .5 }); },
     siren: () => { for (let i = 0; i < 3; i++) { tone(660, .3, { type: 'square', vol: .04, lp: 2200, delay: i * .6 }); tone(550, .3, { type: 'square', vol: .04, lp: 2200, delay: i * .6 + .3 }); } },
@@ -15200,7 +15233,7 @@ const RADIO = SND.RADIO;
     const b = e.target.closest && e.target.closest('button,.app,.tab,[onclick]'); if (!b || b.disabled) return;
     if (b.classList.contains('app')) return SND.play('app');
     if (b.closest('.aphead') && b === b.parentNode.firstElementChild) return SND.play('back');
-    if (b.classList.contains('ckey')) return;
+    if (b.classList.contains('ckey') || b.id === 'hbGest' || b.closest('#v5wheel')) return;
     SND.play('tap');
   }, true);
   document.addEventListener('keydown', e => { if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) SND.play('key'); }, true);
@@ -15235,7 +15268,6 @@ const RADIO = SND.RADIO;
   wrap('takeSelfie', () => SND.play('shutter'));
   wrap('callPerson', () => { SND.play('ring'); setTimeout(() => SND.play('pickup'), 1900); });
   wrap('sendMsg', () => SND.play('send'));
-  wrap('postSocial', () => SND.play('shutter'));
   // doAct: cada animação tem o seu som
   wrap('doAct', (cost, fn, anim) => SND.play({ train: 'gym', love: 'kiss', dance: 'dance2', pray: 'prayS', cheer: 'clap', think: 'pop' }[anim] || 'pop'));
   // vida quotidiana e compras
@@ -16858,7 +16890,7 @@ const VEIC = {
   motoel: { cat: 'moto', mod: 'scooter', t: 'Bwé E-Volt', sub: 'Scooter elétrica, carrega em casa', ico: '🛵', p: 900000, manut: 30000, idade: 16, vel: 85, conf: 1, kml: 3, ev: true, ef: { felicidade: 4, karma: 2 }, d: 'Silenciosa, sem combustível, amiga do ambiente', cores: ['#2e8b57', '#f2f2f2', '#0077b6', '#151515'] },
   moto: { cat: 'moto', mod: 'moto', t: 'Kupapata 125', sub: 'A clássica dos mototaxistas', ico: '🏍️', vel: 110, conf: 1, kml: 14, cores: ['#c8102e', '#151515', '#1f63c9', '#f2f2f2'] },
   trail: { cat: 'moto', mod: 'trail', t: 'Mbunda Trail 250', sub: 'Aventura e picadas', ico: '🏍️', p: 1600000, manut: 150000, carta: true, vel: 140, conf: 2, kml: 18, tt: true, ef: { felicidade: 6, saude: 1 }, d: 'Sobe a Serra da Leba e atravessa a savana', cores: ['#ffcb00', '#ff7a1a', '#2e8b57', '#f2f2f2'] },
-  superbike: { cat: 'moto', mod: 'superbike', t: 'Raio 1000R', sub: 'Superdesportiva, 299 km/h', ico: '🏍️', p: 12000000, manut: 600000, carta: true, vel: 299, conf: 2, kml: 35, ef: { felicidade: 12, fama: 6, karma: -1 }, d: 'Barulho, adrenalina e muitos seguidores', cores: ['#151515', '#c8102e', '#0077b6', '#ffcb00'] },
+  superbike: { cat: 'moto', mod: 'superbike', t: 'Raio 1000R', sub: 'Superdesportiva, 299 km/h', ico: '🏍️', p: 12000000, manut: 600000, carta: true, vel: 299, conf: 2, kml: 35, ef: { felicidade: 12, fama: 6, karma: -1 }, d: 'Barulho, adrenalina e presença na estrada', cores: ['#151515', '#c8102e', '#0077b6', '#ffcb00'] },
   // ---- bicicletas ----
   bike: { cat: 'bike', mod: 'bike', t: 'Pasteleira Kianda', sub: 'Bicicleta de cidade com cesto', ico: '🚲', vel: 22, conf: 1, kml: 0, cores: ['#2e8b57', '#c8102e', '#f2f2f2', '#1f63c9'] },
   bmx: { cat: 'bike', mod: 'bmx', t: 'BMX Kuduro', sub: 'Saltos e manobras', ico: '🚲', p: 80000, vel: 20, conf: 1, kml: 0, ef: { felicidade: 4, saude: 1 }, d: 'A bicicleta dos truques no Largo da Independência', cores: ['#ff2fa0', '#ffcb00', '#151515', '#2ab0d8'] },
@@ -18616,6 +18648,7 @@ function provBuild(P) {
     mesh(bx(2.6, .1, .7), bancoM, 0, .55, 0, bg2, false);
     mesh(bx(2.6, .6, .1), bancoM, 0, .95, -.3, bg2, false);
     [-1.1, 1.1].forEach(lx2 => mesh(bx(.12, .55, .6), ferroM, lx2, .27, 0, bg2, false));
+    if (typeof registerSeat === 'function') registerSeat(qx + ox, qz + oz, or2, .55, 2.6, .7, 'Banco da praça');
   });
   mesh(cyl(.09, .11, 12, 8), mat('#dddddd', { metalness: .6 }), qx + 15, 6, qz, decor); addCol(qx + 15, qz, .5, .5);
   const flT = ctex(300, 200, x => {
@@ -18643,7 +18676,7 @@ function provBuild(P) {
     const tx = PX - 120 + k * 40, side = k % 2 ? 1 : -1;
     if (Math.abs(tx - PX) < 14) continue;
     (P.mar ? palm : treeA)(tx, PZ + side * 10.5, .85 + (k % 3) * .12);
-    if (k % 2 === 0) { mesh(bx(2.2, .5, .7), bancoM, tx + 14, .25, PZ - side * 8.6, decor, false); }
+    if (k % 2 === 0) { const bx0 = tx + 14, bz0 = PZ - side * 8.6; mesh(bx(2.2, .5, .7), bancoM, bx0, .25, bz0, decor, false); if (typeof registerSeat === 'function') registerSeat(bx0, bz0, 0, .5, 2.2, .7, 'Banco da avenida'); }
   }
   /* vida nos passeios: paragem, zungueiras, publicidade e lixo */
   if (typeof paragem === 'function') {
@@ -18655,7 +18688,7 @@ function provBuild(P) {
     mupi(PX + 140, PZ - 8.6, 'Txova', '#2e8b57', '#ffffff', Math.PI);
   }
   /* candongueiro parado junto à paragem */
-  if (typeof vanModel === 'function') { const van2 = vanModel(); van2.scale.multiplyScalar(BODY_S); van2.position.set(PX + 57, 0, PZ + 5.4); worldScene.add(van2); }
+  if (typeof vanModel === 'function') { const van2 = vanModel(); van2.scale.multiplyScalar(BODY_S); van2.position.set(PX + 57, 0, PZ + 5.4); worldScene.add(van2); if (typeof addVehicleCollider === 'function') addVehicleCollider(van2); }
   /* cais com barcos de pesca no litoral; avião estacionado no interior */
   if (P.mar) {
     const pierM = mat('#8a6b46', { roughness: .9 });
@@ -18705,7 +18738,7 @@ function provBuild(P) {
     if (P.mar) treeA(tx, tz, rr(.8, 1.3)); else if (deserto || pobre) baobab(tx, tz, rr(deserto ? .55 : .7, deserto ? .95 : 1.2)); else (rng() < .5 ? treeA : baobab)(tx, tz, rr(.7, mata ? 1.5 : 1.2));
   }
   /* carros estacionados e skyline ao longe */
-  if (typeof carModel === 'function') for (let c = 0; c < 3; c++) { const v = carModel(); v.scale.multiplyScalar(BODY_S); v.position.set(PX - 40 + c * 34, 0, PZ + (c % 2 ? -5.6 : 5.6)); v.rotation.y = Math.PI / 2; worldScene.add(v); }
+  if (typeof carModel === 'function') for (let c = 0; c < 3; c++) { const v = carModel(); v.scale.multiplyScalar(BODY_S); v.position.set(PX - 40 + c * 34, 0, PZ + (c % 2 ? -5.6 : 5.6)); v.rotation.y = Math.PI / 2; worldScene.add(v); if (typeof addVehicleCollider === 'function') addVehicleCollider(v); }
   if (!(typeof LITE !== 'undefined' && LITE)) for (let s2 = 0; s2 < 8; s2++) {
     const ang = s2 / 8 * Math.PI * 2, rx = PX + Math.cos(ang) * rr(190, 250), rz = PZ + Math.sin(ang) * rr(160, 210);
     if (P.mar && rz < PZ - 130) continue;
@@ -19058,6 +19091,15 @@ async function vrAmigo(op, fid, nick) {
   toast(op === 'del' ? 'Removido(a) dos amigos.' : r.estado === 'amigos' ? `🤝 Tu e ${esc(r.nick)} agora são kambas!` : `🤝 Pedido de amizade enviado a ${esc(r.nick)}.`);
   vrLoad('amigos', true);
 }
+async function vrConvidarAmigo() {
+  if (!vrOnline()) return toast('Precisas de estar online para criar um convite.');
+  const r = await vrApi('amigos', { op: 'invite' });
+  if (!r || !r.ok || !r.token) return toast('🚫 ' + ((r && r.erro) || 'Não foi possível criar o convite.'));
+  const link = new URL('/', location.href); link.searchParams.set('convite', r.token);
+  const texto = 'Junta-te a mim na Próxima Encarnação! Entra por este convite para me enviares automaticamente um pedido de amizade — eu aceito-te em Cidade → Amigos.';
+  if (typeof shareGameContent === 'function') await shareGameContent(texto, link.href, 'Convite para jogar juntos');
+  else { try { await navigator.clipboard.writeText(texto); toast('📋 Convite copiado.'); } catch (e) { prompt('Copia o convite para enviares ao teu amigo:', texto); } }
+}
 async function vrGrupoOp(op, extra) {
   if (!vrOnline()) return toast('Precisas de estar online.');
   const d = Object.assign({ op }, extra || {});
@@ -19365,6 +19407,7 @@ function vrAmigosUI() {
   let h = vrNeedOnline();
   const A = VR.amigos || { amigos: [], pedidos: [], enviados: [] };
   if (A.pedidos.length) h += sec(`Pedidos de amizade (${A.pedidos.length})`) + list(A.pedidos.map(p => `<div class="item"><div class="ico">🤝</div><div class="tx"><div class="t1">${esc(p.nick)}</div><div class="t2">quer ser teu kamba</div></div><button class="chip" onclick="vrAmigo('add',${p.id})">Aceitar</button><button class="chip" onclick="vrAmigo('del',${p.id})">Recusar</button></div>`));
+  if (vrOnline()) h += sec('Convidar amigos da vida real') + list([btnItem('🔗', 'Partilhar o meu convite', 'Envia o link por WhatsApp, Instagram ou outra rede. Quando o teu amigo se registar, o pedido aparece-te para aceitares em Cidade → Amigos.', '', 'vrConvidarAmigo()')]);
   h += sec(`Kambas (${A.amigos.length})`) + (A.amigos.length ? `<div class="vrlist">${A.amigos.map(p => `<div class="vrp"><i style="background:${mpColor(p.nick)}"></i><div><b>${p.gt ? `<span class="vrgt">[${esc(p.gt)}]</span> ` : ''}${esc(p.nick)}</b><small>${p.on ? '🟢 online · ' + esc(p.job || '') + ' · ' + esc(mpRoomName(p.room || 'rua')) : '⚪ offline'}</small></div><span class="vrtags">${p.wl ? `<em class="wl">${vrStarsF(p.wl)}</em>` : ''}</span><button class="chip" onclick="v4Perfil(${p.id})">👤</button>${p.on ? `<button class="chip" onclick="mpOpen('@${esc(p.nick).replace(/'/g, '')} ')">💬</button>` : ''}<button class="chip" onclick="if(confirm('Remover dos amigos?'))vrAmigo('del',${p.id})">✕</button></div>`).join('')}</div>` : noteBox('Ainda não tens kambas online. Encontra jogadores na rua ou na lista Online.'));
   if (A.enviados.length) h += sec('Pedidos enviados') + list(A.enviados.map(p => infoItem('⏳', esc(p.nick), 'à espera de resposta')));
   if (vrOnline()) h += `<div class="vrform row"><input id="vrANick" maxlength="24" placeholder="Nick de um jogador online"><button class="btn btn-pri" onclick="vrAmigo('add',0,document.getElementById('vrANick').value)">🤝 Adicionar</button></div>`;
@@ -20066,7 +20109,7 @@ function v2QualCard(full) {
 }
 function v2SalK(e) {
   const v = v2G(), j = e ? job(e.id) : null;
-  if (j && (j.informal || j.varFama || j.varSeg)) return 1;
+  if (j && (j.informal || j.varFama)) return 1;
   let k = 1 + Math.min(.24, v.anosUni * .03);
   const bg = v2BestGrau(); if (bg) k += V2_UNI[bg.u].prest * .006;
   if (j && j.req && j.req.curso) { const cs = [].concat(j.req.curso); if (v.graus.some(g => cs.includes(g.c) && g.n >= 16)) k += .04; }
@@ -20943,7 +20986,7 @@ const V3_CURSOS = [
   { id: 'mecanica', t: 'Mecânica Auto', ico: '🔧', st: 'saude', rel: ['mecanic', 'motorista', 'taxista'], d: 'Motores, travões e Hiaces. Abre turnos de mecânico.' },
   { id: 'eletric', t: 'Electricidade e Energia Solar', ico: '⚡', st: 'inteligencia', rel: ['civil', 'eletric', 'engenh'], d: 'Instalações e painéis solares. Abre turnos de electricista.' },
   { id: 'culinaria', t: 'Culinária Angolana', ico: '🍲', st: 'felicidade', rel: ['cozinh', 'chef', 'hoteleiro', 'turismo'], d: 'Muamba, calulu e mufete. Abre turnos de cozinheiro(a).' },
-  { id: 'marketing', t: 'Marketing Digital', ico: '📣', st: 'aparencia', rel: ['comunicacao', 'design', 'influ', 'jornal', 'designer'], d: 'Redes sociais e publicidade. Dá seguidores e turnos de gestor(a) de redes.' },
+  { id: 'marketing', t: 'Marketing Digital', ico: '📣', st: 'aparencia', rel: ['comunicacao', 'design', 'influ', 'jornal', 'designer'], d: 'Redes sociais e publicidade. Abre turnos de gestor(a) de redes.' },
   { id: 'petroleo', t: 'Petróleo & Gás · Segurança', ico: '🛢', st: 'inteligencia', rel: ['petroleos', 'geologia', 'engpetro', 'geologo'], edu: 3, d: 'Segurança offshore. Abre os turnos mais bem pagos do país.' },
   { id: 'direito', t: 'Direito e Cidadania', ico: '⚖', st: 'inteligencia', rel: ['direito', 'ri', 'advog', 'juiz', 'diplomata'], d: 'Leis, contratos e direitos. Abre consultas jurídicas.' },
   { id: 'agro', t: 'Agro-negócio', ico: '🌱', st: 'saude', rel: ['agronomia', 'agronomo', 'agricult'], d: 'Fazendas, gado e exportação.' },
@@ -20996,7 +21039,6 @@ function v3CursoFim(a) {
   const k = v3Buff() ? .7 : 1;
   vr.energia = Math.max(0, vr.energia - (a.online ? 6 : 7) * k); vr.fome = Math.max(0, vr.fome - 4 * k);
   const ef = { [c.st]: 1 };
-  if (c.id === 'marketing') G.seg = (G.seg || 0) + 40 * n;
   let tit = `${c.ico} ${c.t}: nível ${n}/10 concluído!`;
   if (n === 5) { ef[c.st] = 3; ef.felicidade = 3; tit = `📜 CERTIFICADO em ${c.t} (nível 5)!`; }
   if (n === 10) { ef[c.st] = 4; ef.felicidade = 6; ef.fama = 2; tit = `🎓 DIPLOMA DE ESPECIALIZAÇÃO em ${c.t}!`; }
@@ -21150,7 +21192,7 @@ function v3Tick(dt) {
   };
   const _k = v2SalK; v2SalK = function (e) {
     let k = _k.apply(this, arguments); if (!G) return k;
-    const j = e ? job(e.id) : null; if (j && (j.informal || j.varFama || j.varSeg)) return k;
+    const j = e ? job(e.id) : null; if (j && (j.informal || j.varFama)) return k;
     let b = 0;
     V3_CURSOS.forEach(c => { const n = v3Lv(c.id); if (!n) return; const rel = j ? v3Rel(c, [j.id].concat(j.req && j.req.curso ? [].concat(j.req.curso) : [])) : false; b += n * (rel ? .02 : c.univ ? .005 : 0); });
     return k + Math.min(.3, b);
@@ -21418,7 +21460,7 @@ function v3Build() {
   mesh(bx(22.4, .5, .3), mat('#2e8b57'), 0, 6.15, 173.8, decor, false);
   V3.signC = sign('CANTINA POPULAR', 12, '#1f5a34', '#ffffff', 'PRATO DO DIA · ESTUDANTES −30%', 0, 4.7, 173.75, Math.PI);
   canopy(0, 172.6, 9, 2.4, 3.1, '#2e8b57', '#ffffff', Math.PI);
-  for (let i = 0; i < 3; i++) { const x = -8 + i * 8; if (Math.abs(x) < 3) continue; mesh(bx(2.6, .08, 1), mat('#8a5a3a'), x, .76, 171, decor); mesh(bx(2.6, .06, .35), mat('#8a5a3a'), x, .45, 170.3, decor, false); mesh(bx(2.6, .06, .35), mat('#8a5a3a'), x, .45, 171.7, decor, false); addCol(x, 171, 2.6, 1.4); }
+  for (let i = 0; i < 3; i++) { const x = -8 + i * 8; if (Math.abs(x) < 3) continue; mesh(bx(2.6, .08, 1), mat('#8a5a3a'), x, .76, 171, decor); mesh(bx(2.6, .06, .35), mat('#8a5a3a'), x, .45, 170.3, decor, false); mesh(bx(2.6, .06, .35), mat('#8a5a3a'), x, .45, 171.7, decor, false); if (typeof registerSeat === 'function') registerSeat(x, 171, 0, .8, 2.6, 1, 'Banco da cantina'); else addCol(x, 171, 2.6, 1.4); }
   // Ponto de Candongueiros (Viana)
   groundPatch(-176, 112.5, -124, 137, '#5b5d61', .03);
   for (let i = 0; i < 4; i++) mesh(bx(.25, .03, 6), mat('#ffffff'), -164 + i * 9 - 4.5, .05, 131, decor, false);
@@ -21431,7 +21473,7 @@ function v3Build() {
   V3.signK = sign('PONTO DE CANDONGUEIROS', 10, '#1f63c9', '#ffffff', 'VIANA · MUTAMBA · KILAMBA · CAZENGA', -150, 4.6, 119.35, Math.PI);
   [-1, 1].forEach(s => mesh(cyl(.1, .1, 4.2, 6), mat('#888'), -150 + s * 4.6, 2.1, 119.5, decor, false));
   // vans azul e branco estacionadas
-  [-164, -155, -146, -137].forEach((x, i) => { const v = vanModel(); v.position.set(x, 0, 131); v.rotation.y = Math.PI / 2 + (i % 2 ? .06 : -.05); decor.add(v); addCol(x, 131, 2.2, 4.6); });
+  [-164, -155, -146, -137].forEach((x, i) => { const v = vanModel(); v.position.set(x, 0, 131); v.rotation.y = Math.PI / 2 + (i % 2 ? .06 : -.05); decor.add(v); if (typeof addVehicleCollider === 'function') addVehicleCollider(v); else addCol(x, 131, 2.2, 4.6); });
   // bancas das zungueiras (bacias coloridas e guarda-sol)
   [[-171, 119], [-167, 124.5], [-131, 119], [-128.5, 124.5]].forEach(([x, z], i) => {
     mesh(bx(2, .8, 1.1), mat('#8a6a48'), x, .4, z, decor); addCol(x, z, 2.2, 1.3);
@@ -21783,8 +21825,11 @@ const V4_REQL = r => {
   if (r.limpo) add('limpo', 'Registo criminal limpo');
   if (r.mar) add('mar', 'Viver numa cidade com mar');
   if (r.treinos) add('treinos', `${r.treinos} treinos (tens ${G.treinos})`);
-  if (r.seguidores) add('seguidores', `${numShort(r.seguidores)} seguidores`);
-  const known = ['idade', 'maxIdade', 'edu', 'area', 'curso', 'tecnico', 'carta', 'bem', 'tel', 'mestrado', 'limpo', 'mar', 'treinos', 'seguidores'];
+  if (r.formacao) {
+    const nomes = Object.entries(r.formacao).map(([id, n]) => `${(typeof v3Curso === 'function' && v3Curso(id) ? v3Curso(id).t : id)} nível ${n}`).join(' e ');
+    add('formacao', nomes);
+  }
+  const known = ['idade', 'maxIdade', 'edu', 'area', 'curso', 'tecnico', 'carta', 'bem', 'tel', 'mestrado', 'limpo', 'mar', 'treinos', 'formacao'];
   const rest = Object.keys(r).filter(k => !known.includes(k));
   if (rest.length) { const f = reqOk(Object.fromEntries(rest.map(k => [k, r[k]]))); f.forEach(t => L.push({ t, ok: false })); }
   if (!L.length) L.push({ t: 'Sem requisitos especiais', ok: true });
@@ -21823,7 +21868,7 @@ const V4K = {
   },
   job(id) {
     const j = job(id), f = reqOk(j.req), mine = (G.emprego && G.emprego.id === id) || (G.part && G.part.id === id);
-    const s = j.varFama || j.varSeg ? 0 : salario({ id, nivel: 0 }), top = j.niv && s ? salario({ id, nivel: j.niv.length - 1 }) : s;
+    const s = j.varFama ? 0 : salario({ id, nivel: 0 }), top = j.niv && s ? salario({ id, nivel: j.niv.length - 1 }) : s;
     const pros = [], cons = [];
     if (j.informal) { pros.push('Começas já, sem papéis'); cons.push('Rendimento informal: o banco não conta para crédito'); } else pros.push('Contrato formal: conta para crédito e reforma');
     if (j.part) pros.push('Part-time: dá para conciliar com os estudos');
@@ -21838,7 +21883,7 @@ const V4K = {
       price: s ? kzShort(s / 12) + '/mês' : 'variável',
       keys: [f.length ? [`✗ ${f.length} requisito${f.length > 1 ? 's' : ''}`, 'no'] : ['✓ Requisitos', 'ok']].concat(j.niv ? [[`${j.niv.length} níveis`]] : []).concat(j.part ? [['Part-time']] : []),
       desc: `${j.ico} <b>${j.t}</b> — ${j.cat}. ${j.niv ? `Começas como <b>${j.niv[0]}</b> e, com bom desempenho e anos de casa, podes ser promovido(a).` : 'Trabalho sem escada de carreira: o salário sobe com aumentos e experiência.'}`,
-      stats: [{ l: 'Salário inicial', v: s, txt: s ? kzShort(s) + '/ano' : (j.varFama ? 'Varia com a fama' : 'Varia com seguidores') }, { l: 'Líquido (IRT+INSS)', v: s && !j.informal ? s - vrIRT(s) - Math.round(s * .03) : s, txt: s ? (j.informal ? 'sem descontos (informal)' : '≈' + kzShort(s - vrIRT(s) - Math.round(s * .03)) + '/ano') : '—' }, { l: 'Por mês', v: s / 12, txt: s ? kzShort(s / 12) : '—' },
+      stats: [{ l: 'Salário inicial', v: s, txt: s ? kzShort(s) + '/ano' : (j.varFama ? 'Varia com a fama' : '—') }, { l: 'Líquido (IRT+INSS)', v: s && !j.informal ? s - vrIRT(s) - Math.round(s * .03) : s, txt: s ? (j.informal ? 'sem descontos (informal)' : '≈' + kzShort(s - vrIRT(s) - Math.round(s * .03)) + '/ano') : '—' }, { l: 'Por mês', v: s / 12, txt: s ? kzShort(s / 12) : '—' },
         { l: 'Topo da carreira', v: top || 0, txt: top ? kzShort(top) + '/ano' : '—' }, { l: 'Níveis de carreira', v: j.niv ? j.niv.length : 1, txt: String(j.niv ? j.niv.length : 1), pct: (j.niv ? j.niv.length : 1) / 5 * 100 }],
       career: j.niv, careerT: 'Carreira', pros, cons, reqs: V4_REQL(j.req || {}),
       acts: [{ l: mine ? '✓ Já trabalhas aqui' : '📨 Candidatar-me', code: `applyJob('${id}')`, pri: true, dis: f.length > 0 || mine, why: f.length ? 'Falta: ' + f.join(', ') : '',
@@ -21968,7 +22013,7 @@ function v4VagasUI() {
   const all = JOBS.filter(j => !j.hidden), cats = [...new Set(all.map(j => j.cat))], f = V4.f.job || 'posso';
   h += v4Filt('job', [['posso', '✅ Posso já'], ['top', '💰 Melhor pagos'], ['todas', 'Todas']].concat(cats.map(c => [c, c])), 'posso');
   let js = all;
-  const sal = j => j.varFama || j.varSeg ? 0 : salario({ id: j.id, nivel: 0 });
+  const sal = j => j.varFama ? 0 : salario({ id: j.id, nivel: 0 });
   if (f === 'posso') js = js.filter(j => !reqOk(j.req).length).sort((a, b) => sal(b) - sal(a));
   else if (f === 'top') js = js.slice().sort((a, b) => sal(b) - sal(a));
   else if (f !== 'todas') js = js.filter(j => j.cat === f);
@@ -22092,7 +22137,6 @@ function v4PfHTML() {
   const badges = [];
   if (d && d.pol) badges.push('<em class="b">🚔 Agente em serviço</em>');
   if (d && d.wl) badges.push(`<em class="r">Procurado(a) ${vrStarsF(d.wl)}</em>`);
-  if (v && v.verificado) badges.push('<em class="b">✔ Verificado(a)</em>');
   if (v && v.origem === 'rua') badges.push('<em class="y">🌧️ Nasceu na rua</em>');
   if (d && d.rel === 'amigos') badges.push('<em class="g">🤝 Kamba</em>');
   if (d && d.grupo) badges.push(`<em>👥 [${esc(d.grupo.tag)}] ${esc(d.grupo.nome)}</em>`);
@@ -22106,7 +22150,7 @@ function v4PfHTML() {
     if (P.err) h += `<div class="sd4c">${noteBox('⚠️ ' + esc(P.err), true)}</div>`;
     if (v) {
       const it = (l, x) => `<div><small>${l}</small><b>${x}</b></div>`;
-      h += `<div class="pf4g">${it('Idade', v.idade + ' anos')}${it('Província', esc(v.prov || '—'))}${it('Respeito', '⭐ ' + d.rep)}${it('Trabalho', esc(jobT))}${it('Estudos', v.estudo ? esc(String(v.estudo).split(' — ')[0]) : esc(EDU[v.edu] || '—'))}${it('Património', v.pat)}${it('Casa', esc(casaTx))}${it('Amor', amor)}${it('Kambas', d.amigos)}${it('Seguidores', numShort(v.seg))}${it('Conquistas', '🏆 ' + v.conq)}${it('Filhos', v.filhos)}${v.negocios || v.grupoEmp ? it('Empresas', v.grupoEmp ? esc(v.grupoEmp) : v.negocios + ' negócio(s)') : ''}${v.diplomas || v.cursos.length ? it('Diplomas', (v.cursos.length + v.diplomas) + (v.mestrado ? ' + mestrado' : '')) : ''}${it('Membro desde', d.desde ? new Date(d.desde * 1000).toLocaleDateString('pt-PT', { month: 'short', year: 'numeric' }) : '—')}</div>`;
+      h += `<div class="pf4g">${it('Idade', v.idade + ' anos')}${it('Província', esc(v.prov || '—'))}${it('Respeito', '⭐ ' + d.rep)}${it('Trabalho', esc(jobT))}${it('Estudos', v.estudo ? esc(String(v.estudo).split(' — ')[0]) : esc(EDU[v.edu] || '—'))}${it('Património', v.pat)}${it('Casa', esc(casaTx))}${it('Amor', amor)}${it('Kambas', d.amigos)}${it('Conquistas', '🏆 ' + v.conq)}${it('Filhos', v.filhos)}${v.negocios || v.grupoEmp ? it('Empresas', v.grupoEmp ? esc(v.grupoEmp) : v.negocios + ' negócio(s)') : ''}${v.diplomas || v.cursos.length ? it('Diplomas', (v.cursos.length + v.diplomas) + (v.mestrado ? ' + mestrado' : '')) : ''}${it('Membro desde', d.desde ? new Date(d.desde * 1000).toLocaleDateString('pt-PT', { month: 'short', year: 'numeric' }) : '—')}</div>`;
       const bar = (l, x, c) => `<div>${l} ${x}<div class="bar"><i style="width:${x}%;background:${c}"></i></div></div>`;
       h += `<div class="pf4bars">${bar('Fama', v.fama, '#ffcb00')}${bar('Karma', v.karma, '#2ecc71')}${bar('Aparência', v.aparencia, '#ff6ba8')}</div>`;
       if (v.crimes || v.prisoes || v.presos) h += `<div class="pf4sv" style="font-size:11px;color:var(--mut);margin-top:8px">📜 Ficha: ${v.crimes} crime(s) · ${v.prisoes} prisão(ões) · ${v.presos} detenção(ões) feitas</div>`;
@@ -22265,6 +22309,14 @@ function v4Event(e) {
       else if (e.a === 'segue') ban('➕', e.de, 'começou a seguir-te na Bwé Social', e.id);
       addLog(`${e.a === 'like' ? '❤️' : '➕'} <b>${esc(e.de)}</b> ${e.a === 'like' ? 'gostou da tua publicação' : 'começou a seguir-te'} na Bwé Social.`);
       if (typeof BWEL !== 'undefined') { BWEL.ts = 0; if (BWEL.meu && e.a === 'segue') BWEL.meu.fol++; }
+      try { if (typeof SND !== 'undefined') SND.play('notif'); } catch (x) { }
+      return true;
+    }
+    case 'trend': {
+      if (e.a === 'like') ban('❤️', e.de, `gostou da tua participação ${esc(e.tag || '#TrendAO')}` , e.id);
+      else ban('🤝', e.de, `fez contigo o desafio ${esc(e.tag || '#TrendAO')}`, e.id);
+      addLog(`${e.a === 'like' ? '❤️' : '🤝'} <b>${esc(e.de)}</b> ${e.a === 'like' ? 'gostou da tua participação' : 'juntou-se a ti no desafio'} ${esc(e.tag || '#TrendAO')}.`);
+      if (typeof trendRefresh === 'function' && phoneApp === 'kuia') trendRefresh(true);
       try { if (typeof SND !== 'undefined') SND.play('notif'); } catch (x) { }
       return true;
     }
@@ -22460,11 +22512,11 @@ function v4PickPlayer(sx, sy) {
    PRÓXIMA ENCARNAÇÃO — vida5.js · "Estilo & Corpo"
    • Salão Kianda Style: barbeiro, cabeleireira, unhas/maquilhagem e tatuador
    • O corpo muda com a vida: ginásio, comida, corrida e idade
-   • Modo Foto / selfies reais publicadas no Bwé Social
+   • Modo Foto / selfies guardadas localmente ou publicadas no Bwé Social real
    • Roda de gestos e danças (kuduro, kizomba, semba, afro-house) vista online
    • Cinemática de nascimento e programas de TV com intervalos publicitários
    ========================================================= */
-const V5 = { prev: null, wheel: false, ph: null, cin: null, emCd: 0, runAcc: 0, thumbQ: [], thumbTok: 0, tvTune: null, tvIntro: -1 };
+const V5 = { prev: null, wheel: false, ph: null, cin: null, emCd: 0, runAcc: 0, thumbQ: [], thumbTok: 0, tvTune: null, tvIntro: -1, publishIndex: null };
 
 /* ---------------- avatar: campos novos ---------------- */
 function v5A() {
@@ -22723,11 +22775,42 @@ function v5Wheel(on) {
   el.innerHTML = `<div class="v5wr"><div class="v5wbg"></div>${ring(V5_GEST, 150, '')}${ring(V5_DANCE, 78, 'd')}<button class="v5wc" onclick="v5Wheel(false);v5Foto(true)"><span>📸</span><small>Modo foto</small></button></div><div class="v5wt">Gestos & danças · toda a gente online vê · <kbd>G</kbd></div>`;
   el.classList.remove('hidden'); SND.play('tap');
 }
+const V5_EMOTE_SFX = {
+  wave: 'tap', clap: 'clap', cheer: 'win', sad: 'cry', dance: 'dance2', pray: 'prayS', train: 'gym',
+  think: 'pop', love: 'kiss', kuduro: 'danceKuduro', kizomba: 'danceKizomba', semba: 'danceSemba', afro: 'danceAfro',
+  laugh: 'laugh', angry: 'bad', shrug: 'pop', facepalm: 'bad', point: 'tap', bow: 'bell2', pushup: 'gym',
+  sit: 'tap', selfie: 'shutter', kiss: 'kiss', yes: 'good', no: 'err'
+};
+function v5SeatPrompt() {
+  const el = document.getElementById('seatPrompt'); if (!el) return;
+  const inInterior = typeof inInt !== 'undefined' && !!inInt;
+  const active = mode === 'game' && !!G && !!player && !dying && !uiBlocked && !panelId && !phoneApp && !modalOpen && !inInterior && !V5.ph && !V5.wheel;
+  if (!active) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
+  const sitting = !!player.sitSpot;
+  const spot = sitting ? player.sitSpot : (typeof nearestSeat === 'function' ? nearestSeat(playerPos, 2.8) : null);
+  if (!spot) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
+  const html = `🪑 ${sitting ? 'Levantar-se' : `Sentar · ${esc(spot.label || 'Banco')}`} <span class="k">${IS_MOBILE ? 'TOCAR' : 'F'}</span>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  if (el.classList.contains('hidden')) el.classList.remove('hidden');
+}
 function v5Emote(id) {
   v5Wheel(false);
   if (!player || mode !== 'game') return;
-  if (performance.now() < V5.emCd) return; V5.emCd = performance.now() + 700;
+  if (performance.now() < V5.emCd && !(id === 'sit' && player.sitSpot)) return;
+  V5.emCd = performance.now() + 700;
+  if (id === 'sit') {
+    if (player.sitSpot && typeof standFromSeat === 'function') {
+      if (standFromSeat()) { if (typeof SND !== 'undefined') SND.play('tap'); toast('🪑 Levantaste-te do banco.'); return; }
+    }
+    const spot = (typeof inInt === 'undefined' || !inInt) && typeof nearestSeat === 'function' ? nearestSeat(playerPos, 2.8) : null;
+    if (!spot || typeof sitPlayerOnSeat !== 'function' || !sitPlayerOnSeat(spot)) {
+      if (typeof SND !== 'undefined') SND.play('err');
+      return toast('🪑 Aproxima-te de um banco para te sentares.');
+    }
+    toast(`🪑 Sentaste-te: ${spot.label || 'Banco'}.`);
+  } else if (player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
   playerEmote(id);
+  if (typeof SND !== 'undefined') SND.play(V5_EMOTE_SFX[id] || 'tap');
   if (EM_DANCE.includes(id) && typeof extraCount === 'function') try { extraCount('danca'); } catch (e) { }
 }
 (function () {
@@ -22744,6 +22827,12 @@ function v5Emote(id) {
   addEventListener('keydown', e => {
     if (mode !== 'game' || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
     if (e.code === 'KeyG' && !uiBlocked) v5Wheel();
+    if (e.code === 'KeyF' && !e.repeat && !uiBlocked && !modalOpen && !panelId && !phoneApp && !V5.ph && !V5.wheel) {
+      const outside = typeof inInt === 'undefined' || !inInt;
+      const sitting = outside && !!(player && player.sitSpot);
+      const spot = outside && !sitting && typeof nearestSeat === 'function' ? nearestSeat(playerPos, 2.8) : null;
+      if (sitting || spot) { e.preventDefault(); v5Emote('sit'); }
+    }
     if (e.code === 'Escape') { if (V5.wheel) v5Wheel(false); if (V5.ph) v5Foto(false); }
   });
 })();
@@ -22821,11 +22910,18 @@ function v5Disparar() {
   const onde = v5Onde();
   if (P.m === 'polaroid') { x.fillStyle = '#2a2a2a'; x.font = 'italic 600 26px "Segoe Script","Comic Sans MS",cursive'; x.textAlign = 'center'; x.fillText(`${onde} · ${G.ano}`, W / 2, H - 40, W - 40); }
   if (P.m === 'cinema') { x.fillStyle = '#000'; x.fillRect(0, 0, W, 64); x.fillRect(0, H - 64, W, 64); x.fillStyle = '#ffcb00'; x.font = '800 15px system-ui'; x.textAlign = 'center'; x.fillText(onde.toUpperCase(), W / 2, H - 28, W - 40); }
-  if (P.m === 'bwe') { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(pad, pad, iw, 40); x.fillStyle = '#fff'; x.font = '800 16px system-ui'; x.textAlign = 'left'; x.fillText('@' + G.nome.toLowerCase().replace(/\s+/g, '_'), pad + 12, pad + 26); x.textAlign = 'right'; x.fillText('♥ ' + numShort(G.seg || 0), W - pad - 12, pad + 26); }
+  if (P.m === 'bwe') { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(pad, pad, iw, 40); x.fillStyle = '#fff'; x.font = '800 16px system-ui'; x.textAlign = 'left'; x.fillText('@' + G.nome.toLowerCase().replace(/\s+/g, '_'), pad + 12, pad + 26); x.textAlign = 'right'; x.fillText('BWÉ SOCIAL', W - pad - 12, pad + 26); }
   x.textAlign = 'right'; x.font = '700 11px system-ui'; x.fillStyle = P.m === 'polaroid' ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.6)'; x.fillText('PRÓXIMA ENCARNAÇÃO', W - pad - 10, H - bot - (P.m === 'polaroid' ? -18 : 10));
-  const url = out.toDataURL('image/jpeg', .84);
+  let url = out.toDataURL('image/jpeg', .82);
+  for (const quality of [.72, .62, .52]) { if (url.length <= 100000) break; url = out.toDataURL('image/jpeg', quality); }
+  if (url.length > 100000) {
+    const small = document.createElement('canvas'); small.width = 360; small.height = 450;
+    small.getContext('2d').drawImage(out, 0, 0, small.width, small.height);
+    url = small.toDataURL('image/jpeg', .62);
+  }
   V5.shot = { url, onde };
-  openModal(`<div class="v5shot"><img src="${url}" alt=""></div><div class="choices"><button class="btn btn-yel" onclick="v5Guardar(true)">↗️ Publicar no Bwé Social</button><button class="btn" onclick="v5Guardar(false)">🖼️ Só guardar</button><button class="btn btn-ghost" onclick="closeModal()">Descartar</button></div>`, true);
+  V5.publishIndex = null;
+  openModal(`<div class="v5shot"><img src="${url}" alt=""></div><p class="apnote">Publica esta foto na Bwé Social real para outros jogadores verem ou guarda-a só na tua galeria.</p><div class="choices"><button class="btn btn-yel" onclick="v5PublicarFoto()">↗️ Publicar no Bwé Social</button><button class="btn" onclick="v5Guardar()">🖼️ Só guardar</button><button class="btn btn-ghost" onclick="V5.shot=null;V5.publishIndex=null;closeModal()">Descartar</button></div>`, true);
 }
 const v5FKey = () => 'pe3d_v5f_' + ((typeof Acc !== 'undefined' && Acc.user && (Acc.user.id || Acc.user.email)) || G.nome);
 function v5FStore() { try { return JSON.parse(localStorage.getItem(v5FKey()) || '{}'); } catch (e) { return {}; } }
@@ -22834,22 +22930,57 @@ function v5FSave(m) {
   for (let i = 0; i < 4; i++) { try { localStorage.setItem(v5FKey(), JSON.stringify(m)); return true; } catch (e) { const ks = Object.keys(m); if (!ks.length) return false; delete m[ks[0]]; } }
   return false;
 }
-function v5Guardar(pub) {
-  const S = V5.shot; if (!S) return; closeModal();
+function v5StoreShot(S) {
+  if (!S || !S.url) return;
   const pid = 'f' + Date.now().toString(36);
-  G.fotos = G.fotos || []; G.fotos.unshift({ cfg: playerCfg(), bg: '#2a2028', idade: G.idade, ano: G.ano, onde: 'em ' + S.onde, f: 0, pid });
+  G.fotos = G.fotos || [];
+  G.fotos.unshift({ cfg: playerCfg(), bg: '#2a2028', idade: G.idade, ano: G.ano, onde: 'em ' + S.onde, f: 0, pid });
   if (G.fotos.length > 12) G.fotos.length = 12;
   const m = v5FStore(); m[pid] = S.url; v5FSave(m);
-  if (pub) { const n = (G.feed || []).length; v5Foto(false); postSocial('selfie'); if (G.feed && G.feed.length > n) G.feed[0].pid = pid; if (typeof mpSys === 'function') { } }
-  else toast('🖼️ Foto guardada na galeria do telemóvel.');
-  save(); V5.shot = null;
+}
+function v5Guardar() {
+  const S = V5.shot; if (!S) return;
+  closeModal();
+  if (V5.publishIndex == null) v5StoreShot(S);
+  v5Foto(false);
+  toast('🖼️ Foto guardada na galeria do telemóvel.');
+  save(); V5.shot = null; V5.publishIndex = null;
+}
+function v5OpenPublish(S, index) {
+  if (!S || !S.url) return toast('Esta foto já não está disponível.');
+  if (typeof Acc === 'undefined' || !Acc.online || !Acc.token) return toast('Entra numa conta online com ligação para publicar no Bwé Social.');
+  V5.shot = S; V5.publishIndex = index == null ? null : Number(index);
+  const defaultCaption = `📸 Um momento em ${S.onde || G.cidade.mun} · ${G.ano} #BwéSocial`;
+  const saveButton = V5.publishIndex == null ? `<button class="btn" type="button" onclick="v5Guardar()">🖼️ Só guardar na galeria</button>` : '';
+  openModal(`<div class="v5shot"><img src="${S.url}" alt=""></div><form onsubmit="event.preventDefault();v5EnviarFoto()"><label class="apnote" for="v5BweCaption">Legenda para jogadores reais</label><textarea id="v5BweCaption" maxlength="140" required style="box-sizing:border-box;width:100%;min-height:72px;padding:10px;border:1px solid #3a3946;border-radius:12px;background:#17171e;color:#fff;font:inherit;resize:vertical">${esc(defaultCaption)}</textarea><div class="choices"><button class="btn btn-yel" type="submit">↗️ Publicar foto real</button>${saveButton}<button class="btn btn-ghost" type="button" onclick="V5.shot=null;V5.publishIndex=null;closeModal()">Cancelar</button></div></form>`, true);
+  setTimeout(() => { const input = document.getElementById('v5BweCaption'); if (input) input.focus(); }, 0);
+}
+function v5PublicarFoto() { v5OpenPublish(V5.shot, null); }
+function v5PublicarGaleriaFoto(index) {
+  const x = (G.fotos || [])[Number(index)];
+  const url = x && x.pid ? v5FImg(x.pid) : null;
+  if (!x || !url) return toast('Esta imagem não está guardada na galeria local.');
+  v5OpenPublish({ url, onde: x.onde || G.cidade.mun }, Number(index));
+}
+async function v5EnviarFoto() {
+  const S = V5.shot, input = document.getElementById('v5BweCaption');
+  const caption = String(input && input.value || '').replace(/\s+/g, ' ').trim();
+  if (!S || caption.length < 2) return toast('Escreve uma legenda antes de publicar.');
+  if (typeof bwePublicar !== 'function') return toast('A publicação real no Bwé Social não está disponível agora.');
+  const ok = await bwePublicar(caption, S.url, true);
+  if (!ok) return;
+  V5.shot = null; V5.publishIndex = null;
+  closeModal();
+  if (V5.ph) v5Foto(false);
+  save();
+  toast('📸 Foto publicada na Bwé Social real!');
+  if (typeof p2OpenApp === 'function') p2OpenApp('bwe');
 }
 (function () { const _c = closeModal; closeModal = function () { const r = _c.apply(this, arguments); if (V5.ph) uiBlocked = true; return r; }; })();
 function v5FImg(pid) { return pid ? v5FStore()[pid] : null; }
-/* galeria e Bwé Social mostram as fotos reais */
+/* A galeria local mostra as fotos guardadas neste dispositivo. */
 (function () {
   if (PHONE_VIEWS.galeria) { const _g = PHONE_VIEWS.galeria; PHONE_VIEWS.galeria = function () { let h = _g.apply(this, arguments); try { const m = v5FStore(); (G.fotos || []).forEach(x => { if (x.pid && m[x.pid]) { const a = avatarShot(x.cfg, x.bg, true); const i = h.indexOf(a); if (i >= 0) h = h.slice(0, i) + m[x.pid] + h.slice(i + a.length); } }); } catch (e) { } return h; }; }
-  if (PHONE_VIEWS.bwe) { const _b = PHONE_VIEWS.bwe; PHONE_VIEWS.bwe = function () { let h = _b.apply(this, arguments); try { const m = v5FStore(), ps = (G.feed || []).filter(f => f.pid && m[f.pid]).slice(0, 9); const strip = `<div class="apsec">As tuas fotos publicadas</div>${ps.length ? `<div class="v5feed">${ps.map(f => `<div><img src="${m[f.pid]}" alt=""><small>♥ ${numShort(Math.max(0, f.g))}</small></div>`).join('')}</div>` : ''}<button class="pbtn" style="width:100%;margin:6px 0 2px" onclick="closePhone();v5Foto(true)">📸 Abrir o modo foto</button>`; const k = h.indexOf('<div class="apsec">Feed</div>'); h = k >= 0 ? h.slice(0, k) + strip + h.slice(k) : h + strip; } catch (e) { } return h; }; }
 })();
 
 /* =========================================================
@@ -22998,6 +23129,7 @@ function v5Tick(dt) {
   if (V5.pole) V5.pole.offset.y = (V5.pole.offset.y + dt * .5) % 1;
   if (V5.cin) v5CinCam();
   if (V5.ph) v5PhCamUpdate();
+  v5SeatPrompt();
   if (mode === 'game' && player && G && !V5.ph) {
     const p = playerPos, L = V5.lastP; V5.lastP = { x: p.x, z: p.z };
     if (L) { const d = Math.hypot(p.x - L.x, p.z - L.z), sp = d / Math.max(dt, .001); if (sp > 7 && sp < 30) { V5.runAcc += d; if (V5.runAcc > 400) { V5.runAcc = 0; v5Corpo(.004, -.006, '(corrida)'); } } }
@@ -23007,8 +23139,7 @@ function v5Tick(dt) {
 <script>/* =========================================================
    BWÉ SOCIAL — AO VIVO
    O feed real da cidade: publicações, gostos e seguidores
-   entre TODOS os jogadores (servidor /api/bwe). O sistema
-   simulado (posts de carreira, fãs) continua em "Criar".
+   entre TODOS os jogadores (servidor /api/bwe).
    ========================================================= */
 const BWEL = { items: [], ts: 0, meu: null, on: false };
 
@@ -23032,15 +23163,41 @@ function bweAgo(ts) {
   return Math.floor(s / 86400) + ' d';
 }
 
-async function bwePublicar() {
+async function shareGameContent(text, url, title) {
+  const payload = { title: title || 'Próxima Encarnação', text: String(text || ''), url: String(url || location.origin + '/') };
+  if (navigator.share) {
+    try { await navigator.share(payload); toast('📤 Partilhado. Os teus amigos já podem entrar no jogo!'); return true; }
+    catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  const copy = `${payload.text}\n${payload.url}`;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(copy); toast('📋 Convite/publicação copiado. Cola-o na rede social que preferires.'); return true; }
+  } catch (e) { }
+  try { const v = prompt('Copia este texto para partilhares fora do jogo:', copy); if (v !== null) return true; } catch (e) { }
+  toast('Não foi possível abrir a partilha. Tenta copiar o texto manualmente.'); return false;
+}
+function shareGameButton(text, url, title) {
+  const args = [text, url, title].map(v => esc(JSON.stringify(String(v || '')))).join(',');
+  return `<button type="button" class="bwe-l" onclick='shareGameContent(${args})'>↗️ Partilhar</button>`;
+}
+function bweShareUrl() { try { return new URL('/', location.href).href; } catch (e) { return location.href; } }
+
+async function bwePublicar(textOverride, image, quiet) {
   const el = document.getElementById('bweTxt');
-  const txt = (el && el.value || '').trim();
-  if (txt.length < 2) return toast('✍️ Escreve alguma coisa primeiro.');
-  const r = await vrApi('bwe', { op: 'post', txt });
-  if (!r || !r.ok) return toast('🚫 ' + ((r && r.erro) || 'Sem ligação ao servidor.'));
-  toast('📸 Publicado! Os jogadores de todo o país já podem ver e gostar.');
+  const txt = String(textOverride == null ? (el && el.value || '') : textOverride).trim();
+  if (txt.length < 2) { toast('✍️ Escreve alguma coisa primeiro.'); return false; }
+  if (image && (typeof image !== 'string' || image.length > 110000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
+    toast('🚫 A imagem não está num formato JPEG suportado.'); return false;
+  }
+  const payload = { op: 'post', txt };
+  if (image) payload.img = image;
+  const r = await vrApi('bwe', payload);
+  if (!r || !r.ok) { toast('🚫 ' + ((r && r.erro) || 'Sem ligação ao servidor.')); return false; }
+  if (!quiet) toast(image ? '📸 Foto publicada no Bwé Social real!' : '📸 Publicado! Os jogadores de todo o país já podem ver e gostar.');
+  if (el && textOverride == null) el.value = '';
   try { if (typeof SND !== 'undefined') SND.play('notif'); } catch (e) { }
-  bweRefresh(true);
+  await bweRefresh(true);
+  return true;
 }
 async function bweGostar(id) {
   const it = BWEL.items.find(x => x.i === id); if (!it) return;
@@ -23076,35 +23233,37 @@ function bweIni(n) {
 }
 function bwePostHTML(x) {
   const cor = `hsl(${(typeof phHash === 'function' ? phHash(String(x.n || '?')) : 7) % 360},55%,42%)`;
-  return `<div class="post bwe${x.sg ? ' seg' : ''}"><div class="pu"><span class="cav sm" style="background:${cor};display:grid;place-items:center;font-weight:800;color:#fff">${bweIni(x.n)}</span><b>${esc((x.n || '?').split(' ')[0])}</b><small>${bweAgo(x.ts)}</small>
+  const share = shareGameButton(`${x.n || 'Um jogador'} no Bwé Social: ${x.t}`, bweShareUrl(), 'Bwé Social · Próxima Encarnação');
+  const img = typeof x.img === 'string' && x.img.length <= 110000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x.img) ? x.img : '';
+  const photo = img ? `<img src="${img}" alt="Foto partilhada por ${esc(x.n || 'um jogador')}" loading="lazy" style="display:block;width:100%;max-height:360px;object-fit:cover;border-radius:12px;margin:8px 0">` : '';
+  return `<div class="post bwe${x.sg ? ' seg' : ''}"><div class="pu"><span class="cav sm" style="background:${cor};display:grid;place-items:center;font-weight:800;color:#fff">${bweIni(x.n)}</span><b>${esc((x.n || '?').split(' ')[0])}</b><small>${bweAgo(x.ts)}</small>${x.am ? '<small style="color:#8ee4b4">🤝 Kamba</small>' : ''}
     ${x.eu ? `<button class="bwe-x" onclick="bweApagar(${x.i})" title="Apagar">🗑</button>` : `<button class="bwe-f${x.sg ? ' on' : ''}" onclick="bweSeguir(${x.u})">${x.sg ? '✓ A seguir' : '+ Seguir'}</button>`}</div>
-    <div class="pt bwetxt">${esc(x.t)}</div>
-    <div class="pa"><button class="bwe-l${x.ml ? ' on' : ''}" onclick="bweGostar(${x.i})">${x.ml ? '❤️' : '🤍'} ${numShort(x.l)}</button></div></div>`;
+    <div class="pt bwetxt">${esc(x.t)}</div>${photo}
+    <div class="pa"><button class="bwe-l${x.ml ? ' on' : ''}" title="Gostos reais de jogadores" aria-label="${numShort(x.l)} gostos reais de jogadores" onclick="bweGostar(${x.i})">${x.ml ? '❤️' : '🤍'} ${numShort(x.l)} · real</button>${share}</div></div>`;
 }
 function bweLiveHTML() {
   const meu = BWEL.meu || { seg: 0, fol: 0 };
+  const followingLabel = meu.seg === 1 ? 'jogador real' : 'jogadores reais';
   let h = `<div class="bwepub"><input id="bweTxt" maxlength="140" placeholder="No que estás a pensar, ${esc((G.nome || '').split(' ')[0])}?" onkeydown="if(event.key==='Enter')bwePublicar()"><button class="pbtn sm" onclick="bwePublicar()">Publicar</button></div>`;
-  h += `<div class="bwestats">🌍 <b>${numShort(meu.fol)}</b> ${meu.fol === 1 ? 'jogador segue-te' : 'jogadores seguem-te'} · tu segues <b>${numShort(meu.seg)}</b> · <a onclick="bweRefresh(true)">🔄 atualizar</a></div>`;
+  h += `<div class="bwestats">🌍 <b>${numShort(meu.fol)}</b> ${meu.fol === 1 ? 'jogador real segue-te' : 'jogadores reais seguem-te'} · tu segues <b>${numShort(meu.seg)}</b> ${followingLabel} · 🤝 <b>${numShort(meu.ami || 0)}</b> amizades mútuas · <a onclick="bweRefresh(true)">🔄 atualizar</a></div>`;
   if (!BWEL.on && !BWEL.fail) h += '<p class="apnote">A ligar ao servidor… 📡</p>';
   else if (BWEL.fail) h += '<p class="apnote">Sem ligação ao servidor — o feed ao vivo precisa de internet. Tenta outra vez daqui a bocado. 📡</p>';
   else if (!BWEL.items.length) h += '<p class="apnote">Ainda ninguém publicou nada. Sê o(a) primeiro(a) a fazer história no país! 🎉</p>';
   else {
-    const seg = BWEL.items.filter(x => x.sg), rest = BWEL.items.filter(x => !x.sg);
-    h += (seg.concat(rest)).map(bwePostHTML).join('');
+    const friends = BWEL.items.filter(x => x.am), seg = BWEL.items.filter(x => !x.am && x.sg), rest = BWEL.items.filter(x => !x.am && !x.sg);
+    h += friends.concat(seg, rest).map(bwePostHTML).join('');
   }
   h += '<p class="apnote">As publicações são reais: ficam guardadas no país e toda a gente as pode ver. Sem spam (1 post a cada 90 s) e sem ofensas — o filtro está atento. 🚫</p>';
   return h;
 }
 
-/* envolve a app Bwé Social: o feed falso dá lugar ao AO VIVO */
+/* Bwé Social apresenta apenas o feed real dos jogadores. */
 {
   const _bweBase = PHONE_VIEWS.bwe;
   PHONE_VIEWS.bwe = function () {
     let h = _bweBase.apply(this, arguments);
-    const nota = '<p class="apnote">Sem publicar pelo menos uma vez por ano, perdes 12% dos seguidores. 5k+ dá parcerias pagas; 50k+ abre a carreira de influenciador(a).</p>';
-    const k = h.indexOf('<div class="apsec">Feed</div>');
-    h = (k >= 0 ? h.slice(0, k) : h) + `<div class="apsec">🌍 Ao vivo — jogadores reais</div>` + bweLiveHTML() +
-      `<div class="apsec">A tua carreira de criador</div>` + nota;
+    const k = h.indexOf('<div class="apsec">Feed da comunidade</div>');
+    h = (k >= 0 ? h.slice(0, k) : h) + `<div class="apsec">🌍 Ao vivo — jogadores reais</div>` + bweLiveHTML();
     return h;
   };
   const _phoneOpenBwe = phoneOpen;
@@ -23113,6 +23272,148 @@ function bweLiveHTML() {
     if (id === 'bwe') bweRefresh();
   };
 }
+</script>
+<script>/* =========================================================
+   KUÍa TRENDS — desafios diários ligados às amizades,
+   aos jogadores online e às viagens pelo país.
+   ========================================================= */
+const TREND_STATE = { list: [], day: '', ts: 0, loading: false, fail: false, uid: null, compose: null };
+let TREND_SHARED_ID = ''; try { TREND_SHARED_ID = new URLSearchParams(location.search).get('trend') || ''; } catch (e) { }
+
+(function () {
+  const style = document.createElement('style');
+  style.textContent = `
+    .trend-board{margin:10px 0 14px;color:#f5f5f7}
+    .trend-card{margin:9px 0;padding:11px;border:1px solid #343440;border-radius:14px;background:linear-gradient(145deg,#191922,#111117)}
+    .trend-head{display:flex;align-items:center;gap:9px}.trend-ico{font-size:25px}.trend-head>div{min-width:0;flex:1}.trend-head b{display:block;font-size:12.5px}.trend-head small,.trend-copy{font-size:10.5px;color:#b7b7c2;line-height:1.4}
+    .trend-feature{font-size:9px;color:#ffd166;background:#473519;border-radius:8px;padding:4px 6px;white-space:nowrap}
+    .trend-copy{margin:8px 0}.trend-acts{display:flex;gap:6px;align-items:center}.trend-acts .pbtn{flex:1}.trend-friend{width:100%;margin:3px 0 7px;padding:8px;border:1px solid #3a3946;border-radius:9px;background:#17171e;color:#eee;font-size:11px}
+    .trend-entry{display:flex;align-items:center;gap:7px;margin-top:6px;padding:7px 8px;border-radius:9px;background:#ffffff09}.trend-entry>div{min-width:0;flex:1}.trend-entry b{display:block;font-size:10.5px}.trend-entry small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bdbdc7;font-size:10px}.trend-entry button{padding:5px 7px;border-radius:8px;background:#2a2028;color:#fff;font-size:10px}
+    .trend-empty{padding:9px;border:1px dashed #393945;border-radius:10px;color:#aaa;font-size:10.5px;text-align:center}
+  `;
+  document.head.appendChild(style);
+})();
+
+function trendNearbyFriends() {
+  const friends = (VR.amigos && VR.amigos.amigos) || [];
+  return friends.filter(f => {
+    const o = typeof MP !== 'undefined' && MP.others && MP.others.get(f.id);
+    return f.on && o && o.d != null && Number(o.d) <= 35;
+  });
+}
+
+async function trendRefresh(force) {
+  if (typeof Acc === 'undefined' || !Acc.online || !Acc.token) return;
+  const uid = Acc.user && Acc.user.id;
+  if (TREND_STATE.uid !== uid) { TREND_STATE.list = []; TREND_STATE.day = ''; TREND_STATE.ts = 0; TREND_STATE.fail = false; TREND_STATE.uid = uid; }
+  if (!force && Date.now() - TREND_STATE.ts < 30000) return;
+  TREND_STATE.ts = Date.now(); TREND_STATE.loading = true;
+  const [r, a] = await Promise.all([vrApi('trends', { op: 'feed' }), vrApi('amigos', { op: 'list' })]);
+  TREND_STATE.loading = false;
+  if (r && r.ok) { TREND_STATE.list = r.trends || []; TREND_STATE.day = r.day || ''; TREND_STATE.fail = false; }
+  else TREND_STATE.fail = true;
+  if (a && a.ok) VR.amigos = a;
+  if (typeof phoneApp !== 'undefined' && phoneApp === 'kuia' && typeof renderPhone === 'function') renderPhone(true);
+}
+
+function trendShare(id) {
+  const t = TREND_STATE.list.find(x => x.id === id);
+  if (!t || typeof shareGameContent !== 'function') return;
+  const url = new URL('/', location.href); url.searchParams.set('trend', t.id);
+  shareGameContent(`${t.tag} — ${t.title}. Vem participar comigo na Próxima Encarnação!`, url.href, 'Desafio Kuia');
+}
+function trendParticipate(id) {
+  const t = TREND_STATE.list.find(x => x.id === id);
+  if (!t) return toast('A carregar os desafios de hoje. Tenta outra vez daqui a pouco.');
+  if (!vrOnline()) return toast('Entra online para participar nos trends da comunidade.');
+  if (t.joined) return toast('✅ Já participaste neste desafio hoje. Volta amanhã para a nova ronda!');
+  if (t.travel && !(G.viag && Number(G.viag.n) > 0)) return toast('🧭 Primeiro faz uma viagem no jogo — comboio, autocarro ou avião — e depois conta onde chegaste.');
+  let fid = 0, friendName = '';
+  if (t.friend) {
+    const sel = document.getElementById('trendFriend_' + id);
+    fid = Number(sel && sel.value) || 0;
+    const pal = trendNearbyFriends().find(f => Number(f.id) === fid);
+    if (!pal) return toast('🤝 Escolhe um kamba online que esteja a menos de 35 m de ti.');
+    friendName = pal.nick;
+  }
+  TREND_STATE.compose = { id, fid, friendName };
+  const safeId = String(id).replace(/[^a-z0-9_-]/gi, '');
+  openModal(`<div class="trend-compose"><div style="font-size:34px;text-align:center">${t.ico || '🔥'}</div><h3 style="text-align:center;margin:4px 0 8px">Participar em ${esc(t.tag)}</h3><p class="apnote">${esc(t.prompt)}${friendName ? `<br>🤝 Com ${esc(friendName)}` : ''}</p><form onsubmit="event.preventDefault();trendSubmit('${safeId}')"><textarea id="trendCaption" maxlength="120" required placeholder="Escreve a tua participação…" style="box-sizing:border-box;width:100%;min-height:88px;padding:11px;border:1px solid #3a3946;border-radius:12px;background:#17171e;color:#fff;font:inherit;resize:vertical"></textarea><div class="choices"><button class="btn btn-yel" type="submit">Publicar no desafio</button><button class="btn btn-ghost" type="button" onclick="TREND_STATE.compose=null;closeModal()">Cancelar</button></div></form></div>`);
+  setTimeout(() => { const input = document.getElementById('trendCaption'); if (input) input.focus(); }, 0);
+}
+async function trendSubmit(id) {
+  const t = TREND_STATE.list.find(x => x.id === id), draft = TREND_STATE.compose;
+  if (!t || !draft || draft.id !== id) return;
+  if (!vrOnline()) return toast('Entra online para participar nos trends da comunidade.');
+  if (t.joined) { TREND_STATE.compose = null; closeModal(); return toast('✅ Já participaste neste desafio hoje.'); }
+  if (t.travel && !(G.viag && Number(G.viag.n) > 0)) return toast('🧭 Faz primeiro uma viagem no jogo e tenta outra vez.');
+  const input = document.getElementById('trendCaption');
+  const caption = String(input && input.value || '').replace(/\s+/g, ' ').trim();
+  if (caption.length < 2) return toast('Escreve uma participação antes de publicar.');
+  let place = '';
+  if (t.travel && G.cidade) place = ` 📍 ${G.cidade.mun}, ${G.cidade.prov}`;
+  const duo = draft.friendName ? ` 🤝 com ${draft.friendName}` : '';
+  const tail = `${place}${duo} ${t.tag}`;
+  const txt = `${caption.slice(0, Math.max(0, 140 - tail.length)).trim()}${tail}`.slice(0, 140);
+  const payload = { op: 'submit', trend: id, txt };
+  if (draft.fid) payload.fid = draft.fid;
+  const r = await vrApi('trends', payload);
+  if (!r || !r.ok) return toast('🚫 ' + ((r && r.erro) || 'Não foi possível registar a participação. Tenta outra vez.'));
+  TREND_STATE.compose = null;
+  closeModal();
+  if (r.duplicate) toast('Já tinhas participado hoje neste trend. A próxima ronda chega amanhã.');
+  else toast(`🔥 Participação registada em ${t.tag}${draft.friendName ? ' com ' + draft.friendName : ''}!`);
+  await trendRefresh(true);
+}
+async function trendLike(id) {
+  const r = await vrApi('trends', { op: 'like', id });
+  if (!r || !r.ok) return toast('🚫 ' + ((r && r.erro) || 'Sem ligação ao servidor.'));
+  await trendRefresh(true);
+}
+function trendFocusShared() {
+  if (!TREND_SHARED_ID) return;
+  const el = document.getElementById('trendCard_' + TREND_SHARED_ID) || document.getElementById('trendEntry_' + TREND_SHARED_ID);
+  if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.outline = '2px solid #ffd166'; setTimeout(() => { el.style.outline = ''; }, 3500); }
+}
+
+function trendsKuiaHTML() {
+  let h = '<div class="trend-board"><div class="apsec">🔥 Trends e desafios de hoje</div>';
+  if (TREND_STATE.fail) return h + '<div class="trend-empty">Sem ligação ao servidor dos desafios. Toca em atualizar ou tenta mais tarde.</div><button class="pbtn sm" onclick="trendRefresh(true)">🔄 Atualizar trends</button></div>';
+  if (!TREND_STATE.list.length) return h + `<div class="trend-empty">${TREND_STATE.loading ? 'A procurar os desafios de hoje…' : 'Liga-te à conta online para veres os trends da comunidade.'}</div></div>`;
+  h += `<p class="apnote">${TREND_STATE.day ? 'Ronda de ' + esc(TREND_STATE.day) + ' · ' : ''}Escreve uma participação no quadro real da comunidade. Os trends reiniciam todos os dias.</p>`;
+  const pals = trendNearbyFriends();
+  for (const t of TREND_STATE.list.slice().sort((a, b) => Number(b.featured) - Number(a.featured))) {
+    const friendSelect = t.friend ? (pals.length
+      ? `<select class="trend-friend" id="trendFriend_${t.id}"><option value="">Escolhe um kamba ao teu lado</option>${pals.map(f => `<option value="${f.id}">${esc(f.nick)}</option>`).join('')}</select>`
+      : `<div class="trend-empty">Este desafio precisa de um amigo aceite na lista e online a menos de 35 m. <button class="bwe-l" onclick="vrConvidarAmigo()">🔗 Convidar amigo</button></div>`) : '';
+    const entries = (t.entries || []).length ? t.entries.map(e => `<div class="trend-entry" id="trendEntry_${e.id}"><div><b>${esc(e.nick)}${e.with ? ' + ' + esc(e.with) : ''}</b><small>${esc(e.txt)}</small></div>${e.mine ? `<button disabled>❤️ ${e.likes}</button>` : `<button onclick="trendLike('${e.id}')">${e.ml ? '❤️' : '🤍'} ${e.likes}</button>`}</div>`).join('') : '<div class="trend-empty">Ainda ninguém participou — podes ser o primeiro!</div>';
+    const actionLabel = t.joined ? '✅ Já participaste hoje' : t.friend ? '🤝 Participar com o kamba' : '✍️ Participar';
+    const button = t.friend && !pals.length ? '' : `<button class="pbtn sm" ${t.joined ? 'disabled' : ''} onclick="trendParticipate('${t.id}')">${actionLabel}</button>`;
+    const share = shareGameButton(`${t.tag} — ${t.title}. ${t.prompt}`, (() => { const u = new URL('/', location.href); u.searchParams.set('trend', t.id); return u.href; })(), 'Trend Kuia');
+    h += `<article class="trend-card" id="trendCard_${t.id}"><div class="trend-head"><span class="trend-ico">${t.ico}</span><div><b>${esc(t.tag)} · ${esc(t.title)}</b><small>${t.count} participação${t.count === 1 ? '' : 'ões'} hoje</small></div>${t.featured ? '<span class="trend-feature">🔥 EM ALTA</span>' : ''}</div><p class="trend-copy">${esc(t.prompt)}</p>${friendSelect}<div class="trend-acts">${button}${share}</div><div>${entries}</div></article>`;
+  }
+  h += '<p class="apnote">Desafio de viagem: faz primeiro uma viagem no mapa, de comboio, autocarro ou avião. Desafio de dupla: encontra um kamba online perto de ti na cidade.</p></div>';
+  return h;
+}
+
+// Kuia mostra apenas desafios e interações reais servidas pelo servidor.
+{
+  const _kuiaView = PHONE_VIEWS.kuia;
+  PHONE_VIEWS.kuia = function () { return _kuiaView.apply(this, arguments) + trendsKuiaHTML(); };
+  const _phoneOpen = phoneOpen;
+  phoneOpen = function (id) {
+    const r = _phoneOpen.apply(this, arguments);
+    if (id === 'kuia') trendRefresh().then(() => setTimeout(trendFocusShared, 80));
+    return r;
+  };
+  const _p2OpenApp = p2OpenApp;
+  p2OpenApp = function (id) {
+    const r = _p2OpenApp.apply(this, arguments);
+    if (id === 'kuia') trendRefresh().then(() => setTimeout(trendFocusShared, 80));
+    return r;
+  };
+}
+setInterval(() => { try { if (phoneApp === 'kuia') trendRefresh(); } catch (e) { } }, 60000);
 </script>
 <script>/* =========================================================
    PRÓXIMA ENCARNAÇÃO — Mensagens de voz
@@ -24031,7 +24332,7 @@ function v6DireitosUI() {
   let h = v6Card('📑 Segurança Social (INSS)', `<div class="v6bill"><div><span>Anos de descontos</span><b>${v.inss}</b></div><div><span>Reforma estimada</span><b>${kzShort(v6Pensao())}/ano</b></div></div>` + v6Muted(e ? (J.informal ? 'O teu trabalho é <b>informal</b>: ninguém desconta para o INSS por ti. Sem 15 anos de descontos, só tens a pensão social mínima.' : 'Trabalho com contrato: descontas 3% do salário e a empresa paga mais 8%. Com 30 anos de descontos tens a reforma completa (45% do salário).') : 'Sem emprego não há descontos. Os trabalhadores informais podem descontar por conta própria.'));
   h += list([btnItem('📑', v.inssVol ? 'A descontar por conta própria' : 'Descontar por conta própria', '96.000 Kz por ano · cada ano conta para a reforma', v.inssVol ? 'Parar' : 'Inscrever', 'v6InssVol()', v6Formal() || G.idade < 18)]);
   if (v.atraso) h += v6Card('⏳ Salários em atraso', `<div class="v6big bad">${kz(v.atraso)}</div>` + v6Muted('A empresa deve-te salários. Podes esperar (às vezes pagam no ano seguinte) ou fazer queixa na Inspeção Geral do Trabalho.') + list([btnItem('⚖️', 'Queixa na IGT', '45% de hipóteses de receber já · o patrão pode não gostar', '1 ⚡', 'v6IGT()')]), 'bad');
-  const lista = JOBS.filter(j => !j.varFama && !j.varSeg && j.sal).sort((a, b) => a.sal - b.sal);
+  const lista = JOBS.filter(j => !j.varFama && j.sal).sort((a, b) => a.sal - b.sal);
   const sel = lista.filter((j, i) => i % Math.max(1, Math.floor(lista.length / 18)) === 0 || (e && j.id === e.id));
   h += sec(`💰 Salários reais por mês em ${G.cidade.prov} (início de carreira)`) + `<div class="v6bill">${sel.map(j => `<div class="${e && j.id === e.id ? 'me' : ''}"><span>${j.ico} ${j.t}${j.informal ? ' <small>informal</small>' : ''}</span><b>${kz(Math.round(j.sal / 12 * (j.informal ? 1 : (cid().sal || 1)) / 500) * 500)}</b></div>`).join('')}</div>` + v6Muted('Valores do jogo, aproximados à realidade angolana. Promoções, cursos e qualificação aumentam o salário.');
   return h;
@@ -24156,7 +24457,7 @@ function v6KudMov(i) {
   if (K.eu >= 2 || K.ele >= 2 || K.r >= 3) {
     const win = K.eu > K.ele; if (G.vr) G.vr.energia = Math.max(0, G.vr.energia - 15);
     let t;
-    if (win) { const pr = Math.min(60000, 10000 + G.stats.fama * 400 + (v.kudV || 0) * 1500); v.kudV = (v.kudV || 0) + 1; G.dinheiro += pr; t = `🏆 Ganhaste a batalha de kuduro contra ${K.riv}! Prémio ${kz(pr)}. Alguém filmou e está a circular no Bwé Social. ${fx({ fama: 2, felicidade: 6 })}`; if (G.tel >= 2) G.seg = (G.seg || 0) + R(20, 120); }
+    if (win) { const pr = Math.min(60000, 10000 + G.stats.fama * 400 + (v.kudV || 0) * 1500); v.kudV = (v.kudV || 0) + 1; G.dinheiro += pr; t = `🏆 Ganhaste a batalha de kuduro contra ${K.riv}! Prémio ${kz(pr)}. O público do bairro aplaudiu o teu talento. ${fx({ fama: 2, felicidade: 6 })}`; }
     else t = `😅 ${K.riv} levou a melhor esta noite. A malta gozou um bocado, mas aplaudiu. ${fx({ felicidade: -2, saude: 1 })}`;
     addLog('🔥 <b>Batalha de Kuduro:</b> ' + t, win ? 'good' : ''); save(); refresh(); V6.kud = null; return v6KudRender(t);
   }
@@ -24789,8 +25090,8 @@ EVENTS.push(
     ['Ir', '25.000 Kz', () => '🌊 As quedas de água são enormes! Fotos de cartão-postal. ' + fx({ dinheiro: -25000, felicidade: 8, inteligencia: 1 })],
     ['Fica para a próxima', '', () => fx({ felicidade: -1 })],
   ] },
-  { ico: '🔥', t: 'Festa de kuduro no bairro', cond: () => G.idade >= 14 && G.idade <= 40, txt: () => 'Um DJ do bairro montou colunas gigantes no largo. Há batalha de kuduro e toda a gente está a filmar.', ch: [
-    ['Entrar na batalha', '', () => chance(.4 + G.stats.saude / 300) ? '🔥 Mortal, cabeça no chão e a pista foi abaixo! O vídeo tem milhares de visualizações. ' + fx({ fama: 3, felicidade: 7 }) : '😅 Escorregaste no meio do passo. Ficou viral… pelos piores motivos. ' + fx({ felicidade: -2, fama: 1 })],
+  { ico: '🔥', t: 'Festa de kuduro no bairro', cond: () => G.idade >= 14 && G.idade <= 40, txt: () => 'Um DJ do bairro montou colunas gigantes no largo. Há batalha de kuduro e a multidão canta ao ritmo das colunas.', ch: [
+    ['Entrar na batalha', '', () => chance(.4 + G.stats.saude / 300) ? '🔥 Mortal, cabeça no chão e a pista foi abaixo! A plateia aplaudiu o teu talento. ' + fx({ fama: 3, felicidade: 7 }) : '😅 Escorregaste no meio do passo e toda a roda se riu contigo. ' + fx({ felicidade: -2, fama: 1 })],
     ['Dançar na roda', '', () => fx({ felicidade: 5, saude: 1 })],
     ['Ir embora cedo', '', () => fx({ saude: 1 })],
   ] },
@@ -25411,7 +25712,7 @@ const AULAS = [
 const CURSOS7 = [
   { id: 'cinfo', t: 'Informática na Prática', mods: ['info1', 'info2', 'info3'], ef: '+30% nos trabalhos freelance e +3% no salário' },
   { id: 'cnego', t: 'Gestão e Finanças', mods: ['fin1', 'fin2', 'neg1'], ef: '+3% no salário e +5% no lucro dos negócios' },
-  { id: 'ccom', t: 'Comunicação Profissional', mods: ['ing1', 'port1', 'mkt1'], ef: '+3% no salário e mais seguidores' },
+  { id: 'ccom', t: 'Comunicação Profissional', mods: ['ing1', 'port1', 'mkt1'], ef: '+3% no salário' },
   { id: 'ccid', t: 'Cultura Geral e Cidadania', mods: ['hist1', 'geo1', 'saude1'], ef: '+3% no salário e +saúde' },
 ];
 const AU = { a: null, i: 0, t: 0, raf: 0, tts: true, quiz: null, prem: null, dev: 'phone' };
@@ -25499,7 +25800,7 @@ function auFim() {
 }
 onlineClass = function (premium) { if (G.tel < 2 && !G.bens.includes('portatil')) return toast('Precisas de smartphone ou portátil.'); auOpen(); };
 /* cada certificado conta no salário (máx. 4) */
-(function () { const _s = salario; salario = function (e) { const v = _s.apply(this, arguments); try { const j = job(e.id); if (j.informal || j.varFama || j.varSeg) return v; const n = Math.min(4, (G.aulas && G.aulas.certs || []).length); return Math.round(v * (1 + n * .03)); } catch (x) { return v; } }; })();
+(function () { const _s = salario; salario = function (e) { const v = _s.apply(this, arguments); try { const j = job(e.id); if (j.informal || j.varFama) return v; const n = Math.min(4, (G.aulas && G.aulas.certs || []).length); return Math.round(v * (1 + n * .03)); } catch (x) { return v; } }; })();
 </script>
 <script>/* =========================================================
    APARELHOS DE VERDADE (vida7)
@@ -27256,7 +27557,11 @@ const AN7_EM = {
   yes(o, t) { o.hrx = Math.sin(t * 1.6) * .25; o.aRx = -.55; o.aRz = abR(.1); o.fR = -1.5; o.py = an7Ground(o); return 'happy'; },
   no(o, t) { o.hry = Math.sin(t * 1.6) * .4; o.aRx = -.45; o.aRz = abR(-.1 + Math.sin(t * 2.4) * .12); o.fR = -2.0; o.py = an7Ground(o); return 'angry'; },
   pushup(o, t) { const s = (Math.sin(t * .8) + 1) / 2, th = 1.1 + s * .14; o.brx = th; o.py = 0; o.aLx = o.aRx = -th + s * .55; o.fL = o.fR = -s * 1.1; o.aLz = abL(.22); o.aRz = abR(.22); o.hrx = -.6; o.lLx = o.lRx = 0; o.kL = o.kR = 0; return 'angry'; },
-  sit(o, t) { o.py = -.72; o.lLx = o.lRx = -1.35; o.kL = o.kR = 1.95; o.lLz = abL(.12); o.lRz = abR(.12); o.crx = -.18; o.hrx = .12; o.aLx = o.aRx = .55; o.aLz = abL(.22); o.aRz = abR(.22); o.fL = o.fR = 0; o.hry = Math.sin(t * .12) * .25; return null; },
+  sit(o, t, a, h) {
+    if (h && h.sitSpot && h.sitSeat) { Object.assign(o, an7SitPose(h.sitSeat)); o.hry = Math.sin(t * .12) * .12; }
+    else { o.py = -.72; o.lLx = o.lRx = -1.35; o.kL = o.kR = 1.95; o.lLz = abL(.12); o.lRz = abR(.12); o.crx = -.18; o.hrx = .12; o.aLx = o.aRx = .55; o.aLz = abL(.22); o.aRz = abR(.22); o.fL = o.fR = 0; o.hry = Math.sin(t * .12) * .25; }
+    return null;
+  },
   selfie(o) { o.aRx = -1.85; o.aRz = abR(.38); o.fR = -.45; o.aLz = abL(.4); o.aLx = .1; o.fL = -1.3; o.hry = -.25; o.hrz = .12; o.lLx = -.1; o.kL = .12; o.py = an7Ground(o); return 'happy'; },
 };
 function an7Apply(h, o, k) {
@@ -27310,9 +27615,13 @@ function animHuman(h, dt, moving, run) {
   /* gesto por cima */
   let fe = null;
   if (h.emoteT > 0) {
-    h.emoteT -= dt; h.emAge = (h.emAge || 0) + dt;
+    if (!(h.emote === 'sit' && h.sitSpot)) h.emoteT -= dt;
+    h.emAge = (h.emAge || 0) + dt;
     if (emo) { const e = an7Z(); fe = emo(e, h.emAge * 8, h.emAge, h); A.lastE = e; A.lastFe = fe; }
-    if (h.emoteT <= 0) { h.emote = null; h.emAge = 0; }
+    if (h.emoteT <= 0) {
+      const ended = h.emote; h.emote = null; h.emAge = 0;
+      if (ended === 'sit' && h.sitSpot && h === player && typeof standFromSeat === 'function') standFromSeat();
+    }
   }
   if (A.eW > .01 && A.lastE) { const e = A.lastE; AN7_K.forEach(k => o[k] += (e[k] - o[k]) * A.eW); }
   if (fe || A.faceOn) { faceExpr(P, fe, h.emAge * 8); A.faceOn = !!fe; }
@@ -27691,6 +28000,7 @@ function welcomeLoadLinks(force = false) {
     if (d.ok) WELCOME_LINKS = Array.isArray(d.links) ? d.links : [];
     else WELCOME_LINKS = [];
     if (panelId === 'welcome' || panelId === 'cidade') renderPanel(true);
+    if (typeof phoneApp !== 'undefined' && phoneApp === 'comunidade' && typeof renderPhone === 'function') renderPhone(true);
   });
 }
 const welcomePlatform = p => ({ whatsapp: ['🟢', 'WhatsApp'], facebook: ['🔵', 'Facebook'], discord: ['🟣', 'Discord'], telegram: ['🩵', 'Telegram'], instagram: ['🟠', 'Instagram'], other: ['🔗', 'Comunidade'] }[p] || ['🔗', 'Comunidade']);
@@ -27712,10 +28022,22 @@ function welcomeLinksUI() {
   }
   return h;
 }
+if (typeof APPS !== 'undefined' && !APPS.some(a => a.id === 'comunidade')) {
+  const i = APPS.findIndex(a => a.id === 'bwe');
+  APPS.splice(i < 0 ? APPS.length : i + 1, 0, { id: 'comunidade', ico: '🌐', t: 'Comunidade', bg: 'linear-gradient(135deg,#20b56b,#1285a0)', tel: 2 });
+}
+if (typeof PHONE_VIEWS !== 'undefined') PHONE_VIEWS.comunidade = () => {
+  welcomeLoadLinks(); // usa cache local e volta a sincronizar no máximo a cada 30 segundos
+  return apHead('Comunidade', 'Grupos, canais e redes oficiais')
+    + '<p class="apnote">Abre os grupos e canais oficiais da comunidade. Os endereços são publicados pela administração e abrem fora do jogo.</p>'
+    + `<button class="pbtn sm" onclick="welcomeLoadLinks(true)">🔄 Actualizar ligações</button>`
+    + welcomeLinksUI();
+};
 async function welcomeSaveLinks(links) {
   const d = await welcomeApi('save_links', { links });
   if (!d.ok) return toast('❌ ' + esc(d.erro || 'Não foi possível guardar.'));
   WELCOME_LINKS = d.links || []; WELCOME_LINKS_AT = Date.now(); toast('✅ Ligações da comunidade actualizadas.'); renderPanel(true);
+  if (typeof phoneApp !== 'undefined' && phoneApp === 'comunidade' && typeof renderPhone === 'function') renderPhone(true);
 }
 function welcomeAddLink() {
   const name = (document.getElementById('welcomeLinkName') || {}).value || '';
