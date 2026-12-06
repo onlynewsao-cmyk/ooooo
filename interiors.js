@@ -1058,7 +1058,8 @@ function ivUpdate(dt) {
   if (D.tick) D.tick(dt, D.t);
   if (!player) return;
   let ix = 0, iy = 0;
-  if (mode === 'game' && !uiBlocked && !dying) {
+  const phoneMove = typeof phoneCanMove === 'function' && phoneCanMove();
+  if (mode === 'game' && (!uiBlocked || phoneMove) && !dying) {
     if (keys.KeyW || keys.ArrowUp) iy += 1; if (keys.KeyS || keys.ArrowDown) iy -= 1;
     if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
     if (joy.active) { ix += joy.x; iy += joy.y; }
@@ -1072,12 +1073,12 @@ function ivUpdate(dt) {
       else { const g = ivGo; ivGo = null; if (g.st) ivUse(g.st); else if (g.door) ivExit(); }
     } else { ag = [dx / dd, dz / dd]; moving = true; len = 1; ivGo.t += dt; }
   }
-  const run = (keys.ShiftLeft || keys.ShiftRight || (len > .95 && joy.active)) && !ag;
+  const run = !phoneMove && (keys.ShiftLeft || keys.ShiftRight || (len > .95 && joy.active)) && !ag;
   if (moving) {
     let mx, mz;
     if (ag) { mx = ag[0]; mz = ag[1]; }
     else { const fx_ = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw); mx = fx_ * iy + rx * ix; mz = fz * iy + rz * ix; const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml; }
-    const sp = (run ? 7 : ag ? 4.6 : 4.2) * Math.min(1, len), bx0 = playerPos.x, bz0 = playerPos.z;
+    const sp = (run ? 7 : ag ? 4.6 : 4.2) * (phoneMove ? .68 : 1) * Math.min(1, len), bx0 = playerPos.x, bz0 = playerPos.z;
     playerPos.x += mx * sp * dt; playerPos.z += mz * sp * dt; ivCollide(playerPos);
     if (ag && ivGo) {
       const mv = Math.hypot(playerPos.x - bx0, playerPos.z - bz0);
@@ -1097,7 +1098,7 @@ function ivUpdate(dt) {
   ivViewOff();
   // perto de um balcão / da porta
   let best = null, bd = 1.5;
-  if (mode === 'game' && !dying) {
+  if (mode === 'game' && !dying && !(typeof phoneApp !== 'undefined' && phoneApp)) {
     D.stations.forEach(st => { const d = Math.hypot(st.x - playerPos.x, st.z - playerPos.z); if (d < bd) { bd = d; best = { st }; } });
     const dd = Math.hypot(D.door.x - playerPos.x, D.door.z - playerPos.z); if (dd < 1.3 && dd < bd) best = { door: true };
   }
@@ -1157,5 +1158,5 @@ function ivTap(id) {
   addEventListener('keydown', e => { if (inInt && mode === 'game' && !uiBlocked && (e.code === 'KeyE' || e.code === 'Enter') && ivNear) ivAct(ivNear); });
   const hud = document.getElementById('hud');
   if (hud && !document.getElementById('ivBar')) hud.insertAdjacentHTML('beforeend', '<button id="ivBar" onclick="ivExit()">🚪 <span>Sair</span> · <b id="ivName"></b></button>');
-  const pr = document.getElementById('prompt'); if (pr) pr.onclick = () => { if (inInt) { if (ivNear) ivAct(ivNear); } else if (nearLoc) openLocation(nearLoc); };
+  const pr = document.getElementById('prompt'); if (pr) pr.onclick = () => { if (uiBlocked) return; if (inInt) { if (ivNear) ivAct(ivNear); } else if (nearLoc) openLocation(nearLoc); };
 })();

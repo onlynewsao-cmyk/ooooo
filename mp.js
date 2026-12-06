@@ -203,7 +203,10 @@ function mpApply(ps) {
     o.tx = p.x; o.tz = p.z; o.tyaw = p.yaw; o.mv = p.mv;
     if (JSON.stringify(o.mu) !== JSON.stringify(p.mu)) { o.mu = p.mu; o.muT = performance.now(); }
     if ((o.vh || '') !== (p.vh || '')) { o.vh = p.vh || ''; o.tag.classList.toggle('vtrip', !!o.vh); }
-    if (p.em && o.h.emote !== p.em) { o.h.emote = p.em; o.h.emoteT = typeof emDur === 'function' ? emDur(p.em) : 1.8; o.h.emAge = 0; }
+    o.h.phoneActive = p.em === 'phone';
+    if (o.h.phoneActive) { o.h.emote = null; o.h.emoteT = 0; }
+    else if (p.em && o.h.emote !== p.em) { o.h.emote = p.em; o.h.emoteT = typeof emDur === 'function' ? emDur(p.em) : 1.8; o.h.emAge = 0; }
+    else if (!p.em && o.h.emote === 'phone') { o.h.emote = null; o.h.emoteT = 0; }
     if (o.nick !== p.nick || o.adm !== (p.adm ? 1 : 0)) { o.nick = p.nick; o.adm = p.adm ? 1 : 0; o.tag.querySelector('.nnick span').textContent = (o.adm ? '👑 ' : '') + p.nick; }
   }
   for (const id of [...MP.others.keys()]) if (!ids.has(id)) mpRemove(id);
@@ -272,7 +275,7 @@ async function mpTick() {
     if (MP.last) { const sp = Math.hypot(p.x - MP.last.x, p.z - MP.last.z) / Math.max(.05, (now - MP.lastT) / 1000); mv = sp > 7 ? 2 : sp > .4 ? 1 : 0; }
     MP.last = { x: p.x, z: p.z }; MP.lastT = now;
     const cfg = playerCfg(), ck = JSON.stringify(cfg);
-    const body = { room, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +playerYaw.toFixed(3), mv, em: player.emoteT > 0 ? player.emote : null, nick: G.nome, since: MP.since, mu: (typeof SND !== 'undefined') && SND.RADIO.on ? [SND.RADIO.idx, +SND.RADIO.pos().toFixed(1)] : null }; body.dv = typeof DEV_ID !== 'undefined' ? DEV_ID : '';
+    const body = { room, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +playerYaw.toFixed(3), mv, em: (typeof phonePoseMode === 'function' && phonePoseMode()) ? 'phone' : (player.emoteT > 0 ? player.emote : null), nick: G.nome, since: MP.since, mu: (typeof SND !== 'undefined') && SND.RADIO.on ? [SND.RADIO.idx, +SND.RADIO.pos().toFixed(1)] : null }; body.dv = typeof DEV_ID !== 'undefined' ? DEV_ID : '';
     if ((typeof phoneApp !== 'undefined' && phoneApp === 'dapulop') || (typeof V2 !== 'undefined' && V2.ride && V2.ride.social)) { if (MP.ticks % 3 === 0) body.all = 1; }
     if (MP.inv) body.inv = 1;   // 👑 modo invisível do Criador
     if (typeof LIVE !== 'undefined') Object.assign(body, LIVE.mpBody());
@@ -307,7 +310,7 @@ async function mpTick() {
     if (typeof djUpdateOnline === 'function' && (phoneApp === 'dapulop' || (typeof V2 !== 'undefined' && V2.ride && V2.ride.social)) && Array.isArray(d.all)) djUpdateOnline(d.all);
     {   // salas: ao entrar num prédio diz quantas pessoas lá estão; avisa quando entra alguém
       const nn = (d.players || []).length, iv = room.split('@')[0] !== 'rua' && !room.startsWith('casa#');
-      if (MP.roomN === -1) { if (iv) toast(nn ? `👥 ${nn === 1 ? '1 pessoa está' : nn + ' pessoas estão'} aqui em ${mpRoomName(room)} — falem no chat ou por voz.` : `🚪 ${mpRoomName(room)}: és o(a) único(a) aqui dentro por agora.`); }
+      if (MP.roomN === -1) { if (iv) toast(nn ? `👥 ${nn === 1 ? '1 pessoa está' : nn + ' pessoas estão'} aqui em ${mpRoomName(room)} — escrevam no chat.` : `🚪 ${mpRoomName(room)}: és o(a) único(a) aqui dentro por agora.`); }
       else if (iv && nn > MP.roomN) mpSys(nn - MP.roomN === 1 ? 'Alguém entrou na sala.' : `${nn - MP.roomN} pessoas entraram na sala.`);
       MP.roomN = nn;
     }

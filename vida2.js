@@ -447,8 +447,8 @@ function v2Clear(x0, z0, x1, z1, pad = .55) {
   return true;
 }
 /* rota pelas ruas: devolve [[x,z],...]; car=true fica na estrada e acaba no ponto da estrada mais perto */
-function v2Route(P, id, car) {
-  const L = LOC_POS[id]; if (!L) return null;
+function v2RouteTo(P, L, car, safe = false) {
+  if (!P || !L || !Number.isFinite(+L.x) || !Number.isFinite(+L.z)) return null;
   if (!car && Math.hypot(L.x - P.x, L.z - P.z) < 40 && v2Clear(P.x, P.z, L.x, L.z)) return [[L.x, L.z]];
   const Ls = v2Lines(), A = v2Proj(P.x, P.z), B = v2Proj(L.x, L.z);
   const nodes = [], key = (x, z) => Math.round(x * 10) + ':' + Math.round(z * 10), idx = {};
@@ -467,22 +467,35 @@ function v2Route(P, id, car) {
     nodes[u].e.forEach(([q, w]) => { if (dist[u] + w < dist[q]) { dist[q] = dist[u] + w; prev[q] = u; } });
   }
   const seq = []; for (let u = b; u >= 0; u = prev[u]) { seq.unshift(u); if (u === a) break; }
-  if (seq[0] !== a) return car ? null : [[L.x, L.z]];
+  if (seq[0] !== a) return safe ? (car || !v2Clear(P.x, P.z, L.x, L.z) ? null : [[L.x, L.z]]) : (car ? null : [[L.x, L.z]]);
   const off = car ? 2.3 : 3.8;
   let pts = seq.map(u => [nodes[u].x + off, nodes[u].z + off]);
   if (!car) {
     pts.push([L.x, L.z]);
-    // atalhos: salta pontos quando o caminho direto está livre (passeios, praças)
+    // atalhos: só salta pontos se o percurso directo estiver livre.
     const out = []; let cx = P.x, cz = P.z, k = 0;
     while (k < pts.length) {
-      let far = k;
-      for (let m = Math.min(pts.length - 1, k + 4); m > k; m--) if (Math.hypot(pts[m][0] - cx, pts[m][1] - cz) < 90 && v2Clear(cx, cz, pts[m][0], pts[m][1])) { far = m; break; }
+      let far = safe ? -1 : k;
+      for (let m = Math.min(pts.length - 1, k + 4); m >= (safe ? k : k + 1); m--) {
+        if (Math.hypot(pts[m][0] - cx, pts[m][1] - cz) < 90 && v2Clear(cx, cz, pts[m][0], pts[m][1])) { far = m; break; }
+      }
+      if (far < 0) return null;
       out.push(pts[far]); cx = pts[far][0]; cz = pts[far][1]; k = far + 1;
     }
     pts = out;
   }
-  return pts.filter((p, i) => i === pts.length - 1 || Math.hypot(p[0] - (pts[i + 1] || p)[0], p[1] - (pts[i + 1] || p)[1]) > .8);
+  const out = pts.filter((p, i) => i === pts.length - 1 || Math.hypot(p[0] - (pts[i + 1] || p)[0], p[1] - (pts[i + 1] || p)[1]) > .8);
+  if (safe) {
+    if (!out.length) return null;
+    let prevPoint = { x: P.x, z: P.z };
+    for (const p of out) {
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1]) || !v2Clear(prevPoint.x, prevPoint.z, p[0], p[1], PLAYER_RADIUS + .1)) return null;
+      prevPoint = { x: p[0], z: p[1] };
+    }
+  }
+  return out;
 }
+function v2Route(P, id, car) { return v2RouteTo(P, LOC_POS[id], car, false); }
 function v2PathLen(pts, P) { let d = 0, x = P.x, z = P.z; (pts || []).forEach(p => { d += Math.hypot(p[0] - x, p[1] - z); x = p[0]; z = p[1]; }); return d; }
 function v2WalkStart(id, d) {
   const L = LOC_POS[id]; V2.walkId = id;
@@ -519,26 +532,65 @@ function v2TaxiModel(cls) {
   return g;
 }
 function v2Sit(h, seat) { const P = h.P; P.legL.rotation.x = P.legR.rotation.x = -1.45; P.body.position.y = (seat || .47) + .06 - .92; P.armL.rotation.x = P.armR.rotation.x = -.6; }
-function v2TaxiDoor(R, amount) {
-  const door = R && R.g && R.g.userData && R.g.userData.passengerDoor; if (!door) return;
-  const t = Math.max(0, Math.min(1, amount)); door.rotation.y = (door.userData.closedY || 0) + ((door.userData.openY || 1.05) - (door.userData.closedY || 0)) * t;
+function v2TaxiDoorOf(R, candidate) { return candidate || (R && R.boardDoor) || (R && R.g && R.g.userData && R.g.userData.passengerDoor) || null; }
+function v2TaxiDoor(R, amount, candidate) {
+  const door = v2TaxiDoorOf(R, candidate); if (!door) return;
+  const t = Math.max(0, Math.min(1, amount)); door.rotation.y = (door.userData.closedY || 0) + ((door.userData.openY ?? 1.05) - (door.userData.closedY || 0)) * t;
 }
 function v2TaxiPoint(R, x, y, z) {
   const g = R.g; g.updateMatrixWorld(true); return g.localToWorld(new T.Vector3(x, y, z));
 }
-function v2TaxiDoorPoint(R) {
-  const door = R.g.userData && R.g.userData.passengerDoor, side = door && door.userData.side || 1;
+function v2TaxiDoorPoint(R, candidate) {
+  const door = v2TaxiDoorOf(R, candidate), side = door && door.userData.side || 1;
   const p = door ? v2TaxiPoint(R, door.position.x - .12, 0, door.position.z + side * .62) : v2TaxiPoint(R, -.15, 0, side * 1.05);
   p.y = 0; return p;
 }
-function v2TaxiSeatPoint(R) {
-  const door = R.g.userData && R.g.userData.passengerDoor, side = door && door.userData.side || 1;
+function v2TaxiSeatPoint(R, candidate) {
+  const door = v2TaxiDoorOf(R, candidate), side = door && door.userData.side || 1;
   const x = R.C.id === 'moto' ? -1.05 : door ? door.position.x - .2 : .05;
   const z = R.C.id === 'moto' ? 0 : door ? door.position.z - side * .48 : 0;
   const p = v2TaxiPoint(R, x, 0, z); p.y = 0; return p;
 }
+function v2TaxiSafeExitPoint(R, from) {
+  const door = v2TaxiDoorOf(R), side = door && door.userData.side || 1;
+  const x = door ? door.position.x - .12 : -.15;
+  const z = door ? door.position.z + side * .62 : side * 1.05;
+  for (const extra of [0, .35, .7, 1.1, 1.6, 2.2]) {
+    const p = v2TaxiPoint(R, x, 0, z + side * extra); p.y = 0;
+    if (v2Clear(p.x, p.z, p.x, p.z, PLAYER_RADIUS + .1) && v2Clear(from.x, from.z, p.x, p.z, PLAYER_RADIUS + .1)) return p;
+  }
+  return null;
+}
+function v2TaxiWalkPath(from, target) {
+  if (!from || !target) return null;
+  const path = v2RouteTo(from, { x: target.x, z: target.z }, false, true);
+  if (!Array.isArray(path) || !path.length) return v2Clear(target.x, target.z, target.x, target.z, PLAYER_RADIUS + .1) ? [[target.x, target.z]] : null;
+  let prev = { x: from.x, z: from.z };
+  for (const p of path) {
+    if (!Array.isArray(p) || !Number.isFinite(+p[0]) || !Number.isFinite(+p[1]) || !v2Clear(prev.x, prev.z, +p[0], +p[1], PLAYER_RADIUS + .1)) return v2Clear(target.x, target.z, target.x, target.z, PLAYER_RADIUS + .1) ? [[target.x, target.z]] : null;
+    prev = { x: +p[0], z: +p[1] };
+  }
+  return path;
+}
+function v2TaxiPrepareBoard(R) {
+  const data = R.g.userData || {};
+  const doors = data.passengerDoor ? [data.passengerDoor] : (Array.isArray(data.doors) ? data.doors.filter(d => d && (!d.userData || d.userData.side >= 0)) : []);
+  const candidates = doors.length ? doors : [null]; let best = null;
+  for (const door of candidates) {
+    const target = v2TaxiDoorPoint(R, door), path = v2TaxiWalkPath(playerPos, target);
+    if (!path) continue;
+    const distance = v2PathLen(path, playerPos);
+    if (!best || distance < best.distance) best = { door, target, path, distance };
+  }
+  if (!best) return false;
+  R.boardDoor = best.door; R.boardTarget = best.target; R.boardPath = best.path; R.boardPathI = 0;
+  R.boardDistance = Math.max(.01, best.distance); R.boardElapsed = 0; R.boardStuck = 0; R.boardPathReady = true;
+  R.boardSafe = playerPos.clone(); R.boardSafeYaw = playerYaw;
+  return true;
+}
 function v2TaxiDriverPose(R) {
   if (!R || !R.driver || !R.g) return;
+  R.g.visible = true; R.driver.g.visible = true;
   const moto = R.C.id === 'moto', x = moto ? .15 : R.C.id === 'xl' ? 1.25 : .45, z = moto ? 0 : -.3;
   const p = v2TaxiPoint(R, x, 0, z); R.driver.g.position.set(p.x, p.y + .08, p.z); R.driver.g.rotation.y = R.g.rotation.y + Math.PI / 2;
   v2Sit(R.driver, moto ? .62 : .58);
@@ -561,6 +613,10 @@ function v2Taxi(id, clsId, socialOpts) {
   if (V2.ride) return toast('🚕 Já estás numa viagem.');
   if (typeof inInt !== 'undefined' && inInt) ivExit(true);
   if (typeof TR !== 'undefined' && TR) return toast('Termina primeiro a viagem atual.');
+  // Recupera uma posição antiga fora da zona caminhável antes de calcular preço/rota.
+  if (!Number.isFinite(playerPos.x) || !Number.isFinite(playerPos.z)) playerPos.set(0, 0, 0);
+  try { if (typeof collide === 'function') { collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS); collide(playerPos, PLAYER_RADIUS); } } catch (e) { }
+  if (player) player.g.position.copy(playerPos);
   const C = P2_RIDE.find(x => x.id === clsId) || P2_RIDE[1], L = LOC_POS[id];
   const social = socialOpts && socialOpts.social ? socialOpts : null;
   const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z);
@@ -571,14 +627,14 @@ function v2Taxi(id, clsId, socialOpts) {
   const cost = social ? 0 : Math.round(rideCost(d) * C.m / 100) * 100; if (!social && !pay(cost)) return;
   if (typeof closePhone === 'function') closePhone(); closePanel(); autoGo = null; v2WalkEnd();
   const mot = pick(P2_MOT), car = C.id === 'moto' ? 'Moto Kwanza 125' : C.id === 'xl' ? 'Kandonga Van azul e branca' : C.id === 'conf' ? 'Palanca SUV preto' : pick(P2_CARROS), plate = `LD-${R(10, 99)}-${R(10, 99)}-${String.fromCharCode(65 + R(0, 25))}${String.fromCharCode(65 + R(0, 25))}`;
-  const g = v2TaxiModel(C.id); worldScene.add(g);
+  const g = v2TaxiModel(C.id); g.visible = true; worldScene.add(g);
   // o táxi chega pela estrada, vindo de trás
   const p0 = pts[0], p1 = pts[1] || [L.x, L.z];
   let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
   const sx = p0[0] - dx * 26, sz = p0[1] - dz * 26;
   g.position.set(sx, 0, sz); g.rotation.y = Math.atan2(-dz, dx);
   const driver = makeHuman(randomNPCcfg()); driver.g.scale.multiplyScalar(BODY_S * .92); v2Sit(driver, C.id === 'moto' ? .62 : .58); worldScene.add(driver.g);
-  V2.ride = { id, C, cost, mot, car, plate, g, driver, pts: [[p0[0], p0[1]]].concat(pts.slice(1)), all: pts, i: 0, phase: 'arrive', sp: 0, t: 0, len: v2PathLen(pts, { x: p0[0], z: p0[1] }), done: 0, cam0: { camDist, camPitch }, social, fast: !!social, boardStep: 'approach', boardT: 0, boardDoor: null, boardSeat: null };
+  V2.ride = { id, C, cost, mot, car, plate, g, driver, pts: [[p0[0], p0[1]]].concat(pts.slice(1)), all: pts, i: 0, phase: 'arrive', sp: 0, t: 0, len: v2PathLen(pts, { x: p0[0], z: p0[1] }), done: 0, arrivalLen: 26, cam0: { camDist, camPitch, camYaw }, social, fast: !!social, boardStep: 'approach', boardT: 0, boardDoor: null, boardSeat: null, boardPathReady: false };
   v2TaxiDriverPose(V2.ride);
   SND.play('car');
   toast(social ? `👋 Táxi gratuito a caminho para encontrares ${social.nick}…` : `${C.ico} ${mot} vem a caminho num ${car}…`);
@@ -588,24 +644,94 @@ function v2RideUI() {
   const R_ = V2.ride; let el = document.getElementById('v2Ride');
   if (!R_) { if (el) el.classList.add('hidden'); return; }
   if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="v2Ride" class="hidden"></div>'); el = document.getElementById('v2Ride'); }
-  const L = LOC_POS[R_.id], pc = Math.round(Math.min(1, R_.done / Math.max(1, R_.len)) * 100);
-  const ph = { arrive: `${R_.C.ico} O táxi está a chegar…`, board: '🚪 A entrar no carro…', drive: `${R_.C.ico} A caminho de <b>${L.n}</b>`, alight: '📍 Chegaste!' }[R_.phase];
+  const L = LOC_POS[R_.id], name = L ? L.n : 'o destino',
+    ph = { arrive: `${R_.C.ico} O táxi está a chegar…`, board: R_.boardStep === 'approach' ? '🚶 A aproximar-se do táxi…' : '🚪 A entrar no carro…', drive: `${R_.C.ico} A caminho de <b>${name}</b>`, alight: '📍 Chegaste!' }[R_.phase] || '🚕 Viagem em curso';
+  let progress = Math.min(1, (R_.done || 0) / Math.max(1, R_.len || 1));
+  if (R_.phase === 'arrive' && R_.g && R_.pts && R_.pts[0]) progress = 1 - Math.min(1, Math.hypot(R_.pts[0][0] - R_.g.position.x, R_.pts[0][1] - R_.g.position.z) / 26);
+  if (R_.phase === 'board' && R_.boardPathReady) {
+    const rest = v2PathLen(R_.boardPath.slice(R_.boardPathI || 0), playerPos);
+    progress = R_.boardDistance ? Math.max(0, Math.min(.92, (1 - rest / R_.boardDistance) * .92)) : 0;
+    if (R_.boardStep === 'open') progress = .93 + .02 * Math.min(1, R_.boardT / .34);
+    else if (R_.boardStep === 'enter') progress = .95 + .03 * Math.min(1, R_.boardT / .58);
+    else if (R_.boardStep === 'close') progress = .98 + .02 * Math.min(1, R_.boardT / .28);
+  }
+  if (R_.phase === 'alight') progress = .98;
+  const pc = Math.round(Math.max(0, Math.min(1, progress)) * 100);
+  const cancelLabel = R_.phase === 'drive' ? '✕ Terminar aqui' : R_.phase === 'alight' ? 'Concluir' : '✕ Cancelar';
   el.innerHTML = `<div class="v2r-top"><div class="v2r-av">${R_.C.ico}</div><div class="v2r-tx"><b>${R_.mot} · ⭐ 4,${(R_.plate.charCodeAt(9) % 4) + 6}</b><span>${R_.car} · ${R_.plate}</span></div><div class="v2r-pr">${R_.social ? 'GRÁTIS' : kzShort(R_.cost)}</div></div>
     <div class="v2r-st">${R_.social ? (R_.phase === 'drive' ? `👋 A caminho de <b>${esc(R_.social.nick)}</b>` : ph) : ph}</div><div class="v2bar"><i style="width:${pc}%"></i></div>
-    <div class="btns">${R_.phase === 'drive' || R_.phase === 'arrive' ? `<button class="chip" onclick="v2RideSkip()">⏩ Saltar viagem</button>` : ''}</div>`;
+    <div class="btns"><button class="chip" onclick="${R_.phase === 'alight' ? 'v2RideFinish()' : 'v2RideCancel()'}">${cancelLabel}</button>${R_.phase === 'arrive' || R_.phase === 'drive' ? `<button class="chip" onclick="v2RideSkip()">⏩ Saltar até ${esc(name)}</button>` : ''}</div>`;
   el.classList.remove('hidden');
 }
 function v2RideSkip() {
   const R_ = V2.ride; if (!R_) return;
+  if (R_.phase === 'alight') return v2RideFinish();
   if (R_.phase === 'arrive' || R_.phase === 'board') { R_.phase = 'drive'; R_.boardStep = 'done'; v2TaxiDoor(R_, 0); if (player) player.g.visible = R_.C.id === 'moto'; }
   const last = R_.pts[R_.pts.length - 1]; R_.g.position.set(last[0], 0, last[1]); R_.i = R_.pts.length; R_.done = R_.len;
   playerPos.set(last[0], 0, last[1]); v2TaxiDriverPose(R_);
   if (camera) camera.position.set(last[0] + Math.sin(camYaw) * camDist, 6, last[1] + Math.cos(camYaw) * camDist);
 }
+function v2RideCancel() {
+  const R_ = V2.ride; if (!R_) return;
+  if (R_.phase === 'alight') return v2RideFinish();
+  const remaining = R_.phase === 'arrive' || R_.phase === 'board' ? 1 : Math.max(0, 1 - (R_.done || 0) / Math.max(1, R_.len || 1));
+  const refund = R_.social ? 0 : Math.max(0, Math.round((R_.cost || 0) * remaining / 100) * 100);
+  const msg = R_.social ? 'Encontro cancelado.' : refund ? `Viagem cancelada. ${kzShort(refund)} devolvidos.` : 'Viagem terminada aqui.';
+  v2RideAbort(msg, refund);
+}
+function v2RideFinish() {
+  if (!V2.ride) return;
+  const R_ = V2.ride;
+  if (R_.phase === 'alight') {
+    if (R_.exitDoor) playerPos.copy(R_.exitDoor); else playerPos.set(R_.g.position.x, 0, R_.g.position.z);
+    if (typeof collide === 'function') { collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS); collide(playerPos, PLAYER_RADIUS); }
+    return v2RideEnd(false);
+  }
+  v2RideCancel();
+}
+function v2RideAbort(message, refund = 0, quiet = false) {
+  const R_ = V2.ride; if (!R_) return;
+  if (R_.phase === 'board') {
+    const safe = R_.boardSafe || R_.boardStart;
+    if (safe) playerPos.copy(safe);
+    if (Number.isFinite(R_.boardSafeYaw)) playerYaw = R_.boardSafeYaw;
+  }
+  V2.ride = null;
+  try { v2TaxiDoor(R_, 0); } catch (e) { }
+  try { if (worldScene && R_.g) worldScene.remove(R_.g); } catch (e) { }
+  try { if (worldScene && R_.driver) worldScene.remove(R_.driver.g); } catch (e) { }
+  if (R_.social) delete LOC_POS[R_.id];
+  if (R_.cam0) { camDist = R_.cam0.camDist; camPitch = R_.cam0.camPitch; if (Number.isFinite(R_.cam0.camYaw)) camYaw = R_.cam0.camYaw; }
+  if (player) {
+    player.g.visible = true; player.sitSpot = null; player.sitSeat = null;
+    try { if (typeof collide === 'function') { collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS); collide(playerPos, PLAYER_RADIUS); } } catch (e) { }
+    player.g.position.copy(playerPos); player.g.rotation.set(0, 0, 0); player.g.rotation.y = playerYaw;
+  }
+  if (refund > 0 && G && !R_.social) G.dinheiro = (G.dinheiro || 0) + refund;
+  uiBlocked = !!panelId || modalOpen || !!phoneApp;
+  try { v2RideUI(); } catch (e) { const el = document.getElementById('v2Ride'); if (el) el.classList.add('hidden'); }
+  try { save(); refresh(); } catch (e) { console.error('ride cleanup', e); }
+  if (message && !quiet) toast(message);
+}
+function v2RideFailText(R, reason) { return reason + (R && R.social ? ' O encontro foi cancelado.' : ' A viagem foi cancelada e o valor devolvido.'); }
+function v2RideFail(error) {
+  console.error('ride', error);
+  const R_ = V2.ride;
+  if (R_) {
+    const remaining = R_.phase === 'arrive' || R_.phase === 'board' ? 1 : Math.max(0, 1 - (R_.done || 0) / Math.max(1, R_.len || 1));
+    const refund = R_.social ? 0 : Math.max(0, Math.round((R_.cost || 0) * remaining / 100) * 100);
+    v2RideAbort(refund ? `O táxi falhou. ${kzShort(refund)} devolvidos.` : 'O táxi falhou; a viagem foi terminada em segurança.', refund);
+    return;
+  }
+  const leaving = V2.leaving; V2.leaving = null;
+  try { if (leaving && worldScene && leaving.g) worldScene.remove(leaving.g); } catch (e) { }
+  try { if (leaving && leaving.driver && worldScene) worldScene.remove(leaving.driver.g); } catch (e) { }
+  const el = document.getElementById('v2Ride'); if (el) el.classList.add('hidden');
+}
 function v2RideEnd(abort) {
   const R_ = V2.ride; if (!R_) return; V2.ride = null;
   const L = LOC_POS[R_.id];
-  camDist = R_.cam0.camDist; camPitch = R_.cam0.camPitch;
+  camDist = R_.cam0.camDist; camPitch = R_.cam0.camPitch; if (Number.isFinite(R_.cam0.camYaw)) camYaw = R_.cam0.camYaw;
   if (player) { player.g.visible = true; }
   uiBlocked = !!panelId || modalOpen || !!phoneApp;
   const y = playerYaw; spawnPlayer(null); playerYaw = y;
@@ -625,7 +751,14 @@ function v2RideTick(dt) {
   const R_ = V2.ride;
   if (V2.leaving) { const Lv = V2.leaving; Lv.t += dt; const sp = 14 * dt; Lv.g.position.x += Math.cos(Lv.yaw) * sp; Lv.g.position.z -= Math.sin(Lv.yaw) * sp; v2TaxiRoll(Lv, sp); v2TaxiDriverPose(Lv); if (Lv.t > 3.2) { worldScene.remove(Lv.g); if (Lv.driver) worldScene.remove(Lv.driver.g); V2.leaving = null; } }
   if (!R_) return;
-  if (!G || mode !== 'game' || dying) { v2TaxiDoor(R_, 0); worldScene.remove(R_.g); if (R_.driver) worldScene.remove(R_.driver.g); if (player) player.g.visible = true; V2.ride = null; uiBlocked = !!panelId || modalOpen || !!phoneApp; v2RideUI(); return; }
+  if (!G || mode !== 'game' || dying) {
+    if (R_.phase === 'board' && R_.boardSafe) playerPos.copy(R_.boardSafe);
+    v2TaxiDoor(R_, 0); if (worldScene) { worldScene.remove(R_.g); if (R_.driver) worldScene.remove(R_.driver.g); }
+    if (R_.social) delete LOC_POS[R_.id];
+    if (R_.cam0) { camDist = R_.cam0.camDist; camPitch = R_.cam0.camPitch; if (Number.isFinite(R_.cam0.camYaw)) camYaw = R_.cam0.camYaw; }
+    if (player) { player.g.visible = true; player.g.position.copy(playerPos); }
+    V2.ride = null; uiBlocked = !!panelId || modalOpen || !!phoneApp; v2RideUI(); return;
+  }
   R_.t += dt; uiBlocked = true; autoGo = null;
   const g = R_.g, yaw = g.rotation.y;
   const moveTo = (tx, tz, vmax) => {
@@ -635,19 +768,45 @@ function v2RideTick(dt) {
     return { d, st };
   };
   if (R_.phase === 'arrive') {
+    R_.arrivalElapsed = (R_.arrivalElapsed || 0) + dt;
+    if (R_.arrivalElapsed > 25) { v2RideAbort(v2RideFailText(R_, 'O táxi não conseguiu chegar.'), R_.social ? 0 : R_.cost); return; }
     const p = R_.pts[0], r = moveTo(p[0], p[1], R_.fast ? 28 : 16); v2TaxiRoll(R_, r.st);
     if (r.d < 3) R_.sp = Math.max(3, R_.sp - dt * 30);
     if (r.d < .4) { R_.phase = 'board'; R_.sp = 0; R_.bt = 0; }
   } else if (R_.phase === 'board') {
-    const door = g.userData && g.userData.passengerDoor, step = R_.boardStep || 'approach';
+    const door = v2TaxiDoorOf(R_), step = R_.boardStep || 'approach';
+    R_.boardElapsed = (R_.boardElapsed || 0) + dt;
+    if (R_.boardElapsed > 20) { v2RideAbort(v2RideFailText(R_, 'O táxi não conseguiu embarcar-te com segurança.'), R_.social ? 0 : R_.cost); return; }
     if (step === 'approach') {
-      const target = v2TaxiDoorPoint(R_), dx = target.x - playerPos.x, dz = target.z - playerPos.z, d = Math.hypot(dx, dz);
-      R_.boardWalking = d > .28;
-      if (d > .28) { const st = Math.min(d, 5.5 * BODY_S * dt); playerPos.x += dx / d * st; playerPos.z += dz / d * st; playerYaw = Math.atan2(dx, dz); }
-      else { playerPos.set(target.x, 0, target.z); R_.boardStep = R_.C.id === 'moto' ? 'enter' : 'open'; R_.boardT = 0; R_.boardStart = target.clone(); R_.boardSeat = v2TaxiSeatPoint(R_); R_.boardWalking = false; }
+      if (!R_.boardPathReady && !v2TaxiPrepareBoard(R_)) { v2RideAbort(v2RideFailText(R_, 'Não encontrei um caminho seguro até ao táxi.'), R_.social ? 0 : R_.cost); return; }
+      const path = R_.boardPath || [];
+      while (R_.boardPathI < path.length && Math.hypot(path[R_.boardPathI][0] - playerPos.x, path[R_.boardPathI][1] - playerPos.z) < .62) R_.boardPathI++;
+      if (R_.boardPathI >= path.length || Math.hypot(R_.boardTarget.x - playerPos.x, R_.boardTarget.z - playerPos.z) < .72) {
+        const dx = R_.boardTarget.x - playerPos.x, dz = R_.boardTarget.z - playerPos.z, bx = playerPos.x, bz = playerPos.z;
+        if (Math.hypot(dx, dz) > .02) movePlayerWithCollisions(playerPos, dx, dz, PLAYER_RADIUS);
+        const rem = Math.hypot(R_.boardTarget.x - playerPos.x, R_.boardTarget.z - playerPos.z);
+        const moved = Math.hypot(playerPos.x - bx, playerPos.z - bz);
+        R_.boardSafe = playerPos.clone(); R_.boardSafeYaw = playerYaw; R_.boardWalking = false;
+        if (rem > .92) {
+          R_.boardStuck = moved < .04 ? (R_.boardStuck || 0) + dt : 0;
+          if (R_.boardStuck > 2.5) { v2RideAbort(v2RideFailText(R_, 'O caminho até ao táxi ficou bloqueado.'), R_.social ? 0 : R_.cost); return; }
+        } else {
+          R_.boardStep = R_.C.id === 'moto' ? 'enter' : 'open'; R_.boardT = 0;
+          R_.boardStart = playerPos.clone(); R_.boardSeat = v2TaxiSeatPoint(R_); R_.boardWalking = false; R_.boardStuck = 0;
+        }
+      } else {
+        const wp = path[R_.boardPathI], dx = wp[0] - playerPos.x, dz = wp[1] - playerPos.z, d = Math.hypot(dx, dz) || 1;
+        const st = Math.min(d, 5.5 * BODY_S * dt), bx = playerPos.x, bz = playerPos.z;
+        movePlayerWithCollisions(playerPos, dx / d * st, dz / d * st, PLAYER_RADIUS);
+        const moved = Math.hypot(playerPos.x - bx, playerPos.z - bz);
+        R_.boardWalking = moved > .01; playerYaw = Math.atan2(dx, dz);
+        R_.boardSafe = playerPos.clone(); R_.boardSafeYaw = playerYaw;
+        R_.boardStuck = moved < st * .2 ? (R_.boardStuck || 0) + dt : 0;
+        if (R_.boardStuck > 2.5) { v2RideAbort(v2RideFailText(R_, 'O caminho até ao táxi ficou bloqueado.'), R_.social ? 0 : R_.cost); return; }
+      }
     } else if (step === 'open') {
       R_.boardT += dt; const q = Math.min(1, R_.boardT / .34); v2TaxiDoor(R_, q);
-      if (q >= 1) { R_.boardStep = 'enter'; R_.boardT = 0; R_.boardStart = v2TaxiDoorPoint(R_); R_.boardSeat = v2TaxiSeatPoint(R_); }
+      if (q >= 1) { R_.boardStep = 'enter'; R_.boardT = 0; R_.boardStart = playerPos.clone(); R_.boardSafe = R_.boardStart.clone(); R_.boardSeat = v2TaxiSeatPoint(R_); }
     } else if (step === 'enter') {
       R_.boardT += dt; const q = Math.min(1, R_.boardT / .58), ease = q * q * (3 - 2 * q);
       if (R_.boardStart && R_.boardSeat) playerPos.lerpVectors(R_.boardStart, R_.boardSeat, ease);
@@ -684,7 +843,15 @@ function v2RideTick(dt) {
     let want = Math.atan2(-fx_, -fz), df = want - camYaw; df = Math.atan2(Math.sin(df), Math.cos(df)); camYaw += df * Math.min(1, dt * 2.5);
     camDist = Math.max(camDist, (IS_MOBILE ? 13 : 11) * BODY_S);
   } else if (R_.phase === 'alight') {
-    if (!R_.exitStep) { R_.exitStep = 'open'; R_.exitT = 0; R_.exitSeat = v2TaxiSeatPoint(R_); R_.exitDoor = v2TaxiDoorPoint(R_); playerPos.copy(R_.exitSeat); if (player) player.g.visible = false; }
+    if (!R_.exitStep) {
+      R_.exitStep = 'open'; R_.exitT = 0; R_.exitSeat = v2TaxiSeatPoint(R_); R_.exitDoor = v2TaxiSafeExitPoint(R_, R_.exitSeat);
+      if (!R_.exitDoor) {
+        playerPos.set(g.position.x, 0, g.position.z);
+        if (typeof collide === 'function') { collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS); collide(playerPos, PLAYER_RADIUS); }
+        v2RideEnd(false); return;
+      }
+      playerPos.copy(R_.exitSeat); if (player) player.g.visible = false;
+    }
     R_.exitT += dt;
     if (R_.exitStep === 'open') {
       const q = Math.min(1, R_.exitT / .3); v2TaxiDoor(R_, q);
@@ -696,8 +863,12 @@ function v2RideTick(dt) {
       if (q >= 1) { R_.exitStep = 'close'; R_.exitT = 0; }
     } else if (R_.exitStep === 'close') {
       const q = Math.min(1, R_.exitT / .28); v2TaxiDoor(R_, 1 - q);
-      if (q >= 1) { v2TaxiDoor(R_, 0); playerPos.copy(R_.exitDoor); collide(playerPos, .45); v2RideEnd(false); return; }
+      if (q >= 1) { v2TaxiDoor(R_, 0); playerPos.copy(R_.exitDoor); collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS); collide(playerPos, PLAYER_RADIUS); v2RideEnd(false); return; }
     }
+  }
+  if (R_.phase === 'arrive' || R_.phase === 'board') {
+    const dx = g.position.x - playerPos.x, dz = g.position.z - playerPos.z;
+    if (Math.hypot(dx, dz) > .5) { const want = Math.atan2(-dx, -dz); let df = want - camYaw; df = Math.atan2(Math.sin(df), Math.cos(df)); camYaw += df * Math.min(1, dt * 2.4); }
   }
   V2.uiT2 = (V2.uiT2 || 0) + dt; if (V2.uiT2 > .25) { V2.uiT2 = 0; v2RideUI(); }
 }
@@ -936,7 +1107,7 @@ function v2IntTick(dt) {
 (function () {
   const _uw = updateWorld;
   updateWorld = function (dt) {
-    try { if (V2.ride) v2RideTick(dt); else if (V2.leaving) v2RideTick(dt); } catch (e) { console.error('ride', e); V2.ride = null; }
+    try { if (V2.ride) v2RideTick(dt); else if (V2.leaving) v2RideTick(dt); } catch (e) { v2RideFail(e); }
     const r = _uw.apply(this, arguments);
     try {
       if (V2.ride) { v2RidePose(dt); if (nearLoc) { nearLoc = null; } const p = document.getElementById('prompt'); if (p) p.classList.add('hidden'); }
@@ -948,7 +1119,7 @@ function v2IntTick(dt) {
         if (autoGo) v2WalkUI(); else if (V2.walkId) v2WalkEnd();
         const rg = document.querySelector('#hEnergy .v2rg'); if (rg) rg.textContent = v2RegenTxt();
       }
-    } catch (e) { }
+    } catch (e) { if (V2.ride) v2RideFail(e); else console.error('vida2 tick', e); }
     return r;
   };
 })();

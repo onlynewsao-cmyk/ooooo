@@ -32,7 +32,9 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && DV.kind) { e.stopP
 /* =========================================================
    CÂMARA — vê o mundo de verdade (traseira) ou tu (selfie)
    ========================================================= */
-const CAM7 = { lado: 'tras', zoom: 1, t: null, vc: null };
+const CAM7 = { lado: 'tras', zoom: 1, t: null, vc: null, rec: null, recStream: null, recCanvas: null, recChunks: [], recording: false, recTimer: null, recStarted: 0, recPoster: '', recWhere: '', recLado: 'tras', stopQuiet: false };
+const V7 = { db: null, dbOpen: null, urls: new Map(), pending: new Map(), videoOpen: null };
+const V7_VIDEO_MAX_SECONDS = 8, V7_VIDEO_MAX_CLIPS = 8;
 function cam7Q() { return [null, null, { w: 240, h: 320, n: '13MP' }, { w: 420, h: 560, n: '200MP' }, { w: 480, h: 640, n: '48MP Pro' }, { w: 480, h: 640, n: '50MP' }][Math.max(2, Math.min(5, G.tel))]; }
 function cam7Render(out, W, H, filter) {
   if (!renderer || !player || !curScene) return false;
@@ -53,11 +55,23 @@ function cam7Render(out, W, H, filter) {
   return true;
 }
 function cam7Tick() {
-  if (phoneApp !== 'camara' || !G || G.tel < 2) { clearInterval(CAM7.t); CAM7.t = null; return; }
+  if (phoneApp !== 'camara' || !G || G.tel < 2) {
+    clearInterval(CAM7.t); CAM7.t = null;
+    if (CAM7.recording) cam7StopRecording(true);
+    return;
+  }
   const cv = document.getElementById('cam7Cv'); if (!cv) return;
-  try { cam7Render(cv, cv.width, cv.height, P2_FILTROS[P2.camF][1]); } catch (e) { console.error(e); clearInterval(CAM7.t); CAM7.t = null; }
+  try {
+    cam7Render(cv, cv.width, cv.height, P2_FILTROS[P2.camF][1]);
+    // A canvas separado mantém a gravação viva mesmo se a interface do telefone for redesenhada.
+    if (CAM7.recording && CAM7.recCanvas) {
+      const x = CAM7.recCanvas.getContext('2d');
+      x.drawImage(cv, 0, 0, CAM7.recCanvas.width, CAM7.recCanvas.height);
+    }
+  } catch (e) { console.error(e); clearInterval(CAM7.t); CAM7.t = null; if (CAM7.recording) cam7StopRecording(true); }
 }
 function cam7Snap() {
+  if (CAM7.recording) return toast('Pára o vídeo antes de tirar uma foto.');
   const q = cam7Q(), out = document.createElement('canvas'); out.width = q.w; out.height = q.h;
   const vf = document.querySelector('.viewf'); if (vf) { vf.classList.remove('flash'); void vf.offsetWidth; vf.classList.add('flash'); }
   try { SND.play('shutter'); } catch (e) { }
@@ -74,14 +88,280 @@ function cam7Snap() {
   setTimeout(() => { try { renderPhone(true); } catch (e) { } }, 280);
   toast('📸 Foto guardada na Galeria.');
 }
+/* Vídeos curtos da câmara do jogo: imagem do mundo 3D, sem áudio nem acesso à câmara física. */
+function v7Owner() {
+  const u = typeof Acc !== 'undefined' && Acc && Acc.user ? (Acc.user.id || Acc.user.email || '') : '';
+  return String(u || (G && G.nome) || 'guest').slice(0, 120);
+}
+function v7DbKey(id) { return v7Owner() + ':' + String(id); }
+function v7LocalKey(id) { return 'pe3d_v7clip_' + encodeURIComponent(v7Owner()) + '_' + String(id); }
+function v7OpenDB() {
+  if (V7.db) return Promise.resolve(V7.db);
+  if (V7.dbOpen) return V7.dbOpen;
+  if (!window.indexedDB) return Promise.reject(new Error('IndexedDB indisponível'));
+  V7.dbOpen = new Promise((resolve, reject) => {
+    let req;
+    try { req = indexedDB.open('pe3d_video_gallery', 1); }
+    catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips');
+    };
+    req.onsuccess = () => {
+      V7.db = req.result;
+      V7.db.onversionchange = () => { V7.db.close(); V7.db = null; };
+      resolve(V7.db);
+    };
+    req.onerror = () => reject(req.error || new Error('Não foi possível abrir a galeria local'));
+    req.onblocked = () => reject(new Error('A galeria local está ocupada'));
+  });
+  V7.dbOpen.then(() => {}, () => { V7.dbOpen = null; });
+  return V7.dbOpen;
+}
+function v7PutDB(id, value) {
+  return v7OpenDB().then(db => new Promise((resolve, reject) => {
+    let tx;
+    try { tx = db.transaction('clips', 'readwrite'); tx.objectStore('clips').put(value, v7DbKey(id)); }
+    catch (e) { reject(e); return; }
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error('Falha ao guardar o vídeo'));
+    tx.onabort = () => reject(tx.error || new Error('A gravação do vídeo foi interrompida'));
+  }));
+}
+function v7GetDB(id) {
+  return v7OpenDB().then(db => new Promise((resolve, reject) => {
+    let req;
+    try { req = db.transaction('clips', 'readonly').objectStore('clips').get(v7DbKey(id)); }
+    catch (e) { reject(e); return; }
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error || new Error('Falha ao ler o vídeo'));
+  }));
+}
+function v7DeleteDB(id) {
+  return v7OpenDB().then(db => new Promise((resolve, reject) => {
+    let tx;
+    try { tx = db.transaction('clips', 'readwrite'); tx.objectStore('clips').delete(v7DbKey(id)); }
+    catch (e) { reject(e); return; }
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error('Falha ao apagar o vídeo'));
+  }));
+}
+function v7BlobDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ''));
+    r.onerror = () => reject(r.error || new Error('Não foi possível preparar o vídeo'));
+    r.readAsDataURL(blob);
+  });
+}
+function v7DataURLBlob(url, mime) {
+  const raw = String(url || '').split(',')[1] || '', bin = atob(raw), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime || 'video/webm' });
+}
+async function v7SaveClipData(id, blob, poster) {
+  const value = { blob, poster: poster || '', mime: blob.type || 'video/webm' };
+  try { await v7PutDB(id, value); return true; } catch (e) { }
+  // Fallback para browsers sem IndexedDB; limitado pelo espaço normal do localStorage.
+  try {
+    const data = await v7BlobDataURL(blob);
+    localStorage.setItem(v7LocalKey(id), JSON.stringify({ data, poster: value.poster, mime: value.mime }));
+    return true;
+  } catch (e) { return false; }
+}
+async function v7LoadClipData(id) {
+  if (V7.pending.has(id)) return V7.pending.get(id);
+  const pending = (async () => {
+    try { const value = await v7GetDB(id); if (value && value.blob) return value; } catch (e) { }
+    try {
+      const raw = localStorage.getItem(v7LocalKey(id));
+      if (raw) { const value = JSON.parse(raw); return { blob: v7DataURLBlob(value.data, value.mime), poster: value.poster || '', mime: value.mime || 'video/webm' }; }
+    } catch (e) { }
+    return null;
+  })();
+  V7.pending.set(id, pending);
+  try { return await pending; }
+  finally { if (V7.pending.get(id) === pending) V7.pending.delete(id); }
+}
+function v7VideoURL(id, blob) {
+  if (V7.urls.has(id)) return V7.urls.get(id);
+  const url = URL.createObjectURL(blob); V7.urls.set(id, url); return url;
+}
+function v7VideoList() {
+  if (!G) return [];
+  if (!Array.isArray(G.videos)) G.videos = [];
+  return G.videos.filter(v => v && /^v[a-z0-9]+$/i.test(String(v.id || ''))).slice(0, V7_VIDEO_MAX_CLIPS);
+}
+function v7VideoWhere() {
+  return nearLoc ? 'em ' + LOC_POS[nearLoc].n : (typeof inInt !== 'undefined' && inInt && LOC_POS[inInt.loc] ? 'em ' + LOC_POS[inInt.loc].n : 'em ' + G.cidade.mun);
+}
+async function v7SaveRecordedVideo(blob, poster, duration, where, side, quiet) {
+  if (!G || !blob || !blob.size) return false;
+  const id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  if (!await v7SaveClipData(id, blob, poster)) {
+    if (!quiet) toast('Não foi possível guardar o vídeo neste dispositivo. Liberta espaço e tenta novamente.');
+    return false;
+  }
+  G.videos = Array.isArray(G.videos) ? G.videos : [];
+  G.videos.unshift({ id, idade: G.idade, ano: G.ano, onde: where || v7VideoWhere(), dur: Math.round(duration * 10) / 10, mime: blob.type || 'video/webm', bytes: blob.size, cam: side || 'tras' });
+  const old = G.videos.splice(V7_VIDEO_MAX_CLIPS);
+  save();
+  old.forEach(v => { if (v && v.id) v7DeleteClipData(v.id); });
+  if (!quiet) toast('🎬 Vídeo sem áudio guardado na Galeria.');
+  return true;
+}
+function v7DeleteClipData(id) {
+  const url = V7.urls.get(id);
+  if (url) { URL.revokeObjectURL(url); V7.urls.delete(id); }
+  V7.pending.delete(id);
+  try { localStorage.removeItem(v7LocalKey(id)); } catch (e) { }
+  v7DeleteDB(id).catch(() => { });
+}
+function cam7RecordMime() {
+  if (!window.MediaRecorder) return '';
+  const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4;codecs=h264', 'video/mp4'];
+  for (const type of types) {
+    try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) return type; }
+    catch (e) { }
+  }
+  return '';
+}
+function cam7StartRecording() {
+  if (CAM7.recording) return;
+  if (!G || G.tel < 2 || phoneApp !== 'camara' || mode !== 'game') return toast('Abre a Câmara do smartphone para gravar.');
+  const source = document.getElementById('cam7Cv');
+  if (!source || !source.captureStream || !window.MediaRecorder) return toast('Este browser não suporta a gravação de vídeo.');
+  let stream, rec;
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width; canvas.height = source.height;
+  try {
+    stream = canvas.captureStream(10); // Só vídeo da câmara virtual do jogo; nenhum microfone/áudio.
+    const mime = cam7RecordMime(), opts = { videoBitsPerSecond: 260000 };
+    if (mime) opts.mimeType = mime;
+    rec = new MediaRecorder(stream, opts);
+  } catch (e) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    return toast('Não foi possível iniciar a gravação de vídeo neste browser.');
+  }
+  CAM7.rec = rec; CAM7.recStream = stream; CAM7.recCanvas = canvas; CAM7.recChunks = [];
+  CAM7.recording = true; CAM7.stopQuiet = false; CAM7.recStarted = performance.now();
+  try { CAM7.recPoster = source.toDataURL('image/jpeg', .72); } catch (e) { CAM7.recPoster = ''; }
+  CAM7.recWhere = v7VideoWhere(); CAM7.recLado = CAM7.lado;
+  rec.ondataavailable = e => { if (e.data && e.data.size) CAM7.recChunks.push(e.data); };
+  rec.onerror = () => { if (typeof toast === 'function') toast('A gravação foi interrompida.'); cam7StopRecording(true); };
+  rec.onstop = async () => {
+    const seconds = Math.max(0, (performance.now() - CAM7.recStarted) / 1000);
+    const chunks = CAM7.recChunks.slice(), poster = CAM7.recPoster, where = CAM7.recWhere, side = CAM7.recLado, quiet = CAM7.stopQuiet;
+    const blob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+    CAM7.rec = null; CAM7.recStream = null; CAM7.recCanvas = null; CAM7.recChunks = [];
+    CAM7.recPoster = ''; CAM7.recWhere = ''; CAM7.stopQuiet = false;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    if (seconds < .65 || blob.size < 2500) {
+      if (!quiet) toast('O vídeo ficou demasiado curto para guardar.');
+    } else {
+      await v7SaveRecordedVideo(blob, poster, Math.min(V7_VIDEO_MAX_SECONDS, seconds), where, side, quiet);
+    }
+    if (phoneApp === 'camara' && G) renderPhone(true);
+  };
+  try { rec.start(500); }
+  catch (e) {
+    CAM7.recording = false; CAM7.rec = null; CAM7.recStream = null; CAM7.recCanvas = null;
+    stream.getTracks().forEach(t => t.stop());
+    return toast('A gravação não arrancou.');
+  }
+  document.body.classList.add('phone-recording');
+  clearInterval(CAM7.t); CAM7.t = setInterval(cam7Tick, 100);
+  const button = document.getElementById('v7RecBtn');
+  if (button) { button.textContent = '⏹ Parar vídeo'; button.classList.add('on'); button.setAttribute('aria-pressed', 'true'); }
+  clearInterval(CAM7.recTimer);
+  CAM7.recTimer = setInterval(() => {
+    if (!CAM7.recording) return;
+    if (document.hidden || mode !== 'game' || phoneApp !== 'camara') return cam7StopRecording(true);
+    const seconds = Math.min(V7_VIDEO_MAX_SECONDS, (performance.now() - CAM7.recStarted) / 1000);
+    const timer = document.getElementById('v7RecTime');
+    if (timer) timer.textContent = '00:' + String(Math.floor(seconds)).padStart(2, '0');
+    if (seconds >= V7_VIDEO_MAX_SECONDS) cam7StopRecording(false);
+  }, 150);
+  toast('🔴 A gravar vídeo sem áudio · máximo 8 segundos.');
+}
+function cam7StopRecording(quiet) {
+  if (!CAM7.recording || !CAM7.rec) return;
+  CAM7.stopQuiet = !!quiet; CAM7.recording = false;
+  clearInterval(CAM7.recTimer); CAM7.recTimer = null;
+  document.body.classList.remove('phone-recording');
+  const button = document.getElementById('v7RecBtn');
+  if (button) { button.textContent = '🎬 Gravar vídeo'; button.classList.remove('on'); button.setAttribute('aria-pressed', 'false'); }
+  clearInterval(CAM7.t); CAM7.t = null;
+  const rec = CAM7.rec;
+  try { if (rec.state !== 'inactive') rec.stop(); }
+  catch (e) {
+    if (CAM7.recStream) CAM7.recStream.getTracks().forEach(t => t.stop());
+    CAM7.rec = null; CAM7.recStream = null; CAM7.recCanvas = null; CAM7.recChunks = [];
+    if (!quiet) toast('A gravação foi interrompida.');
+  }
+  if (phoneApp === 'camara' && G && G.tel >= 2) { cam7Tick(); CAM7.t = setInterval(cam7Tick, G.tel >= 3 ? 220 : 400); }
+}
+function v7OpenVideo(id) {
+  if (!v7VideoList().some(v => v.id === id)) return toast('Este vídeo já não está na galeria.');
+  V7.videoOpen = id; P2.foto = null; renderPhone();
+}
+function v7CloseVideo() { V7.videoOpen = null; renderPhone(); }
+function v7ResetView() { V7.videoOpen = null; }
+function v7DeleteVideo(id) {
+  if (!G || !Array.isArray(G.videos)) return;
+  G.videos = G.videos.filter(v => v && v.id !== id);
+  v7DeleteClipData(id); V7.videoOpen = null; save(); toast('Vídeo apagado da Galeria.'); renderPhone();
+}
+function v7VideoDetail(id) {
+  const v = v7VideoList().find(x => x.id === id);
+  if (!v) { V7.videoOpen = null; return '<div class="aphead"><button onclick="v7CloseVideo()">‹</button><h3>Galeria</h3></div><p class="apnote">Este vídeo já não está disponível.</p>'; }
+  return `<div class="aphead"><button onclick="v7CloseVideo()">‹</button><div style="flex:1;min-width:0"><h3>Vídeo · ${v.idade} anos</h3><div class="apsub">${esc(v.onde || '')} · ${v.ano} · ${v.dur || 0}s</div></div></div><div class="v7videodetail"><video id="v7VideoPlayer" controls playsinline preload="metadata"></video></div><p class="apnote">Vídeo sem áudio, guardado localmente neste dispositivo. A partilha no Bwé Social está desactivada.</p><button class="pbtn v7delete" onclick="v7DeleteVideo('${v.id}')">🗑️ Apagar vídeo</button>`;
+}
+function v7ValidPoster(url) { return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(url || '')); }
+function v7HydrateVideoGallery() {
+  const id = V7.videoOpen;
+  if (id) {
+    const video = document.getElementById('v7VideoPlayer');
+    if (!video || video.dataset.clipId === id || video.dataset.loading === id) return;
+    video.dataset.loading = id;
+    v7LoadClipData(id).then(value => {
+      if (!video.isConnected || V7.videoOpen !== id) return;
+      if (!value || !value.blob) {
+        const missing = document.createElement('div'); missing.className = 'v7missing';
+        missing.textContent = 'O ficheiro deste vídeo não está disponível neste dispositivo.'; video.replaceWith(missing); return;
+      }
+      if (v7ValidPoster(value.poster)) video.poster = value.poster;
+      video.dataset.clipId = id; video.src = v7VideoURL(id, value.blob); video.load();
+      video.onerror = () => {
+        if (!video.isConnected || V7.videoOpen !== id) return;
+        const unsupported = document.createElement('div'); unsupported.className = 'v7missing';
+        unsupported.textContent = 'Este browser não consegue reproduzir este formato de vídeo.'; video.replaceWith(unsupported);
+      };
+    });
+    return;
+  }
+  document.querySelectorAll('[data-v7-thumb]').forEach(el => {
+    const clipId = el.getAttribute('data-v7-thumb');
+    if (el.dataset.loaded === '1') return;
+    el.dataset.loaded = '1';
+    v7LoadClipData(clipId).then(value => {
+      if (!el.isConnected) return;
+      if (!value) { el.textContent = '⚠️'; el.title = 'Ficheiro de vídeo indisponível neste dispositivo'; return; }
+      if (v7ValidPoster(value.poster)) {
+        const image = document.createElement('img'); image.alt = ''; image.src = value.poster; el.replaceChildren(image);
+      }
+    });
+  });
+}
 PHONE_VIEWS.camara = () => {
   const q = cam7Q(), f0 = (G.fotos || [])[0], th = f0 ? (v5FImg(f0.pid) || avatarShot(f0.cfg, f0.bg, true)) : '';
-  const zs = G.tel >= 3 ? [1, 2, 5, 10] : G.tel >= 2 ? [1, 2] : [1];
+  const zs = G.tel >= 3 ? [1, 2, 5, 10] : G.tel >= 2 ? [1, 2] : [1], rec = CAM7.recording;
   return `${apHead('Câmara', `${TEL_NOME[G.tel]} · ${q.n}${CAM7.lado === 'selfie' ? ' · selfie' : ''}`)}
-  <div class="viewf cam7"><canvas id="cam7Cv" width="${Math.round(q.w * .75)}" height="${Math.round(q.h * .75)}"></canvas><div class="vfgrid"></div><span class="vflbl">${nearLoc ? LOC_POS[nearLoc].n : G.cidade.mun}</span><span class="vfrec">${P2_FILTROS[P2.camF][0]}${CAM7.zoom > 1 ? ' · ' + CAM7.zoom + 'x' : ''}</span>
-    ${zs.length > 1 && CAM7.lado === 'tras' ? `<div class="camzoom">${zs.map(z => `<button class="${z === CAM7.zoom ? 'on' : ''}" onclick="CAM7.zoom=${z};renderPhone(true)">${z}x</button>`).join('')}</div>` : ''}</div>
-  <div class="cfil">${P2_FILTROS.map(([n], i) => `<button class="${i === P2.camF ? 'on' : ''}" onclick="P2.camF=${i};renderPhone(true)">${n}</button>`).join('')}</div>
-  <div class="shutter"><button onclick="phoneOpen('galeria')" class="thumbb">${th ? `<img src="${th}">` : '🖼️'}</button><button class="shut" onclick="cam7Snap()" aria-label="Tirar foto"></button><button class="thumbb flip" onclick="CAM7.lado=CAM7.lado==='tras'?'selfie':'tras';CAM7.zoom=1;renderPhone(true)" title="Virar câmara">🔄</button></div>`;
+  <div class="viewf cam7"><canvas id="cam7Cv" width="${Math.round(q.w * .75)}" height="${Math.round(q.h * .75)}"></canvas><div class="vfgrid"></div><span class="vflbl">${nearLoc ? LOC_POS[nearLoc].n : G.cidade.mun}</span><span class="vfrec">${rec ? '<b class="v7live">🔴 REC</b> · <span id="v7RecTime">00:00</span>' : P2_FILTROS[P2.camF][0] + (CAM7.zoom > 1 ? ' · ' + CAM7.zoom + 'x' : '')}</span>
+    ${zs.length > 1 && CAM7.lado === 'tras' ? `<div class="camzoom">${zs.map(z => `<button ${rec ? 'disabled' : ''} class="${z === CAM7.zoom ? 'on' : ''}" onclick="CAM7.zoom=${z};renderPhone(true)">${z}x</button>`).join('')}</div>` : ''}</div>
+  <div class="cfil">${P2_FILTROS.map(([n], i) => `<button ${rec ? 'disabled' : ''} class="${i === P2.camF ? 'on' : ''}" onclick="P2.camF=${i};renderPhone(true)">${n}</button>`).join('')}</div>
+  <div class="shutter"><button ${rec ? 'disabled' : ''} onclick="phoneOpen('galeria')" class="thumbb" title="Galeria">${th ? `<img src="${th}">` : '🖼️'}</button><button ${rec ? 'disabled' : ''} class="shut" onclick="cam7Snap()" aria-label="Tirar foto"></button><button ${rec ? 'disabled' : ''} class="thumbb flip" onclick="CAM7.lado=CAM7.lado==='tras'?'selfie':'tras';CAM7.zoom=1;renderPhone(true)" title="Virar câmara">🔄</button></div>
+  <div class="v7recordrow"><button id="v7RecBtn" class="v7recordbtn ${rec ? 'on' : ''}" aria-pressed="${rec ? 'true' : 'false'}" title="Grava apenas a imagem da câmara virtual do jogo, sem áudio" onclick="${rec ? 'cam7StopRecording(false)' : 'cam7StartRecording()'}">${rec ? '⏹ Parar vídeo' : '🎬 Gravar vídeo'}</button><small>Até 8 s · sem áudio · guardado na Galeria</small></div>`;
 };
 (function () {
   const _r = renderPhone;
@@ -89,7 +369,7 @@ PHONE_VIEWS.camara = () => {
     const r = _r.apply(this, arguments);
     try {
       const b = document.getElementById('phBody'); if (b) b.classList.toggle('camv', phoneApp === 'camara');
-      if (phoneApp === 'camara' && G.tel >= 2) { cam7Tick(); if (!CAM7.t) CAM7.t = setInterval(cam7Tick, G.tel >= 3 ? 220 : 400); }
+      if (phoneApp === 'camara' && G.tel >= 2) { cam7Tick(); if (!CAM7.t) CAM7.t = setInterval(cam7Tick, CAM7.recording ? 100 : G.tel >= 3 ? 220 : 400); }
     } catch (e) { console.error(e); }
     return r;
   };
@@ -103,6 +383,18 @@ PHONE_VIEWS.camara = () => {
     return h;
   };
 })();
+(function () {
+  const _g = PHONE_VIEWS.galeria;
+  PHONE_VIEWS.galeria = function () {
+    if (V7.videoOpen) return v7VideoDetail(V7.videoOpen);
+    const h = _g.apply(this, arguments);
+    if (P2.foto != null) return h;
+    const videos = v7VideoList();
+    if (!videos.length) return h;
+    return h + `<div class="apsec">Vídeos guardados (${videos.length})</div><div class="v7videogrid">${videos.map(v => `<button class="v7videotile" onclick="v7OpenVideo('${v.id}')"><span class="v7videothumb" data-v7-thumb="${v.id}">🎬</span><b>${v.idade} anos · ${Math.round(v.dur || 0)} s</b><small>${esc(v.onde || '')}</small></button>`).join('')}</div><p class="apnote">Clips privados, sem áudio e guardados neste dispositivo. Partilha no Bwé Social desactivada.</p>`;
+  };
+})();
+addEventListener('visibilitychange', () => { if (document.hidden && CAM7.recording) cam7StopRecording(true); });
 
 /* =========================================================
    SMARTWATCH
@@ -486,6 +778,7 @@ function dobSide() {
       const split = G && G.tel === 5 && innerWidth >= 560 && !['home', 'lock', 'semtel', 'camara'].includes(phoneApp) && phoneApp;
       b.classList.toggle('dobra', !!split);
       if (split) { const m = document.createElement('div'); m.className = 'dobmain'; while (b.firstChild) m.appendChild(b.firstChild); b.appendChild(m); const a = document.createElement('aside'); a.className = 'dobside'; a.innerHTML = dobSide(); b.appendChild(a); if (keep) m.scrollTop = st; }
+      if (phoneApp === 'galeria') v7HydrateVideoGallery();
     } catch (e) { console.error(e); }
     return r;
   };
@@ -523,6 +816,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="v7css">
 .viewf.cam7{min-height:200px}.viewf.cam7 canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .camzoom{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:rgba(0,0,0,.45);padding:4px;border-radius:20px}.camzoom button{width:34px;height:28px;border-radius:14px;color:#fff;font-size:11px;font-weight:800;background:transparent}.camzoom button.on{background:#ffcb00;color:#000}
 .thumbb.flip{font-size:20px}
+.v7recordrow{display:flex;align-items:center;gap:8px;margin:6px 4px 2px}.v7recordrow small{font-size:10px;color:#aaa;line-height:1.3}.v7recordbtn{flex:1;min-width:0;padding:10px 8px;border-radius:12px;background:#24242d;border:1px solid #484852;color:#fff;font-weight:800;font-size:12px}.v7recordbtn.on{background:#8e1730;border-color:#ff526f;animation:v7recglow 1.5s ease-in-out infinite}.v7recordbtn:disabled{opacity:.45}.v7live{color:#ff415b}.v7videogrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.v7videotile{min-width:0;text-align:left;background:#14141b;border:1px solid #30303a;border-radius:12px;padding:7px;overflow:hidden}.v7videothumb{height:120px;display:grid;place-items:center;background:#09090d;border-radius:8px;font-size:30px;overflow:hidden}.v7videothumb img{width:100%;height:100%;object-fit:cover}.v7videotile b,.v7videotile small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v7videotile b{font-size:11px;margin-top:6px}.v7videotile small{font-size:10px;color:#aaa;margin-top:2px}.v7videodetail{width:100%;margin:12px 0;background:#050507;border-radius:12px;overflow:hidden}.v7videodetail video{width:100%;max-height:52vh;display:block;background:#000}.v7delete{width:100%;margin-top:6px;background:#3a1a1f}.v7missing{padding:28px 10px;text-align:center;color:#aaa;font-size:13px}@keyframes v7recglow{50%{box-shadow:0 0 0 5px rgba(255,65,91,.16)}}
 #wtHud{position:fixed;left:12px;top:192px;z-index:21;width:64px;height:64px;border-radius:50%;background:#0b0b10;border:2px solid #333;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.5);padding:0}
 #wtHud i{position:absolute;inset:-5px;border-radius:50%;z-index:-1}#wtHud b{font-size:13px;line-height:1}#wtHud small{font-size:8px;color:#30d158;margin-top:2px}
 body.in-int #wtHud{top:192px}

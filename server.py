@@ -19,7 +19,6 @@ API (JSON):
   POST /api/ads/new   {fmt,tpl,t,s,cta,marca,cor,ico,cat}   publicar anúncio (filtro de ofensas)
   POST /api/ded       {ch,para,txt}                         dedicatória numa rádio ao vivo
   POST /api/chat      {txt, scope: todos|perto|grupo}       enviar mensagem (filtro de ofensas)
-  POST /api/voz       {op: enviar|ouvir|denunciar, ...}     mensagens de voz na mesma sala (ou perto, na rua) / no grupo
   POST /api/crime     {tipo, alvo?}                         crime (PvP ou contra a cidade) -> nível de procurado
   POST /api/prender   {alvo}                                agente em serviço prende um procurado (< 5 m)
   POST /api/fianca    {}                                    sair da cadeia (o cliente paga a fiança)
@@ -65,17 +64,7 @@ LASTDED = {}
 LASTAD = {}
 ADS_V = [1]          # versão dos anúncios (muda quando alguém publica)
 REALAD_RL = {}       # rate limit dos pedidos de publicidade real (hash do IP -> último pedido)
-# ----- mensagens de voz (só em memória, apagam-se sozinhas) -----
-from collections import OrderedDict
 import base64
-VOZ = OrderedDict()  # id -> {'t','uid','mime','b','room','sh','x','z','g'}
-VOZ_TTL = 240        # segundos que um áudio fica disponível
-VOZ_MAXB = 140_000   # bytes por mensagem (15 s de opus ~ 40-70 KB)
-VOZ_TOTAL = [0]
-VOZ_CAP = 32_000_000 # memória máxima para áudios neste processo
-VOZ_DUR = 15
-LASTVOZ, VOZREP, VOZBAN = {}, {}, {}
-VOZ_MIME = {'audio/webm': b'\x1a\x45\xdf\xa3', 'audio/ogg': b'OggS', 'audio/mp4': None, 'audio/aac': None, 'audio/mpeg': None}
 # ----- vida real: polícia e ladrões, grupos, amigos, política -----
 CRIM = {}            # uid -> {'wl': estrelas de procurado 0..5, 'wlT': último crime/decaimento, 'cad': cadeia até (ts)}
 EVQ = {}             # uid -> eventos pendentes (roubado, preso, alerta, pedido de amizade, ...)
@@ -376,7 +365,7 @@ def _expire(now):
         CL['cx'] = now
         for t in [t for t, h in TOKC.items() if now - h[2] > 120]:
             TOKC.pop(t, None)
-        for d_ in (NICKC, KZH, LASTMSG, LASTCRIME, LASTAD, LASTDED, STRIKES, EVCHK, LASTVOZ, VOZREP):
+        for d_ in (NICKC, KZH, LASTMSG, LASTCRIME, LASTAD, LASTDED, STRIKES, EVCHK):
             if len(d_) > 4 * max(100, len(PLAYERS)):
                 for u in [u for u in list(d_) if u not in PLAYERS][:len(d_) // 2]:
                     d_.pop(u, None)
@@ -830,7 +819,7 @@ class H(SimpleHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'SAMEORIGIN')
         self.send_header('Referrer-Policy', 'strict-origin-when-cross-origin')
-        self.send_header('Permissions-Policy', 'microphone=(self), camera=(self)')
+        self.send_header('Permissions-Policy', 'microphone=(), camera=()')
         super().end_headers()
 
     # ---------- utilitários ----------
@@ -1060,7 +1049,7 @@ class H(SimpleHTTPRequestHandler):
                         return False   # cada cidade paralela tem o seu chat
                     if m.get('sc') == 'grupo':
                         return bool(gt) and m.get('_g') == gt[1]
-                    if m.get('sc') == 'sala':   # voz: mesma sala (interior) ou perto, na rua
+                    if m.get('sc') == 'sala':   # mensagens de sala: mesma sala (interior) ou perto, na rua
                         return m['uid'] == uid or (m['room'] == room and (room != 'rua' or (m['_x'] - st['x']) ** 2 + (m['_z'] - st['z']) ** 2 <= PERTO ** 2))
                     if m.get('sc') != 'perto' or m['uid'] == uid:
                         return True
@@ -1087,8 +1076,6 @@ class H(SimpleHTTPRequestHandler):
             st = PLAYERS.get(uid)
             if p in ('/api/crime', '/api/prender', '/api/fianca', '/api/amigos', '/api/grupo', '/api/pol', '/api/social'):
                 return self.vida(p, d, uid, nick, st, now)
-            if p == '/api/voz':
-                return self.voz(d, uid, nick, st, now)
             if p == '/api/ads/new':
                 if MUTE.get(uid, 0) > now:
                     return self.send_json(200, {'ok': False, 'erro': f'Estás silenciado(a) por mais {round(MUTE[uid] - now)} s.'})
@@ -1184,76 +1171,6 @@ class H(SimpleHTTPRequestHandler):
             CHAT.append(m)
             ouv = sum(1 for o in PLAYERS.values() if o['id'] != uid and st and o.get('sh') == st.get('sh') and o['room'] == st['room'] and (o['x'] - st['x']) ** 2 + (o['z'] - st['z']) ** 2 <= PERTO ** 2) if sc == 'perto' else None
             return self.send_json(200, {'ok': True, 'msg': {k: v for k, v in m.items() if k[0] != '_'}, 'aviso': aviso, 'ouvintes': ouv})
-
-    # ---------- mensagens de voz ----------
-    def voz(self, d, uid, nick, st, now):
-        """chamado dentro de MP_LOCK. Áudio gravado no browser (MediaRecorder), guardado só em memória durante VOZ_TTL."""
-        for k in [k for k, v in VOZ.items() if now - v['t'] > VOZ_TTL]:
-            VOZ_TOTAL[0] -= len(VOZ.pop(k)['b'])
-        op = str(d.get('op') or 'enviar')
-        if op == 'ouvir':
-            v = VOZ.get(str(d.get('id') or '')[:24])
-            if not v:
-                return self.send_json(200, {'ok': False, 'erro': 'Esta mensagem de voz já expirou.'})
-            gt = GTAG.get(uid)
-            pode = v['uid'] == uid or (v['g'] and gt and gt[1] == v['g']) or (st and st.get('sh') == v['sh'] and st['room'] == v['room'] and
-                   (v['room'] != 'rua' or (st['x'] - v['x']) ** 2 + (st['z'] - v['z']) ** 2 <= (PERTO * 2) ** 2))
-            if not pode:
-                return self.send_json(200, {'ok': False, 'erro': 'Só quem estava na mesma sala pode ouvir.'})
-            return self.send_json(200, {'ok': True, 'mime': v['mime'], 'a': base64.b64encode(v['b']).decode()})
-        if op == 'denunciar':
-            v = VOZ.get(str(d.get('id') or '')[:24])
-            if not v or v['uid'] == uid:
-                return self.send_json(200, {'ok': False, 'erro': 'Não é possível denunciar esta mensagem.'})
-            rs = [r for r in VOZREP.get(v['uid'], []) if now - r[1] < 600 and r[0] != uid] + [(uid, now)]
-            VOZREP[v['uid']] = rs
-            if len(rs) >= 3:
-                VOZBAN[v['uid']] = now + 900; VOZREP[v['uid']] = []
-                for k in [k for k, x in VOZ.items() if x['uid'] == v['uid']]:
-                    VOZ_TOTAL[0] -= len(VOZ.pop(k)['b'])
-            return self.send_json(200, {'ok': True, 'msg': 'Obrigado. A denúncia foi registada; 3 denúncias bloqueiam a voz desse jogador durante 15 min.'})
-        # ----- enviar -----
-        if MUTE.get(uid, 0) > now:
-            return self.send_json(200, {'ok': False, 'erro': f'Estás silenciado(a) por mais {round(MUTE[uid] - now)} s.'})
-        if VOZBAN.get(uid, 0) > now:
-            return self.send_json(200, {'ok': False, 'erro': f'A tua voz foi bloqueada por denúncias. Volta a tentar daqui a {round((VOZBAN[uid] - now) / 60) or 1} min.'})
-        if not st:
-            return self.send_json(200, {'ok': False, 'erro': 'Ainda não estás ligado(a) à cidade.'})
-        if now - LASTVOZ.get(uid, 0) < 3:
-            return self.send_json(200, {'ok': False, 'erro': 'Espera um pouco entre mensagens de voz.'})
-        mime = str(d.get('mime') or '').split(';')[0].strip().lower()
-        if mime not in VOZ_MIME:
-            return self.send_json(200, {'ok': False, 'erro': 'Formato de áudio não suportado.'})
-        try:
-            b = base64.b64decode(str(d.get('a') or ''), validate=True)
-        except Exception:
-            return self.send_json(200, {'ok': False, 'erro': 'Áudio inválido.'})
-        if len(b) < 600 or len(b) > VOZ_MAXB:
-            return self.send_json(200, {'ok': False, 'erro': 'A mensagem de voz é demasiado curta ou demasiado longa (máx. 15 s).'})
-        mg = VOZ_MIME[mime]
-        if (mg and not b.startswith(mg)) or (mime == 'audio/mp4' and b[4:8] != b'ftyp'):
-            return self.send_json(200, {'ok': False, 'erro': 'Áudio inválido.'})
-        dur = round(_num(d.get('dur'), .3, VOZ_DUR + .5), 1)
-        sc = 'grupo' if d.get('scope') == 'grupo' else 'sala'
-        gt = GTAG.get(uid)
-        if sc == 'grupo' and not gt:
-            return self.send_json(200, {'ok': False, 'erro': 'Não pertences a nenhum grupo.'})
-        while VOZ and VOZ_TOTAL[0] + len(b) > VOZ_CAP:
-            VOZ_TOTAL[0] -= len(VOZ.popitem(last=False)[1]['b'])
-        vid = secrets.token_urlsafe(9)
-        VOZ[vid] = {'t': now, 'uid': uid, 'mime': mime, 'b': b, 'room': st['room'], 'sh': st.get('sh'), 'x': st['x'], 'z': st['z'], 'g': gt[1] if (gt and sc == 'grupo') else None}
-        VOZ_TOTAL[0] += len(b)
-        LASTVOZ[uid] = now
-        SEQ[0] += 1
-        m = {'id': SEQ[0], 'uid': uid, 'nick': (f'[{gt[0]}] ' if sc == 'grupo' else '') + nick, 'txt': '🎤 Mensagem de voz', 'room': st['room'], 't': now, 'sc': sc,
-             'vz': {'id': vid, 'd': dur}, '_x': st['x'], '_z': st['z'], '_g': gt[1] if gt else None, '_sh': (st.get('sh') if sc != 'grupo' else None)}
-        CHAT.append(m)
-        if sc == 'grupo':
-            ouv = None
-        else:
-            ouv = sum(1 for o in PLAYERS.values() if o['id'] != uid and o.get('sh') == st.get('sh') and o['room'] == st['room'] and
-                      (st['room'] != 'rua' or (o['x'] - st['x']) ** 2 + (o['z'] - st['z']) ** 2 <= PERTO ** 2))
-        return self.send_json(200, {'ok': True, 'msg': {k: v for k, v in m.items() if k[0] != '_'}, 'ouvintes': ouv})
 
     # ---------- perfil público de um jogador ----------
     def perfil(self, uid, fid, now):
@@ -1906,6 +1823,18 @@ class H(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if self.path.split('?', 1)[0] == '/api/voz':
+            # Rejeita sem interpretar nem guardar áudio. Descarta apenas corpos JSON bounded
+            # para preservar keep-alive; em pedidos grandes/chunked fecha a ligação.
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+                if self.headers.get('Transfer-Encoding') or n < 0 or n > MAX_BODY:
+                    self.close_connection = True
+                elif n:
+                    self.rfile.read(n)
+            except Exception:
+                self.close_connection = True
+            return self.send_json(410, {'ok': False, 'erro': 'A comunicação por voz foi desativada. Usa o chat de texto.'})
         if self.path.startswith('/api/') and not DB_OK:
             return self.send_json(503, {'erro': 'O servidor está a ligar à base de dados. Tenta outra vez dentro de segundos.', 'degradado': True})
         try:
@@ -1968,7 +1897,7 @@ class H(SimpleHTTPRequestHandler):
                           (0, marca, json.dumps({'real': 1, 'pend': 1, 'fmt': fmt, 'tpl': 'classico', 't': tit, 's': txt, 'cta': cta, 'url': url, 'contacto': contacto, 'cor': cor, 'ico': 'megaphone', 'cat': 'real', 'dias': dias}, separators=(',', ':')), nowr, 0))
             REALAD_RL[ip] = nowr
             return self.send_json(200, {'ok': True})
-        if p in ('/api/mp', '/api/chat', '/api/ded', '/api/ads/new', '/api/crime', '/api/prender', '/api/fianca', '/api/amigos', '/api/grupo', '/api/pol', '/api/social', '/api/voz'):
+        if p in ('/api/mp', '/api/chat', '/api/ded', '/api/ads/new', '/api/crime', '/api/prender', '/api/fianca', '/api/amigos', '/api/grupo', '/api/pol', '/api/social'):
             return self.mp(p, d)
         if p == '/api/save':   # o pedido mais frequente depois do /api/mp: sessão em cache, 1 só UPDATE
             who = self.mp_uid()

@@ -1403,10 +1403,10 @@ function spawnPlayer(at) {
   markers.cela.g.visible = G.preso > 0;
 }
 const ageStage = a => a < 3 ? 0 : a < 6 ? 1 : a < 9 ? 2 : a < 12 ? 3 : a < 15 ? 4 : a < 18 ? 5 : a < 55 ? 6 : a < 70 ? 7 : 8;
-const lookKey = () => { const a = G.avatar || {}; return curOutfit() + '|' + ageStage(G.idade) + '|' + (G.tel >= 2 ? 1 : 0) + '|' + [a.cabelo, a.corCabelo, (a.rosto || []).join(), (a.tats || []).join(), a.unhas, a.sombra, a.delineado, a.corBarba, Math.round((a.musc || 0) * 5), Math.round((a.gord || 0) * 5), G.idade >= 45 ? 1 : 0, G.idade >= 58 ? 1 : 0, G.idade >= 75 ? 1 : 0].join('/'); };
+const lookKey = () => { const a = G.avatar || {}, appOpen = typeof phoneApp !== 'undefined' && !!phoneApp, device = G.tel >= 2 ? 1 : 0; return curOutfit() + '|' + ageStage(G.idade) + '|' + device + (appOpen ? 1 : 0) + '|' + [a.cabelo, a.corCabelo, (a.rosto || []).join(), (a.tats || []).join(), a.unhas, a.sombra, a.delineado, a.corBarba, Math.round((a.musc || 0) * 5), Math.round((a.gord || 0) * 5), G.idade >= 45 ? 1 : 0, G.idade >= 58 ? 1 : 0, G.idade >= 75 ? 1 : 0].join('/'); };
 function checkPlayerLook() { if (player && mode === 'game' && player.lookKey !== lookKey()) { const y = playerYaw; spawnPlayer(null); playerYaw = y; } }
 const checkPlayerAgeLook = checkPlayerLook;
-function updatePlayerProps() { }
+function updatePlayerProps() { checkPlayerLook(); }
 function playerEmote(type) {
   if (!player) return;
   if (type !== 'sit' && player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
@@ -1761,7 +1761,8 @@ function updateWorld(dt) {
   // jogador
   if (player) {
     let ix = 0, iy = 0;
-    if (mode === 'game' && !uiBlocked && !dying) {
+    const phoneMove = typeof phoneCanMove === 'function' && phoneCanMove();
+    if (mode === 'game' && (!uiBlocked || phoneMove) && !dying) {
       if (keys.KeyW || keys.ArrowUp) iy += 1; if (keys.KeyS || keys.ArrowDown) iy -= 1;
       if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
       if (joy.active) { ix += joy.x; iy += joy.y; }
@@ -1780,13 +1781,13 @@ function updateWorld(dt) {
         moving = true; len = 1; autoGo.t += dt;
       }
     }
-    const run = (keys.ShiftLeft || keys.ShiftRight || len > .95 && joy.active || agDir) && G && G.idade < 70;
+    const run = !phoneMove && (keys.ShiftLeft || keys.ShiftRight || len > .95 && joy.active || agDir) && G && G.idade < 70;
     if (moving) {
       if (player.sitSpot) standFromSeat();
       const fx_ = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
       let mx = fx_ * iy + rx * ix, mz = fz * iy + rz * ix; if (agDir) { mx = agDir[0]; mz = agDir[1]; } const ml = Math.hypot(mx, mz); mx /= ml; mz /= ml;
       const bx0 = playerPos.x, bz0 = playerPos.z;
-      const sp = (run ? 10 : 5.5) * BODY_S * (agDir && autoGo && autoGo.t > 1.2 ? 1.45 : 1) * (typeof vrSpeedK === 'function' ? vrSpeedK(run) : 1) * (G && G.idade >= 70 ? .65 : G && G.idade < 3 ? .4 : G && G.idade < 9 ? .75 : 1) * Math.min(1, len);
+      const sp = (run ? 10 : 5.5) * BODY_S * (agDir && autoGo && autoGo.t > 1.2 ? 1.45 : 1) * (typeof vrSpeedK === 'function' ? vrSpeedK(run) : 1) * (G && G.idade >= 70 ? .65 : G && G.idade < 3 ? .4 : G && G.idade < 9 ? .75 : 1) * (phoneMove ? .68 : 1) * Math.min(1, len);
       movePlayerWithCollisions(playerPos, mx * sp * dt, mz * sp * dt, PLAYER_RADIUS);
       if (agDir && autoGo) {
         const moved = Math.hypot(playerPos.x - bx0, playerPos.z - bz0);

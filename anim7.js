@@ -162,6 +162,15 @@ function an7Apply(h, o, k) {
 /* sentado numa cadeira/banco/veículo (seat = altura do assento) */
 function an7SitPose(seat) { const o = an7Z(); o.py = (seat || .47) + .06 - .92; o.lLx = o.lRx = -1.45; o.kL = o.kR = 1.45; o.lLz = abL(.06); o.lRz = abR(.06); o.aLx = o.aRx = -.5; o.aLz = abL(.1); o.aRz = abR(.1); o.fL = o.fR = -.7; o.crx = -.04; return o; }
 function an7Sit(h, seat) { if (!h || !h.P) return; h.sitUntil = performance.now() + 300; h.sitSeat = seat; if (!h.an) an7Apply(h, an7SitPose(seat), 1); }
+function an7PhonePose(o, mode) {
+  const camera = mode === 'camera' || mode === 'recording';
+  const text = mode === 'text';
+  // A direita segura o aparelho; a esquerda fica junto ao ecrã para escrever.
+  o.aRx = camera ? -1.22 : -.86; o.aRz = abR(camera ? -.2 : -.16); o.fR = camera ? -.56 : -.92;
+  o.aLx = text ? -.4 : -.32; o.aLz = abL(text ? -.18 : -.12); o.fL = text ? -.88 : -.7;
+  o.wRx = -.08; o.wRz = abR(-.04); o.wLx = -.12; o.wLz = abL(-.03);
+  o.hrx = text ? .19 : camera ? -.015 : .08; o.hry = text ? .025 : 0; o.hrz = 0;
+}
 
 function animHuman(h, dt, moving, run) {
   const P = h.P; if (!P) return; if (!P.chest) an7Rig(h);
@@ -206,6 +215,8 @@ function animHuman(h, dt, moving, run) {
     }
   }
   if (A.eW > .01 && A.lastE) { const e = A.lastE; AN7_K.forEach(k => o[k] += (e[k] - o[k]) * A.eW); }
+  const phoneMode = h === player && typeof phonePoseMode === 'function' ? phonePoseMode() : (h.phoneActive ? 'phone' : null);
+  if (phoneMode) an7PhonePose(o, phoneMode);
   if (fe || A.faceOn) { faceExpr(P, fe, h.emAge * 8); A.faceOn = !!fe; }
   /* aplicar com suavização (rápida para não perder a passada) */
   const k = A.init ? 1 : 1 - Math.exp(-dt * (A.eW > .05 && A.eW < .95 ? 16 : 24));

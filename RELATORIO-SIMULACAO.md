@@ -2,6 +2,8 @@
 
 Data: 22/11/2026 · Ferramenta: `tools/simular_todos.py`
 
+> **Resultados históricos:** esta simulação antecede a desactivação da voz em 2026-12-05. A tabela e as observações de voz abaixo documentam o build testado nessa data, não o comportamento actual. O simulador actual testa chat de texto e o smoke test confirma que `/api/voz` responde HTTP 410.
+
 ## Como correr
 
 ```bash

@@ -432,7 +432,7 @@ function buyMovel(id) {
 }
 const BENS = [
   // Telemóveis
-  { id: 'tel1', cat: 'Telemóveis', t: 'Tijolinho 105 (básico)', ico: '📞', p: 15000, tel: 1, d: 'Chamadas, SMS, rádio e jogo da cobrinha' },
+  { id: 'tel1', cat: 'Telemóveis', t: 'Tijolinho 105 (básico)', ico: '📞', p: 15000, tel: 1, d: 'SMS, rádio e jogo da cobrinha' },
   { id: 'tel2', cat: 'Telemóveis', t: 'Faísca 30', ico: '📱', p: 120000, tel: 2, d: 'Smartphone 4G: apps, redes sociais, Kandonga, entregas', ef: { felicidade: 4 } },
   { id: 'telS', cat: 'Telemóveis', t: 'Nova S25 Ultra', ico: '📱', p: 1100000, tel: 3, d: '5G, câmara 200MP, assistente IA', ef: { felicidade: 6, aparencia: 1 } },
   { id: 'tel3', cat: 'Telemóveis', t: 'Lumi 17 Pro Max', ico: '📲', p: 1600000, tel: 4, d: '5G, Face ID e câmara de alta resolução', ef: { felicidade: 7, aparencia: 2 } },
@@ -564,7 +564,7 @@ function applyRebirthCarryover(previous, identity, freshState) {
   G.log = oldLog.concat(rebirthLog).slice(-110);
   // Contactos da família de origem antiga não transitam para uma personagem nova.
   if (isNewCharacter && Array.isArray(G.inbox)) G.inbox = G.inbox.filter(m => !m || !/^(pai|mae|i\d+)$/.test(String(m.key || '')));
-  if (isNewCharacter) delete G.telDia; // chamadas diárias aos pais da origem antiga
+  if (isNewCharacter) delete G.telDia; // interacções diárias com os pais da origem antiga
   G.msgAno = {}; G.comidaAno = 0; G.musicaAno = false; G.noticiasAno = false;
   delete G._death;
   // O estado antigo já contém o património integral; não somar outra vez a herança de 12%.
@@ -621,7 +621,7 @@ function newLife(persona, previousLife) {
     pai, mae, irmaos, amigos: [], parceiro: null, filhos: [], ex: 0,
     roupa: null, roupas: ['casual', 'luanda', 'bata'],
     doente: false, preso: 0, acoes: 4, vivo: true, conq: [], log: [], cunha: 0,
-    inv: { bodiva: 0, cripto: 0, dolar: 0 }, inbox: [], fotos: [], msgAno: {}, wall: 0,
+    inv: { bodiva: 0, cripto: 0, dolar: 0 }, inbox: [], fotos: [], videos: [], telContactos: [], msgAno: {}, wall: 0,
   };
   const inf = infancia(cls, ci, tal, prov);
   pai.idade += 16; mae.idade += 16;
@@ -631,7 +631,7 @@ function newLife(persona, previousLife) {
   } else {
     addLog(`👶 Nasceste em <b>${G.cidade.mun}, ${prov.n}</b>, numa <b>${cls.t.toLowerCase()}</b>. Chamam-te <b>${nome}</b>.`, 'gold');
     addLog(`O teu pai é ${pai.vivo ? pai.prof.toLowerCase() : 'ausente'} e a tua mãe é ${mae.prof.toLowerCase()}. És filho(a) único(a).`);
-    addLog('🏚️ Aos 16 anos saíste de casa dos teus pais para fazeres a tua vida: <b>estás na rua</b> — dormes em passeios e no Abrigo da Missão. Trabalha, poupa e arrenda um quarto ou compra a tua casa (Imobiliária). Os teus pais estão a uma chamada de distância.', 'bad');
+    addLog('🏚️ Aos 16 anos saíste de casa dos teus pais para fazeres a tua vida: <b>estás na rua</b> — dormes em passeios e no Abrigo da Missão. Trabalha, poupa e arrenda um quarto ou compra a tua casa (Imobiliária). Podes falar com os teus pais por mensagem ou visitá-los.', 'bad');
     // presente de despedida: os pais dão um extra conforme a classe (a mãe esconde na mala...)
     if (pai.vivo || mae.vivo) {
       const pre = [R(10, 25), R(25, 60), R(60, 150), R(200, 500), R(500, 1200)][ci] * 1000;
@@ -770,7 +770,9 @@ function curOutfit() {
 }
 function playerCfg() {
   const c = avatarCfg(G.avatar, curOutfit(), G.idade);
-  if (G.tel >= 2 && G.idade >= 10 && !c.extras.some(x => ['books', 'basin', 'ball', 'fish', 'net', 'phone'].includes(x))) c.extras.push('phone');
+  const phoneOpen = typeof phoneApp !== 'undefined' && !!phoneApp;
+  const hasDevice = G.idade >= 10 && (G.tel >= 2 || (phoneOpen && G.tel >= 1));
+  if (hasDevice && !c.extras.includes('phone') && (phoneOpen || !c.extras.some(x => ['books', 'basin', 'ball', 'fish', 'net'].includes(x)))) c.extras.push('phone');
   return c;
 }
 function wear(id) {
@@ -1367,12 +1369,12 @@ function genInbox() {
   G.inbox = G.inbox || [];
   const m = (de, ico, txt, key) => G.inbox.unshift({ de, ico, txt, key, ano: G.ano, lida: false });
   const n1 = s => s.split(' ')[0];
-  if (G.mae.vivo && chance(.8)) m(n1(G.mae.nome) + ' (Mãe)', '👩🏿', pick(G.idade < 18 ? ['Já fizeste os trabalhos de casa? 📚', 'Vem jantar, a comida está pronta!', 'Não te esqueças de levar o casaco 🧥'] : ['Filho(a), já comeste hoje? ❤️', 'Liga-me quando puderes, tenho saudades 🙏', 'Domingo há muamba cá em casa, vens?', 'Vi a tua foto, estás tão bonito(a)! 😍']), 'mae');
+  if (G.mae.vivo && chance(.8)) m(n1(G.mae.nome) + ' (Mãe)', '👩🏿', pick(G.idade < 18 ? ['Já fizeste os trabalhos de casa? 📚', 'Vem jantar, a comida está pronta!', 'Não te esqueças de levar o casaco 🧥'] : ['Filho(a), já comeste hoje? ❤️', 'Escreve-me quando puderes, tenho saudades 🙏', 'Domingo há muamba cá em casa, vens?', 'Vi a tua foto, estás tão bonito(a)! 😍']), 'mae');
   if (G.pai.vivo && chance(.5)) m(n1(G.pai.nome) + ' (Pai)', '👨🏿', pick(['Estuda e trabalha, a vida não está fácil 💪', 'Viste o jogo do Petro? ⚽', G.idade >= 18 ? 'Quando é que me dás netos? 😂' : 'Porta-te bem na escola!']), 'pai');
   if (G.parceiro && chance(.8)) m(n1(G.parceiro.nome) + ' 💕', '💕', pick(['Bom dia, meu amor ☀️', 'Hoje à noite jantamos fora? 🍷', 'Tenho saudades tuas 🥺', 'Onde estás? Não respondes...']), 'par');
-  G.amigos.slice(0, 3).forEach((f, i) => { if (chance(.5)) m(n1(f.nome), '🧑🏿', pick(['Mano, bora à farra sábado? 🎶', 'Viste o vídeo que te mandei? 😂', 'Preciso de um favor... liga-me', 'Bwé de tempo que não nos vemos!']), 'a' + i); });
+  G.amigos.slice(0, 3).forEach((f, i) => { if (chance(.5)) m(n1(f.nome), '🧑🏿', pick(['Mano, bora à farra sábado? 🎶', 'Viste o vídeo que te mandei? 😂', 'Preciso de um favor... escreve-me', 'Bwé de tempo que não nos vemos!']), 'a' + i); });
   if (G.emprego && chance(.4)) m('Chefe', '💼', pick(['Reunião amanhã às 8h em ponto.', 'Bom trabalho este mês 👏', 'Preciso do relatório até sexta.']), 'chefe');
-  if (chance(.6)) m('DarkCell', '📶', pick(['Semana Bwé: chamadas e SMS à vontade por 9.900 Kz!', 'Recebeste 500 MB de bónus 🎁', 'O teu saldo está a acabar. Recarrega já.']), 'darkcell');
+  if (chance(.6)) m('DarkCell', '📶', pick(['Semana Bwé: SMS à vontade por 9.900 Kz!', 'Recebeste 500 MB de bónus 🎁', 'O teu saldo está a acabar. Recarrega já.']), 'darkcell');
   if (G.inbox.length > 40) G.inbox.length = 40;
 }
 function sendMsg(key) {
@@ -1384,7 +1386,7 @@ function sendMsg(key) {
   G.msgAno = G.msgAno || {};
   const p = key === 'pai' || key === 'mae' ? G[key] : key === 'par' ? G.parceiro : key[0] === 'a' ? G.amigos[+key.slice(1)] : key[0] === 'i' ? G.irmaos[+key.slice(1)] : null;
   if (!p) return;
-  if (G.msgAno[key]) return toast(`Já falaste com ${p.nome.split(' ')[0]} este ano. Liga ou visita para fortalecer a relação.`);
+  if (G.msgAno[key]) return toast(`Já falaste com ${p.nome.split(' ')[0]} este ano. Inicia uma conversa por texto ou visita para fortalecer a relação.`);
   G.msgAno[key] = 1; p.rel = clamp(p.rel + R(2, 5)); fx({ felicidade: 1 });
   toast(`💬 Mandaste mensagem a ${p.nome.split(' ')[0]}. Relação +`); save(); refresh();
 }

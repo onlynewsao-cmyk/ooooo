@@ -2,6 +2,8 @@
 
 **Base consultada:** snapshot histórico do ramo `main` no commit `c58818c`. Naquele commit os módulos estavam em `3d/`; foram depois movidos para a raiz. Este documento é uma leitura estática desse estado antigo, não uma auditoria do cliente actual nem uma certificação de browser/deploy.
 
+**Nota de continuidade (2026-12-05):** desde esse snapshot, as chamadas telefónicas simuladas foram convertidas em conversas por texto, a voz multijogador/notas de voz foram desactivadas (o endpoint responde HTTP 410), e a Câmara passou a gravar clips silenciosos de até 8 s, guardados localmente na Galeria. A partilha de vídeo no Bwé Social permanece desactivada até existir uma decisão de produto.
+
 ## Correcções desta ronda
 
 1. **Ritmo visual do mundo:** o ciclo completo de dia/noite estava fixo em 6 minutos (`dt / 360`). Passa a 15 minutos por defeito, com opções de 10, 15, 20 e 30 minutos em Telemóvel → Definições → Ritmo do mundo. A preferência fica no dispositivo. Isto só abranda o ciclo visual de luz: não altera a idade nem o relógio de vida.
@@ -24,10 +26,10 @@ A lista abaixo distingue funcionalidades observadas no código de ideias de evol
 
 | App | O que já existe | Melhorias de produto a priorizar |
 |---|---|---|
-| **Telefone** | Contactos da personagem, chamadas que alteram relações, número de emergência e passagem para conversa. | Histórico de chamadas pesquisável, confirmação antes de chamadas com custo e estado de contacto. |
-| **Fala Já** | Inbox, conversas com família/amigos/NPCs e SMS entre jogadores autenticados; notas de voz/stickers descritos no módulo. | Pesquisa/filtros, entrega/lida, bloquear/denunciar, mensagens offline mais claras e estado de rede. |
+| **Telefone** | Contactos e conversas simuladas por texto; contactos e SMS entre jogadores autenticados; pedido de ajuda 112 simulado. Não há chamadas com áudio. | Histórico de conversas pesquisável, bloqueio/denúncia e estado de contacto. |
+| **Fala Já** | Inbox, conversas de texto com família/amigos/NPCs e SMS entre jogadores autenticados; stickers. Notas de voz desactivadas. | Pesquisa/filtros, entrega/lida, bloquear/denunciar, mensagens offline mais claras e estado de rede. |
 | **Bwé Social** | Perfil, seguidores, publicações de carreira e feed de amizades; esta ronda acrescenta cartões persistentes, gostos/comentários e partilha de texto. | Feed multiplayer real com paginação, privacidade, moderação/denúncia, anexos consistentes e estatísticas com fonte explicada. |
-| **Câmara** | Selfie do avatar, modos/filtros e ligação à galeria/publicação. | Temporizador, enquadramento acessível, confirmação de guardar, edição e limites de armazenamento visíveis. |
+| **Câmara** | Fotos e gravação do mundo do jogo em clips sem áudio (até 8 s), com armazenamento local na Galeria; partilha de vídeo no Bwé desactivada. | Confirmação de apagar, gestão transparente de espaço e política de partilha. |
 | **Kuia** | Ecrã vertical de vídeos, tendências angolanas, navegação por gesto, gosto/comentários simulados e acção de publicar vídeo. | Criadores/posts reais, pausa/reprodução, reduzir movimento, legendas, denunciar e evitar reprodução automática com som. |
 | **Kamba** | App social/relacional sujeita ao +18 e à opção de conteúdo adulto. | Explicar elegibilidade/consentimento, privacidade, bloqueio/denúncia e nunca expor conteúdos adultos a contas sem elegibilidade. |
 | **Banco Móvel** | Consulta e operações financeiras no modelo de jogo, pagamentos e acesso a crédito presencial. | Recibos/histórico, confirmação de montantes, limites/avisos e distinção entre saldo disponível e poupança. |
@@ -49,7 +51,7 @@ A lista abaixo distingue funcionalidades observadas no código de ideias de evol
 | **A Minha Vida** | Perfil, idade, origem, talento, educação, emprego, património, conquistas e atributos. | Linha temporal visual, metas pessoais, exportação/partilha e explicação das métricas. |
 | **Diário** | Registo cronológico de acontecimentos e resultados do jogo. | Pesquisa/filtros, marcar eventos importantes, linha temporal por ano e acessibilidade. |
 | **Definições** | Conta, estado de save, modelo de telefone, +18, wallpapers e som; agora também controla o ciclo dia/noite. | Definições consolidadas (gráficos, controlos, privacidade), ajuda contextual, redefinir opções e indicação do que é só local. |
-| **DarkCell** | Número, sinal/dados, compra de pacotes, transferências à família e SMS; pedido “Liga-me” agora conduz a uma conversa. | Histórico de consumo e custos, limite de dados, recibos e mensagens de erro com acção de recuperação. |
+| **DarkCell** | Número, sinal/dados, pacotes, transferências à família e SMS; “Chamada de texto” abre uma conversa escrita, sem áudio. | Histórico de consumo e custos, limite de dados, recibos e mensagens de erro com acção de recuperação. |
 | **Calculadora** | Operações básicas, percentagem e atalho de saldo em Kz. | Memória, histórico copiável e modo de cálculo de crédito/juros. |
 | **Relógio** | Hora do mundo e cronómetro. | Alarmes/temporizadores persistentes na sessão e mostrar claramente hora do jogo vs. hora real. |
 | **Notas** | Notas locais no dispositivo do jogo. | Autosave/estado guardado, pesquisa, edição segura, confirmação de apagar e opção sincronizada para contas online. |
@@ -61,7 +63,7 @@ A lista abaixo distingue funcionalidades observadas no código de ideias de evol
 - **Mundo:** cidade de Luanda, edifícios/interiores, mapa de Angola, NPCs, veículos, clima e ciclo dia/noite.
 - **Vida:** origem/família, idade, energia/fome/saúde, educação, emprego, dinheiro, habitação, saúde, lazer, relações e eventos.
 - **Apps/dispositivos:** telemóvel, comunicações, finanças, transporte, comércio, conteúdo, estudo e utilitários (catálogo acima).
-- **Social online:** presença, chat por proximidade/grupo, voz, amigos, grupos, anúncios e sistemas de comunidade.
+- **Social online:** presença, chat de texto por proximidade/grupo, amigos, grupos, anúncios e sistemas de comunidade; voz multijogador desactivada.
 - **Cidadania/risco:** eleições, polícia, crime, cadeia e fiança.
 - **Operação:** Python HTTP API, camada SQLite/PostgreSQL/MongoDB, nginx/router, shards e monitorização/testes em `tools/`.
 

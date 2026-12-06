@@ -109,7 +109,7 @@ function p2NowWidget(big) {
 })();
 
 /* =========================================================
-   FALA JÁ — conversa a sério (escrever, notas de voz, stickers)
+   FALA JÁ — conversa por texto e stickers
    ========================================================= */
 const P2_STICK = ['😂', '❤️', '🔥', '👍', '🎉', '🙏', '😎', '😢'];
 function p2Kind(k) { return k === 'mae' || k === 'pai' ? 'pais' : k === 'par' ? 'par' : k[0] === 'i' ? 'irmao' : k[0] === 'a' ? 'amigo' : k; }
@@ -118,7 +118,7 @@ function p2Reply(k, txt) {
   const has = re => re.test(t);
   if (kind === 'chefe') return pick(['Ok. Amanhã às 8h no escritório.', 'Recebido. Foca-te nos resultados.', 'Fala comigo depois da reunião.', has(/aumento|salario|salário/) ? 'Aumento só com resultados. Vamos ver no fim do ano.' : 'Certo, obrigado pela mensagem.']);
   if (kind === 'unitel' || kind === 'darkcell') return pick(['DarkCell: a tua mensagem foi recebida. Ativa a Semana Bwé na app DarkCell!', 'Obrigado por escolheres a DarkCell. Mais rede, mais Angola! 📶']);
-  if (has(/liga-me|liga me|chamada|ligar-me/)) return kind === 'pais' ? pick(['Vi o teu pedido. Quando sair do trabalho ligo-te, filho(a) ❤️', 'Agora estou ocupado(a), mas já te ligo.']) : kind === 'par' ? pick(['Vi! Ligo-te assim que puder, amor ❤️', 'Já te ligo, meu bem 😘']) : pick(['Vi o teu pedido! Já te ligo quando puder 📞', 'Kkkk acabaram os créditos? Já ligo, mano 😂']);
+  if (has(/liga-me|liga me|chamada|ligar-me/)) return kind === 'pais' ? pick(['Vi a tua mensagem. Responde-me por aqui quando puderes, filho(a) ❤️', 'Agora estou ocupado(a), mas escrevo-te assim que puder.']) : kind === 'par' ? pick(['Vi a tua mensagem! Vamos conversar por aqui, amor ❤️', 'Já te escrevo, meu bem 😘']) : pick(['Vi a tua mensagem! Estou por aqui para conversar por texto.', 'Kkkk, manda mensagem quando puderes, mano 😂']);
   if (has(/\b(ol[aá]|oi|bom dia|boa tarde|boa noite|mbote|tudo bem|como est[aá]s|wi)\b/)) return kind === 'pais' ? pick([`Olá ${me}! Estou bem, graças a Deus. E tu, já comeste? 🍲`, 'Oi filho(a)! Por aqui tudo bem. Tens saudades da comida da mãe? 😄']) : kind === 'par' ? pick(['Oi amor 🥰 Estava agora a pensar em ti!', 'Olá meu bem ❤️ Como foi o teu dia?']) : pick(['Mbote mano! Tudo fixe, e contigo? 😎', 'Ei! Bwé de tempo, tudo bem?', 'Oi! Tudo tranquilo por aqui.']) /* mbote=gíria */;
   if (has(/dinheiro|kumbu|kz|emprest|ajud|transfer/)) {
     if (kind === 'pais') { const p = personByKey(k); G.msgAno = G.msgAno || {}; if (p && p.rel > 60 && !G.msgAno['kz_' + k] && G.dinheiro < 500000) { G.msgAno['kz_' + k] = 1; G.dinheiro += 10000; setTimeout(() => { toast('💸 ' + p2N1(p.nome) + ' transferiu-te 10 mil Kz pelo Palanca Pay.'); save(); refresh(); }, 300); return 'Mandei-te 10 mil pelo Palanca Pay. Não gastes em farra! 😅'; } return 'Filho(a), a situação não está fácil… mas reza e trabalha que Deus abre portas 🙏'; }
@@ -131,7 +131,7 @@ function p2Reply(k, txt) {
   if (has(/trabalho|emprego|chefe|vaga/)) return pick(['Vi uma vaga no Centro de Emprego, vai lá ver!', 'Trabalho é trabalho, mas não te mates 😅', 'O meu chefe também é complicado 🙄']);
   if (has(/futebol|jogo|le[õo]es|[áa]guias|liga/)) return pick(['Os Leões da Ilha vão ganhar a Liga Mwangolé este ano! ⚽', 'Viste o golo de ontem?! Bwé de bom!']);
   if (t.includes('?')) return pick(['Boa pergunta 🤔 Depois te digo.', 'Hmm… acho que sim!', 'Não sei, mano 😂', 'Claro que sim!']);
-  return kind === 'pais' ? pick(['Ok filho(a). Cuida-te ❤️', 'Deus te abençoe 🙏', 'Liga-me quando puderes.']) : kind === 'par' ? pick(['Hehe 😘', 'Tu és demais 🥰', 'Ok amor ❤️']) : pick(['Kkkk 😂', 'Fixe!', 'Verdade, mano.', 'Ya ya 👍', 'Bwé de bom!']);
+  return kind === 'pais' ? pick(['Ok filho(a). Cuida-te ❤️', 'Deus te abençoe 🙏', 'Escreve-me quando puderes.']) : kind === 'par' ? pick(['Hehe 😘', 'Tu és demais 🥰', 'Ok amor ❤️']) : pick(['Kkkk 😂', 'Fixe!', 'Verdade, mano.', 'Ya ya 👍', 'Bwé de bom!']);
 }
 function p2Chat(k) { G.chats = G.chats || {}; return (G.chats[k] = G.chats[k] || []); }
 function p2Push(k, m) { const c = p2Chat(k); m.ano = G.ano; c.push(m); if (c.length > 40) c.splice(0, c.length - 40); }
@@ -146,8 +146,7 @@ function p2AfterSend(k, txt) {
   setTimeout(() => { if (phoneApp === 'mensagens' && chatKey === k) renderPhone(true); }, 350);
   setTimeout(() => {
     P2.typing = null;
-    const voice = chance(.15) && personByKey(k);
-    p2Push(k, voice ? { o: 0, voice: 2 + R(1, 6) } : { o: 0, txt: p2Reply(k, txt) });
+    p2Push(k, { o: 0, txt: p2Reply(k, txt) });
     p2Bond(k); save();
     SND.play('recv');
     if (phoneApp === 'mensagens' && chatKey === k) renderPhone(true);
@@ -159,13 +158,12 @@ function p2SendTxt(ev, k) {
   p2Push(k, { o: 1, txt: txt.slice(0, 300) }); SND.play('send'); p2AfterSend(k, txt); return false;
 }
 function p2SendSticker(k, s) { p2Push(k, { o: 1, st: s }); SND.play('send'); p2AfterSend(k, s); }
-function p2SendVoice(k) { const s = 2 + R(1, 8); p2Push(k, { o: 1, voice: s }); SND.play('voice', Math.min(2, s / 3)); p2AfterSend(k, 'voz'); }
-function p2PlayVoice(s) { SND.play('voice', Math.min(2.6, s / 2.5)); }
-const p2Wave = n => `<span class="wave">${Array.from({ length: 22 }, (_, i) => `<i style="height:${4 + (phHash(n + '' + i) % 14)}px"></i>`).join('')}</span>`;
+function p2SendVoice() { return toast('As notas de voz estão desativadas. Usa as mensagens de texto.'); }
+function p2PlayVoice() { return toast('Mensagens de voz antigas não podem ser reproduzidas. Usa texto.'); }
 function p2Bub(m, i) {
   const cls = m.o ? 'out' : 'in', tick = m.o ? '<small>✓✓</small>' : `<small>${m.ano || ''}</small>`;
   if (m.st) return `<div class="bub ${cls} stk">${m.st}</div>`;
-  if (m.voice) return `<div class="bub ${cls} vn"><button onclick="p2PlayVoice(${m.voice})">▶</button>${p2Wave(i + m.voice)}<em>0:${String(m.voice).padStart(2, '0')}</em>${tick}</div>`;
+  if (m.voice) return `<div class="bub ${cls}">🔇 Nota de voz antiga indisponível. Usa texto.${tick}</div>`;
   return `<div class="bub ${cls}">${esc(m.txt)}${tick}</div>`;
 }
 chatView = function (k) {
@@ -180,10 +178,10 @@ chatView = function (k) {
   else if ((k === 'unitel' || k === 'darkcell') && G.pacoteAno !== G.ano) quick = `<button class="pbtn" onclick="phoneOpen('darkcell')">📶 Abrir a app DarkCell</button>`;
   const online = p ? (P2.typing === k ? '<span class="typing">a escrever…</span>' : (phHash(k + G.ano) % 3 ? 'online' : 'visto por último hoje')) : 'notificação do serviço';
   const conv = p2Chat(k);
-  return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : (p.g === 'F' || k === 'mae' ? '👩🏿' : '🧑🏿')) : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${online}</div></div>${p ? `<button class="chcall" onclick="callPerson('${k}')" aria-label="Ligar">📞</button>` : ''}</div>
+  return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : (p.g === 'F' || k === 'mae' ? '👩🏿' : '🧑🏿')) : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${online}</div></div>${p ? `<button class="chcall" onclick="callPerson('${k}')" aria-label="Chamada simulada por texto" title="Sem áudio">📝</button>` : ''}</div>
     <div class="chatbg"><div class="chday">Mensagens encriptadas · Fala Já</div>${ms.map(m => `<div class="bub in">${esc(m.txt)}<small>${m.ano}</small></div>`).join('')}${conv.map(p2Bub).join('')}${P2.typing === k ? '<div class="bub in tdots"><i></i><i></i><i></i></div>' : ''}${!ms.length && !conv.length ? '<div class="apnote" style="text-align:center">Diz olá! 👋</div>' : ''}</div>${quick}
     ${p ? `<div class="stkrow">${P2_STICK.map(s => `<button onclick="p2SendSticker('${k}','${s}')">${s}</button>`).join('')}</div>
-    <form class="chin" onsubmit="return p2SendTxt(event,'${k}')"><input id="chIn" data-noic autocomplete="off" maxlength="300" placeholder="Escreve uma mensagem"><button type="button" class="mic" onclick="p2SendVoice('${k}')" aria-label="Nota de voz">🎙️</button><button type="submit" class="snd" aria-label="Enviar">➡️</button></form>
+    <form class="chin" onsubmit="return p2SendTxt(event,'${k}')"><input id="chIn" data-noic autocomplete="off" maxlength="300" placeholder="Escreve uma mensagem de texto"><button type="submit" class="snd" aria-label="Enviar mensagem de texto">➡️</button></form>
     <p class="apnote">A primeira conversa do ano com cada pessoa fortalece a relação. Experimenta pedir ajuda, convidar para a farra ou dizer que tens saudades.</p>` : ''}`;
 };
 
@@ -259,21 +257,23 @@ function p2Pac(id) {
   if (id === 'ilim') { G.pacoteAno = G.ano; fx({ felicidade: 1 }); } else G.dadosCap = (G.dadosCap || 2048) + P.mb;
   toast(`📶 Pacote ${P.t} ativado!`); SND.play('good'); save(); refresh(); renderPhone(true);
 }
-function p2CallMeDialog() {
-  const people = contacts().filter(c => c.call), players = smsThreads();
-  const rows = [...people.map(c => `<button class="crow" onclick="p2CallMe('${c.key}')"><span class="cav">${c.ico}</span><span class="cinfo"><b>${esc(c.nome)}</b><span>Enviar pedido pela rede móvel</span></span><span>›</span></button>`), ...players.map(p => `<button class="crow" onclick="p2CallMe('p${p.num}')"><span class="cav">📶</span><span class="cinfo"><b>${esc(p.nome)}</b><span>Jogador · ${fmtTel(p.num)}</span></span><span>›</span></button>`)];
-  openModal(`<div class="callme"><div style="font-size:34px">📞</div><h3>Pedir uma chamada</h3><p>Escolhe um contacto. O pedido fica na conversa para poderes acompanhar a resposta.</p><div class="clist">${rows.join('') || '<p class="apnote">Ainda não tens contactos disponíveis. Adiciona amigos ou guarda um número na Fala Já.</p>'}</div><div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button></div></div>`);
+function p2TextCallDialog() {
+  const people = contacts().filter(c => c.call), byNum = new Map();
+  smsSavedContacts().forEach(c => byNum.set(c.num, c));
+  smsThreads().forEach(c => { if (!byNum.has(c.num)) byNum.set(c.num, c); });
+  const players = [...byNum.values()];
+  const rows = [...people.map(c => `<button class="crow" onclick="p2TextCall('${c.key}')"><span class="cav">${c.ico}</span><span class="cinfo"><b>${esc(c.nome)}</b><span>Conversa simulada por mensagens · sem áudio</span></span><span>›</span></button>`), ...players.map(c => `<button class="crow" onclick="p2TextCall('p${c.num}')"><span class="cav">📶</span><span class="cinfo"><b>${esc(c.nome)}</b><span>Enviar convite de texto · ${fmtTel(c.num)}</span></span><span>›</span></button>`)];
+  openModal(`<div class="callme"><div style="font-size:34px">💬</div><h3>Chamada de texto</h3><p>Escolhe um contacto. Isto abre uma conversa por mensagens; não usa microfone nem áudio.</p><div class="clist">${rows.join('') || '<p class="apnote">Ainda não tens contactos disponíveis. Adiciona amigos ou guarda um número na Fala Já.</p>'}</div><div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button></div></div>`);
 }
-function p2CallMe(key) {
+function p2TextCall(key) {
   closeModal();
   if (String(key).startsWith('p')) {
     const num = String(key).slice(1);
-    smsSendTxt(num, '📞 Liga-me grátis quando puderes!').then(ok => { if (ok) { phoneApp = 'mensagens'; chatKey = 'p' + num; phoneNavDir = 1; renderPhone(); } });
+    smsSendTxt(num, '📝 Chamada de texto: olá! Queres conversar por mensagens?').then(ok => { if (ok) { phoneApp = 'mensagens'; chatKey = 'p' + num; phoneNavDir = 1; renderPhone(); } });
     return;
   }
-  const person = personByKey(key); if (!person) return toast('Este contacto já não está disponível.');
-  p2Push(key, { o: 1, txt: '📞 Liga-me grátis quando puderes!' }); p2AfterSend(key, 'liga-me');
-  phoneApp = 'mensagens'; chatKey = key; phoneNavDir = 1; renderPhone();
+  if (!personByKey(key)) return toast('Este contacto já não está disponível.');
+  callPerson(key);
 }
 PHONE_VIEWS.darkcell = () => {
   const ilim = G.pacoteAno === G.ano, cap = G.dadosCap || 2048, used = Math.min(cap, G.dadosMB || 0), s = p2Sig();
@@ -286,7 +286,7 @@ PHONE_VIEWS.darkcell = () => {
     + (nv === 'pobre' && !ilim ? '<div class="apwarn">📶 A rede é fraca nas províncias pobres. O Ilimitado 5G melhora o sinal.</div>' : '')
     + (!ilim && used >= cap ? '<div class="apwarn">⚠️ Ficaste sem dados! Compra um pacote.</div>' : '')
     + `<div class="apsec">Pacotes</div><div class="list">${P2_PAC.map(P => btnItem(P.id === 'ilim' ? '🚀' : '📶', P.t + (P.id === 'ilim' && ilim ? ' <span class="tag">ativo</span>' : ''), P.d, P.p.toLocaleString('pt-PT') + ' Kz', `p2Pac('${P.id}')`, P.id === 'ilim' && ilim)).join('')}</div>`
-    + `<div class="apsec">DarkCell Money</div><div class="list">${G.mae.vivo ? btnItem('💸', 'Enviar dinheiro à mãe', 'Transferência por telemóvel', '', "helpParent('mae')") : ''}${G.pai.vivo ? btnItem('💸', 'Enviar dinheiro ao pai', 'Transferência por telemóvel', '', "helpParent('pai')") : ''}${btnItem('📞', 'Pedir uma chamada', 'Envia um pedido real para a conversa do contacto', 'Grátis', 'p2CallMeDialog()')}</div>`;
+    + `<div class="apsec">DarkCell Money</div><div class="list">${G.mae.vivo ? btnItem('💸', 'Enviar dinheiro à mãe', 'Transferência por telemóvel', '', "helpParent('mae')") : ''}${G.pai.vivo ? btnItem('💸', 'Enviar dinheiro ao pai', 'Transferência por telemóvel', '', "helpParent('pai')") : ''}${btnItem('💬', 'Chamada de texto', 'Convida um contacto para uma conversa por mensagens. Sem áudio.', 'Grátis', 'p2TextCallDialog()')}</div>`;
 };
 
 /* =========================================================
@@ -743,7 +743,7 @@ function p2RandomNotif() {
   if (!G || G.tel < 2 || phoneApp || (typeof mode !== 'undefined' && mode !== 'game') || (typeof modalOpen !== 'undefined' && modalOpen) || (typeof panelId !== 'undefined' && panelId) || (typeof dying !== 'undefined' && dying)) return;
   const cs = contacts(), c = cs.length ? pick(cs) : null;
   const opts = [
-    c && (() => { const t = pick(c.key === 'mae' || c.key === 'pai' ? ['Já comeste hoje?', 'Liga-me quando puderes ❤️', 'Não te esqueças de rezar 🙏', 'Vem almoçar no domingo!'] : c.key === 'par' ? ['Saudades tuas 🥰', 'Onde estás? 😘', 'Hoje à noite jantamos juntos?'] : ['Mano, bora à farra sábado? 🎶', 'Viste o golo de ontem?! ⚽', 'Kkkk ainda me estou a rir dessa piada 😂', 'Tens 5 mil emprestado? 😅']); p2Push(c.key, { o: 0, txt: t }); return ['💬', 'Fala Já · ' + p2N1(c.nome), t, () => p2OpenApp('mensagens', c.key)]; }),
+    c && (() => { const t = pick(c.key === 'mae' || c.key === 'pai' ? ['Já comeste hoje?', 'Escreve-me quando puderes ❤️', 'Não te esqueças de rezar 🙏', 'Vem almoçar no domingo!'] : c.key === 'par' ? ['Saudades tuas 🥰', 'Onde estás? 😘', 'Hoje à noite jantamos juntos?'] : ['Mano, bora à farra sábado? 🎶', 'Viste o golo de ontem?! ⚽', 'Kkkk ainda me estou a rir dessa piada 😂', 'Tens 5 mil emprestado? 😅']); p2Push(c.key, { o: 0, txt: t }); return ['💬', 'Fala Já · ' + p2N1(c.nome), t, () => p2OpenApp('mensagens', c.key)]; }),
     () => ['🔥', 'Kuia', 'Há desafios diários novos na comunidade.', () => p2OpenApp('kuia')],
     () => ['🛵', 'Txova', pick(['Fome? Muamba com entrega grátis hoje! 🍲', 'Pizza familiar com 20% de desconto 🍕', 'O teu restaurante favorito está aberto']), () => p2OpenApp('tupuca')],
     () => ['📰', 'Notícias', strip(p2News()[R(0, 3)][1][0]?.t || 'Últimas notícias de Angola'), () => { P2.newsOpen = null; p2OpenApp('noticias'); }],

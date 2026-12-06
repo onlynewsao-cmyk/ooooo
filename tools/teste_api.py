@@ -71,6 +71,8 @@ def main():
     print(f'Teste da API em {BASE}')
     c, d = req('/api/ping')
     ok('ping', c == 200 and d.get('ok'), c)
+    c, d = req('/api/voz', {})
+    ok('endpoint de voz desactivado', c == 410 and not d.get('ok'), (c, d))
     tag = ''.join(random.choice(string.ascii_lowercase) for _ in range(6))
     A, B = J('Teste' + tag[:3] + 'A'), J('Teste' + tag[:3] + 'B')
     for P in (A, B):

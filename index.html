@@ -533,6 +533,17 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 @media (max-width:820px){.ph{height:min(720px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));width:min(372px,96vw);border-radius:42px}.phnav{height:48px}.phscreen{padding-bottom:60px}}
 @media (max-height:560px){.ph{height:calc(100dvh - 12px);border-radius:28px}.phbar{padding-top:7px}.phscreen{padding-top:36px}.ph.m4 .phscreen{padding-top:42px}.phscreen.appv{padding-top:34px}}
 @media (prefers-reduced-motion:reduce){.ph,.phscreen,.phpages,.app i{animation:none!important;transition:none!important}}
+/* Telemóvel flutuante: mantém o mundo e o joystick acessíveis enquanto a personagem usa o aparelho. */
+body.phone-open #phone{pointer-events:none;background:rgba(0,0,0,.12);backdrop-filter:none;animation:none}
+body.phone-open #phone>.ph{pointer-events:auto}
+@media(max-width:820px){
+  body.phone-open #phone{align-items:flex-end;justify-content:flex-end;padding:10px 8px 152px}
+  body.phone-open #phone>.ph{width:min(372px,calc(100vw - 132px));height:min(650px,calc(100dvh - 170px));min-height:min(360px,calc(100dvh - 170px));border-radius:32px}
+}
+@media(max-width:820px) and (max-height:560px){
+  body.phone-open #phone{padding:8px}
+  body.phone-open #phone>.ph{width:min(300px,calc(100vw - 140px));height:calc(100dvh - 16px);min-height:0;border-radius:24px}
+}
 .cred{text-align:center}.cred .logo{font-size:40px;margin:6px 0 10px}
 .cred .who{font-size:13px;letter-spacing:4px;text-transform:uppercase;color:var(--mut);margin-top:16px}
 .cred .who b{display:block;font-size:26px;letter-spacing:2px;color:var(--red);font-weight:900;margin-top:6px}
@@ -1234,57 +1245,6 @@ body.v5photo #modal{z-index:70}
 .v5top b{white-space:nowrap}@media(max-width:560px){.v5top small{display:none}}
 body.v5cine>*:not(#stage):not(#v5cin){visibility:hidden!important}
 
-/* ===== mensagens de voz ===== */
-.mlrow{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:6px;pointer-events:none}
-.mlrow .mlbtn{margin-top:0}
-.vzbtn{position:relative;width:40px;height:36px;border-radius:12px;background:rgba(20,18,28,.88);border:1.5px solid rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}
-.vzbtn .ic{width:19px;height:19px}
-.vzbtn.live{background:linear-gradient(180deg,#ff4d6d,#d61f45);border-color:#ff9db0;animation:vzglow 1.8s ease-in-out infinite}
-@keyframes vzglow{50%{box-shadow:0 0 0 6px rgba(255,77,109,.18),0 4px 14px rgba(0,0,0,.3)}}
-.vzn{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ffd23f;color:#1a1400;font-size:10.5px;font-weight:900;line-height:17px;text-align:center}
-.vzn.hidden{display:none}
-.vzbtn.busy,.vzf.busy{opacity:.5;pointer-events:none}
-#mpForm .vzf{background:#ff4d6d;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
-#mpForm .vzf .ic{width:19px;height:19px}
-.vzauto{display:flex;align-items:center;gap:5px;color:#9ff0b7!important;border-color:rgba(48,209,88,.45)!important}
-.vzauto.off{color:#bbb!important;border-color:rgba(255,255,255,.12)!important}
-.vzauto .ic{width:14px;height:14px}
-#vzRec{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;min-width:min(340px,92vw);padding:12px 16px;border-radius:18px;background:rgba(16,14,22,.97);border:1.5px solid #ff4d6d;box-shadow:0 14px 40px rgba(0,0,0,.55);color:#fff;text-align:center;animation:mlin2 .2s ease-out}
-#vzRec.hidden{display:none}
-#vzRec.cx{border-color:#888;opacity:.85}
-#vzRec.wait{border-color:#ffd23f}#vzRec.wait .vzdot{background:#ffd23f;animation:none}#vzRec.wait .vzlv{opacity:.3}
-.vzr1{display:flex;align-items:center;gap:8px;justify-content:center}
-.vzr1 b{font-size:20px;font-variant-numeric:tabular-nums}.vzr1 small{color:#888;font-size:12px}
-.vzdot{width:12px;height:12px;border-radius:50%;background:#ff2d55;animation:livep 1.2s infinite;box-shadow:0 0 0 0 rgba(255,45,85,.7)}
-.vzlv{display:flex;align-items:center;gap:2px;height:26px;margin-left:8px}
-.vzlv i{width:3px;height:3px;border-radius:2px;background:#ff8fa3;transition:height .08s}
-.vzr2{font-size:12px;color:#bbb;margin-top:6px}
-#vzRec.cx .vzr2{color:#ff9db0;font-weight:800}
-.vzr3{display:flex;gap:8px;justify-content:center;margin-top:10px}.vzr3.hidden{display:none}
-.vzr3 button{display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;font-weight:800;font-size:13px}
-.vzr3 .vzc{background:rgba(255,255,255,.1);color:#ddd}.vzr3 .vzs{background:#ffd23f;color:#1a1400}
-.vzr3 .ic{width:16px;height:16px}
-body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1.12)}
-.mll.vzl{padding:5px 8px}
-.vzw{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;padding:2px 4px 2px 2px;border-radius:20px;background:rgba(255,255,255,.07)}
-.vzw .vzp{width:28px;height:28px;border-radius:50%;background:#ffd23f;color:#1a1400;display:grid;place-items:center;flex:none}
-.vzw .vzp .ic{width:14px;height:14px}
-.vzw .vzb{--p:0%;position:relative;display:flex;align-items:center;gap:2px;height:22px}
-.vzw .vzb i{width:3px;border-radius:2px;background:rgba(255,255,255,.45)}
-.vzw .vzb::after{content:'';position:absolute;inset:0;width:var(--p);background:linear-gradient(90deg,rgba(255,210,63,.55),rgba(255,210,63,.55));mix-blend-mode:screen;border-radius:3px;pointer-events:none}
-.vzw small{font-size:11px;color:#bbb;font-variant-numeric:tabular-nums}
-.vzw .vzm{width:22px;height:22px;border-radius:50%;color:#888;display:grid;place-items:center}
-.vzw .vzm .ic{width:12px;height:12px}
-.vzw.new .vzp{animation:vzglow 1.4s infinite;background:#ff4d6d;color:#fff}
-.vzw.play .vzp{background:#30d158;color:#04200d}
-.vzw.load .vzp{opacity:.6}
-.vzw.exp{opacity:.45}.vzw.exp small::after{content:' · expirou'}
-.vzw.mut{opacity:.4}.vzw.mut small::after{content:' · silenciado'}
-.nvz{display:none;width:15px;height:15px;margin-right:3px;color:#ff4d6d;animation:nmus .8s ease-in-out infinite}
-.nvz .ic{width:15px;height:15px}
-.ntag.talk .nvz{display:inline-block}
-.ntag.talk .nnick{box-shadow:0 0 0 2px #ff4d6d}
-@media (max-width:820px){.vzbtn{width:38px;height:34px}#vzRec{bottom:auto;top:calc(86px + env(safe-area-inset-top,0px))}}
 .mlh b,.mlon{white-space:nowrap}
 </style>
 </head>
@@ -1468,7 +1428,7 @@ body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1
 <script src="vida5.js"></script>
 <script src="bwe.js"></script>
 <script src="trends.js"></script>
-<script src="voz.js"></script>
+
 <script src="vida6.js"></script>
 <script src="vida6ev.js"></script>
 <script src="jogos7.js"></script>

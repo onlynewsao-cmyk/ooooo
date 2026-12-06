@@ -6,7 +6,7 @@
 
 Cada robô tem uma personalidade (trabalhador, social, ladrão, polícia, estudante, festeiro) e faz o que um
 jogador real faz: anda pelas ruas de Luanda, entra em sítios (restaurante, banco, igreja…), dança e faz gestos,
-conduz, ouve rádio, conversa no chat (todos / perto / grupo), manda e ouve MENSAGENS DE VOZ na mesma sala,
+conduz, ouve rádio, conversa no chat de texto (todos / perto / grupo; voz desactivada),
 rouba, é perseguido e preso pela polícia, paga fiança, faz amigos, acena, oferece presentes, vê perfis,
 cria e entra em grupos, candidata-se e vota nas eleições, manda dedicatórias à rádio, publica anúncios e grava
 o progresso. No fim verifica as regras do mundo multijogador e mede o desempenho de cada parte.
@@ -55,12 +55,6 @@ def look():
     return c
 
 
-def fake_webm(seg):
-    """Áudio falso com cabeçalho EBML (WebM) e tamanho realista para `seg` segundos (~12 kbit/s Opus)."""
-    n = max(800, int(seg * 1500))
-    return b'\x1a\x45\xdf\xa3' + os.urandom(n - 4)
-
-
 def conn(u=None):
     u = u or U
     C = http.client.HTTPSConnection if u.scheme == 'https' else http.client.HTTPConnection
@@ -77,10 +71,8 @@ def pers():
 
 
 def worker(k, n, q, bar, T0):
-    import base64
     S = {'ep': defaultdict(lambda: {'n': 0, 'lat': [], 'codes': Counter(), 'falha': Counter()}),
-         'exc': Counter(), 'sent_chat': [], 'seen_chat': defaultdict(set), 'final_sh': {}, 'vz_sent': [], 'vz_seen': defaultdict(set),
-         'vz_ouvir': Counter(), 'vis': defaultdict(list), 'shards_max': 0, 'online_max': 0, 'presos': 0, 'crimes_ok': 0,
+         'exc': Counter(), 'sent_chat': [], 'seen_chat': defaultdict(set), 'final_sh': {}, 'vis': defaultdict(list), 'shards_max': 0, 'online_max': 0, 'presos': 0, 'crimes_ok': 0,
          'grupos': 0, 'votos': 0, 'amigos': 0, 'emotes': 0, 'perfis': 0, 'inside_vis': [], 'mute': 0, 'acts': Counter(), 'regs': 0}
     L = threading.Lock()
 
@@ -134,7 +126,7 @@ def worker(k, n, q, bar, T0):
         em_ate, em = 0, None
         nxt = Counter()   # próximo instante permitido para cada ação
         now0 = time.time()
-        for a in ('chat', 'voz', 'crime', 'social', 'amigo', 'grupo', 'pol', 'ded', 'ad', 'save', 'perfil'):
+        for a in ('chat', 'crime', 'social', 'amigo', 'grupo', 'pol', 'ded', 'ad', 'save', 'perfil'):
             nxt[a] = now0 + random.uniform(2, 25)
         seen = {}          # id -> (x, z, wl, room)
         end = t0 + DUR
@@ -189,13 +181,7 @@ def worker(k, n, q, bar, T0):
                     if d.get('mute'): S['mute'] += 1
                 for m in d.get('chat') or []:
                     since = max(since, m.get('id', 0))
-                    with L:
-                        S['seen_chat'][me].add(m.get('id'))
-                        if m.get('vz') and m.get('uid') != me:
-                            S['vz_seen'][me].add(m['vz']['id'])
-                    if m.get('vz') and m.get('uid') != me and random.random() < .5:
-                        st2, d2 = call(cc, '/api/voz', {'op': 'ouvir', 'id': m['vz']['id']}, tok, sh)
-                        with L: S['vz_ouvir']['ok' if d2.get('ok') and d2.get('a') else re.sub(r'\d+', '#', str(d2.get('erro')))[:60]] += 1
+                    with L: S['seen_chat'][me].add(m.get('id'))
                 for e in d.get('ev') or []:
                     if e.get('t') == 'preso':
                         with L: S['presos'] += 1
@@ -214,12 +200,6 @@ def worker(k, n, q, bar, T0):
                     st2, d2 = call(cc, '/api/chat', {'txt': txt, 'scope': sc}, tok, sh)
                     if d2.get('ok') and d2.get('msg') and sc == 'todos':
                         with L: S['sent_chat'].append((d2['msg']['id'], sh, me, now))
-                elif now > nxt['voz'] and room != 'rua' and any(v[3] == room for v in seen.values()):
-                    nxt['voz'] = now + random.uniform(20, 50)
-                    seg = round(random.uniform(1.5, 12), 1)
-                    st2, d2 = call(cc, '/api/voz', {'op': 'enviar', 'mime': 'audio/webm;codecs=opus', 'a': base64.b64encode(fake_webm(seg)).decode(), 'dur': seg, 'scope': 'sala'}, tok, sh)
-                    if d2.get('ok'):
-                        with L: S['vz_sent'].append((d2['msg']['vz']['id'], sh, room, me, d2.get('ouvintes', 0), now))
                 elif p == 'ladrao' and now > nxt['crime'] and room == 'rua':
                     nxt['crime'] = now + random.uniform(9, 20)
                     perto = [i for i, v in seen.items() if (v[0] - x) ** 2 + (v[1] - z) ** 2 < 4 ** 2]
@@ -307,8 +287,8 @@ def worker(k, n, q, bar, T0):
     # serializar
     ep = {k_: {'n': v['n'], 'lat': v['lat'], 'codes': dict(v['codes']), 'falha': dict(v['falha'])} for k_, v in S['ep'].items()}
     S2 = dict(S); S2['ep'] = ep; S2['seen_chat'] = {k_: list(v) for k_, v in S['seen_chat'].items()}
-    S2['vz_seen'] = {k_: list(v) for k_, v in S['vz_seen'].items()}; S2['vis'] = dict(S['vis'])
-    for k_ in ('exc', 'vz_ouvir', 'acts'):
+    S2['vis'] = dict(S['vis'])
+    for k_ in ('exc', 'acts'):
         S2[k_] = dict(S[k_])
     q.put(S2)
 
@@ -351,11 +331,10 @@ if __name__ == '__main__':
     for m, v in rec.most_common(14):
         print(f'  {v:6}  {m}')
     # ---- regras do mundo ----
-    final_sh = {}; seen = defaultdict(set); vz_seen = defaultdict(set)
+    final_sh = {}; seen = defaultdict(set)
     for r in R:
         final_sh.update({int(k): v for k, v in r['final_sh'].items()})
         for k_, v in r['seen_chat'].items(): seen[int(k_)] |= set(v)
-        for k_, v in r['vz_seen'].items(): vz_seen[int(k_)] |= set(v)
     sent = [m for r in R for m in r['sent_chat']]
     # entrega do chat 'todos': quem estava na mesma cidade e ligado até ao fim deve ver a mensagem
     deliv = []
@@ -366,9 +345,6 @@ if __name__ == '__main__':
         alvo = [u for u, s in final_sh.items() if s == sh and u != uid]
         if alvo:
             deliv.append(sum(1 for u in alvo if mid in seen[u]) / len(alvo))
-    vzs = [m for r in R for m in r['vz_sent']]
-    vz_ouv = Counter(); [vz_ouv.update(r['vz_ouvir']) for r in R]
-    rec_vz = [sum(1 for u in vz_seen if m[0] in vz_seen[u]) for m in vzs]
     vis = defaultdict(list)
     for r in R:
         for k_, v in r['vis'].items(): vis[k_] += v
@@ -379,15 +355,14 @@ if __name__ == '__main__':
     print(f'  jogadores visíveis por resposta: rua média {sum(vis["rua"]) / max(1, len(vis["rua"])):.1f} (máx {max(vis["rua"] or [0])}), '
           f'dentro de salas média {sum(vis["sala"]) / max(1, len(vis["sala"])):.1f}')
     print(f'  chat "todos": {len(sent)} mensagens, entrega média na mesma cidade = {100 * sum(deliv) / max(1, len(deliv)):.1f}%')
-    print(f'  voz: {len(vzs)} mensagens enviadas em salas, ouvintes médios = {sum(m[4] for m in vzs) / max(1, len(vzs)):.1f}, '
-          f'recebidas por outros robôs (média) = {sum(rec_vz) / max(1, len(rec_vz)):.1f}, ouvir = {dict(vz_ouv)}')
+    print('  voz: desactivada; o teste cobre somente chat de texto')
     print(f'  crimes com êxito {sum(r["crimes_ok"] for r in R)} · presos pela polícia {sum(r["presos"] for r in R)} · grupos criados {sum(r["grupos"] for r in R)}'
           f' · votos {sum(r["votos"] for r in R)} · amizades {sum(r["amigos"] for r in R)} · perfis vistos {sum(r["perfis"] for r in R)} · gestos/danças {sum(r["emotes"] for r in R)}'
           f' · silenciados pelo filtro {sum(r["mute"] for r in R)} respostas')
     if OUT:
         json.dump({'N': N, 'DUR': DUR, 'pedidos': len(allat), 'rps': len(allat) / DUR, 'p50': pct(allat, .5), 'p95': pct(allat, .95), 'p99': pct(allat, .99),
                    'e5xx': n5, 'exc': dict(exc), 'online': onmax, 'cidades': dict(cidades), 'shmax': shmax,
-                   'chat_entrega': 100 * sum(deliv) / max(1, len(deliv)), 'vz': len(vzs), 'vz_ouvir': dict(vz_ouv),
+                   'chat_entrega': 100 * sum(deliv) / max(1, len(deliv)), 'voz': 'desactivada',
                    'ep': {k_: {'n': e['n'], 'p50': pct(sorted(e['lat']), .5), 'p95': pct(sorted(e['lat']), .95), 'falha': dict(e['falha'].most_common(5))} for k_, e in ep.items()}},
                   open(OUT, 'w'), ensure_ascii=False, indent=1)
     n429 = sum(v for e in ep.values() for c, v in e['codes'].items() if int(c) == 429)

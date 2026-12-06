@@ -23,8 +23,8 @@ const V6_RT = [
       ['Explicar que ainda não tens BI', 'Vais à esquadra', () => { if (G.vr) G.vr.energia = Math.max(0, G.vr.energia - 20); return '🚓 Passaste a tarde na esquadra até alguém confirmar quem eras. Trata do BI no SIAC (Mutamba)! ' + fx({ felicidade: -6 }); }],
       ['Fugir a correr', '50/50', () => chance(.5) ? '🏃 Fugiste por um beco. Ninguém te seguiu… desta vez. ' + fx({ karma: -2, saude: -1 }) : '🏃 Apanharam-te logo na esquina. Multa de 10.000 Kz por desobediência. ' + (v6Multa(10000, 'Desobediência numa rusga'), fx({ felicidade: -6, karma: -2 }))],
     ] }) },
-  { w: 2, cond: () => G.tel >= 1 && (parentsAlive() || v6G().famRep > 30), ev: () => { const q = parentsAlive() ? (G.mae.vivo ? 'A tua mãe' : 'O teu pai') : v6Fam().replace(/^./, c => c.toUpperCase()); return { ico: '📱', t: 'Mensagem da família', txt: () => `${q} mandou mensagem: "Filho(a), manda só um saldo de 2.000 que o meu acabou. Preciso de ligar para a tua tia na província."`, ch: [
-      ['Mandar 2.000 Kz de saldo', 'Família é família', () => { v6G().famRep = clamp(v6G().famRep + 3); ['pai', 'mae'].forEach(k => { if (G[k].vivo) G[k].rel = clamp(G[k].rel + 3); }); return v6Pay(2000, '📲 Mandaste o saldo. Recebeste uma mensagem de voz cheia de bênçãos. ' + fx({ karma: 2, felicidade: 2 })); }],
+  { w: 2, cond: () => G.tel >= 1 && (parentsAlive() || v6G().famRep > 30), ev: () => { const q = parentsAlive() ? (G.mae.vivo ? 'A tua mãe' : 'O teu pai') : v6Fam().replace(/^./, c => c.toUpperCase()); return { ico: '📱', t: 'Mensagem da família', txt: () => `${q} mandou mensagem: "Filho(a), manda só um saldo de 2.000 que o meu acabou. Preciso de mandar um SMS à tua tia na província."`, ch: [
+      ['Mandar 2.000 Kz de saldo', 'Família é família', () => { v6G().famRep = clamp(v6G().famRep + 3); ['pai', 'mae'].forEach(k => { if (G[k].vivo) G[k].rel = clamp(G[k].rel + 3); }); return v6Pay(2000, '📲 Mandaste o saldo. Recebeste uma mensagem cheia de bênçãos. ' + fx({ karma: 2, felicidade: 2 })); }],
       ['Mandar 500 Kz', 'O que dá', () => v6Pay(500, '📲 Mandaste 500. "Obrigado, filho(a), Deus te pague." ' + fx({ karma: 1 }))],
       ['Dizer que também estás sem saldo', '', () => { v6G().famRep = clamp(v6G().famRep - 2); return 'Ficou um silêncio no Fala Já… ' + fx({ karma: -1 }); }],
     ] }; } },
@@ -43,9 +43,9 @@ const V6_RT = [
       ['Ir buscar ao chafariz com bidões', 'Cansa', () => { v6G().hoje.agua = false; if (G.vr) G.vr.energia = Math.max(0, G.vr.energia - 15); return '🪣 Carregaste bidões de 20 litros na cabeça, como toda a gente do bairro. ' + fx({ saude: 1, felicidade: -2 }); }],
       ['Ficar sem banho hoje', '', () => '😬 Desodorizante e boa sorte. ' + fx({ aparencia: -2, felicidade: -1 })],
     ] }) },
-  { w: 1, cond: () => G.tel >= 2 && v6Rua(), ev: () => ({ ico: '📱', t: '"Empresta só o telefone"', txt: () => 'Um jovem bem vestido aproxima-se: "Mano, desculpa, o meu telefone morreu. Empresta só para fazer uma chamada rápida à minha mãe?"', ch: [
+  { w: 1, cond: () => G.tel >= 2 && v6Rua(), ev: () => ({ ico: '📱', t: '"Empresta só o telefone"', txt: () => 'Um jovem bem vestido aproxima-se: "Mano, desculpa, o meu telefone morreu. Empresta só para mandar um SMS rápido à minha mãe?"', ch: [
       ['Emprestar', 'Confiar', () => { if (chance(.4)) { G.tel = Math.max(1, G.tel - 1); return '🏃 Fez a "chamada"… a correr para o fim da rua! Perdeste o telemóvel bom (ficaste com um velhinho). ' + fx({ felicidade: -12 }); } return 'Fez mesmo a chamada e agradeceu. Ainda há gente boa! ' + fx({ karma: 3 }); }],
-      ['Ligar tu e pôr em alta voz', 'Esperto', () => 'Ligaste tu e passaste a chamada em alta voz. Ele desistiu logo… ' + fx({ inteligencia: 1 })],
+      ['Escrever tu o SMS à mãe', 'Esperto', () => 'Escreveste tu o SMS à mãe com ele ao lado. Ele desistiu logo… ' + fx({ inteligencia: 1 })],
       ['Dizer que não', '', () => 'Seguiste caminho com o telefone bem guardado.'],
     ] }) },
   { w: 1, cond: () => G.tel >= 1 && G.idade >= 16, ev: () => ({ ico: '✉️', t: 'SMS: "Parabéns, ganhou!"', txt: () => 'SMS de um número estranho: "PARABÉNS! Ganhou 5.000.000 Kz na promoção DarkCell. Para levantar envie 5.000 Kz de saldo para este número."', ch: [

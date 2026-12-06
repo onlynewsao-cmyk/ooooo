@@ -112,7 +112,7 @@ http {{
       proxy_pass http://pe_n1;
       {PROXY}
     }}
-    location ~ ^/api/(mp|chat|ded|crime|prender|fianca|amigos|grupo|social|voz|ads/new)$ {{
+    location ~ ^/api/(mp|chat|ded|crime|prender|fianca|amigos|grupo|social|ads/new)$ {{
       limit_req zone=jogador burst=20 nodelay;
       limit_req zone=ip burst=2000 nodelay;
       proxy_pass http://$pe_node;
