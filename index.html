@@ -1376,9 +1376,9 @@ body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1
       <div class="hello" id="hello"></div>
       <div class="menu">
         <button class="btn btn-yel hidden mbig" id="btnContinue" onclick="continueGame()"><svg><use href="#icPlay"/></svg>Continuar vida</button>
-        <button class="btn btn-pri mbig" onclick="newLifeFlow()"><svg><use href="#icPlus"/></svg>Nova vida</button>
+        <button class="btn btn-pri mbig" id="btnNewLife" onclick="newLifeFlow()"><svg><use href="#icPlus"/></svg>Nova vida</button>
         <div class="mgrid">
-          <button class="mtile" onclick="openCreator('edit')"><svg><use href="#icUser"/></svg><span>Avatar</span></button>
+          <button class="mtile" id="btnAvatar" onclick="openCreator('edit')"><svg><use href="#icUser"/></svg><span>Avatar</span></button>
           <button class="mtile" onclick="showPastLives()"><svg><use href="#icBook"/></svg><span>Vidas</span></button>
           <button class="mtile" onclick="showHelp()"><svg><use href="#icHelp"/></svg><span>Como jogar</span></button>
           <button class="mtile" onclick="showCredits()"><svg><use href="#icStar"/></svg><span>Créditos</span></button>

@@ -1376,9 +1376,9 @@ body.vz-rec .vzbtn,body.vz-rec #mpForm .vzf{background:#ff2d55;transform:scale(1
       <div class="hello" id="hello"></div>
       <div class="menu">
         <button class="btn btn-yel hidden mbig" id="btnContinue" onclick="continueGame()"><svg><use href="#icPlay"/></svg>Continuar vida</button>
-        <button class="btn btn-pri mbig" onclick="newLifeFlow()"><svg><use href="#icPlus"/></svg>Nova vida</button>
+        <button class="btn btn-pri mbig" id="btnNewLife" onclick="newLifeFlow()"><svg><use href="#icPlus"/></svg>Nova vida</button>
         <div class="mgrid">
-          <button class="mtile" onclick="openCreator('edit')"><svg><use href="#icUser"/></svg><span>Avatar</span></button>
+          <button class="mtile" id="btnAvatar" onclick="openCreator('edit')"><svg><use href="#icUser"/></svg><span>Avatar</span></button>
           <button class="mtile" onclick="showPastLives()"><svg><use href="#icBook"/></svg><span>Vidas</span></button>
           <button class="mtile" onclick="showHelp()"><svg><use href="#icHelp"/></svg><span>Como jogar</span></button>
           <button class="mtile" onclick="showCredits()"><svg><use href="#icStar"/></svg><span>Créditos</span></button>
@@ -6366,6 +6366,7 @@ const NIV_M = [1, 1.8, 3, 4.8, 7.5];
 /* ---------------- ESTADO ---------------- */
 let G = null, USER = null;
 let meta = { karmaBonus: 0, vidas: [] };
+let PENDING_REBIRTH = null;
 function clearCareerSocialSimulation(game) {
   if (!game || typeof game !== 'object') return false;
   let changed = false;
@@ -6407,6 +6408,56 @@ function clearCareerSocialSimulation(game) {
   }
   return changed;
 }
+function cloneLifeData(value) {
+  try { return JSON.parse(JSON.stringify(value)); } catch (e) { return null; }
+}
+function applyRebirthCarryover(previous, identity, freshState) {
+  const old = cloneLifeData(previous), fresh = cloneLifeData(freshState);
+  if (!old || !fresh) return false;
+  const oldLog = Array.isArray(old.log) ? old.log : [], newLog = Array.isArray(fresh.log) ? fresh.log : [];
+  const isNewCharacter = !!(identity && identity.nova);
+  const freshAppearance = fresh.stats && fresh.stats.aparencia;
+  const oldAppearance = old.stats && old.stats.aparencia;
+  G = Object.assign({}, fresh, old);
+  // Só uma personagem nova troca a família de origem; a mesma conserva a sua origem.
+  if (isNewCharacter) {
+    ['cidade', 'classe', 'pai', 'mae', 'irmaos', 'origem', 'fundo'].forEach(k => {
+      if (fresh[k] !== undefined) G[k] = cloneLifeData(fresh[k]);
+    });
+  }
+  G.idade = 16;
+  G.ano = fresh.ano || new Date().getFullYear();
+  G.nome = String(identity && identity.nome || old.nome || fresh.nome).trim().replace(/\s+/g, ' ').slice(0, 24) || fresh.nome;
+  G.avatar = cloneLifeData(identity && identity.avatar || old.avatar || fresh.avatar) || {};
+  G.genero = G.avatar.genero || (identity && identity.genero) || old.genero || fresh.genero;
+  G.avatar.genero = G.genero;
+  G.stats = Object.assign({}, fresh.stats || {}, old.stats || {}, {
+    aparencia: identity && identity.nova ? (freshAppearance == null ? oldAppearance : freshAppearance) : (oldAppearance == null ? freshAppearance : oldAppearance)
+  });
+  // Casa dos pais/rua e serviços associados pertencem à vida antiga; imóveis próprios e arrendamentos mantêm-se.
+  if (isNewCharacter && (!old.casa || old.casa.tipo === 'pais' || old.casa.tipo === 'rua')) {
+    G.casa = cloneLifeData(fresh.casa || { tipo: 'rua' });
+    if (G.v6 && typeof G.v6 === 'object') G.v6.casa = { luz: 'ende', agua: 'epal', coz: 'gas', tv: 0, net: 0, ger: 0, filtro: 0, solar: 0, contador: 0, mosq: 0 };
+  }
+  // Reputação e luto são específicos da família de origem.
+  if (isNewCharacter && G.v6 && typeof G.v6 === 'object') { G.v6.famRep = 60; G.v6.obito = 0; }
+  G.v = 2; G.vivo = true; G.preso = 0; G.acoes = 4; G.semApelidos = 1;
+  const rebirthLog = isNewCharacter ? newLog : [{ idade: G.idade, ano: G.ano, e: [] }];
+  G.log = oldLog.concat(rebirthLog).slice(-110);
+  // Contactos da família de origem antiga não transitam para uma personagem nova.
+  if (isNewCharacter && Array.isArray(G.inbox)) G.inbox = G.inbox.filter(m => !m || !/^(pai|mae|i\d+)$/.test(String(m.key || '')));
+  if (isNewCharacter) delete G.telDia; // chamadas diárias aos pais da origem antiga
+  G.msgAno = {}; G.comidaAno = 0; G.musicaAno = false; G.noticiasAno = false;
+  delete G._death;
+  // O estado antigo já contém o património integral; não somar outra vez a herança de 12%.
+  if (meta && typeof meta === 'object') { meta.heranca = 0; meta.herancaDe = null; }
+  clearCareerSocialSimulation(G);
+  addLog(isNewCharacter
+    ? '☯️ Renasceste como uma nova personagem. Mudaram a identidade e a família de origem; património, bens, carreira, estudos, conquistas e relações foram preservados.'
+    : '☯️ Continuaste como a mesma personagem e mantiveste a tua família de origem. Património, carreira, estudos, conquistas e relações foram preservados.', 'gold');
+  PENDING_REBIRTH = null;
+  return true;
+}
 const saveMeta = () => { if (G && G.vivo) clearCareerSocialSimulation(G); Acc.persist(G && G.vivo ? G : null, meta); };
 const save = () => { if (G && G.vivo) { clearCareerSocialSimulation(G); Acc.persist(G, meta); } };
 const cid = () => PROVINCIAS.find(p => p.n === G.cidade.prov) || PROVINCIAS[0];
@@ -6419,12 +6470,12 @@ function wpick(arr, wf) { const t = arr.reduce((s, x) => s + wf(x), 0); let r = 
 const PROF_GEN = { Zungueira: 'Zungueiro', Desempregado: 'Desempregada', 'Lavador de carros': 'Lavadora de carros', 'Camponês': 'Camponesa', Pedreiro: 'Pedreira', 'Vendedora no mercado': 'Vendedor no mercado', 'Mecânico': 'Mecânica', Cabeleireira: 'Cabeleireiro', Professora: 'Professor', Enfermeiro: 'Enfermeira', 'Funcionária pública': 'Funcionário público', 'Bancário': 'Bancária', 'Médica': 'Médico', 'Engenheiro petrolífero': 'Engenheira petrolífera', 'Empresário': 'Empresária', Advogada: 'Advogado', 'Diretor de banco': 'Diretora de banco', Ministra: 'Ministro', 'Magnata do petróleo': 'Magnata do petróleo', Deputado: 'Deputada', 'Empresária de diamantes': 'Empresário de diamantes' };
 const PROF_FEM8 = new Set(['Zungueira', 'Vendedora no mercado', 'Cabeleireira', 'Professora', 'Funcionária pública', 'Médica', 'Advogada', 'Ministra', 'Empresária de diamantes']);
 function profGen(p, g) { const fem = PROF_FEM8.has(p); if ((g === 'F') === fem || !PROF_GEN[p]) return p; return PROF_GEN[p]; }
-function newLife() {
-  const kb = meta.karmaBonus || 0, av = USER.avatar;
+function newLife(persona, previousLife) {
+  const kb = meta.karmaBonus || 0, av = persona && persona.avatar ? persona.avatar : USER.avatar;
   const prov = wpick(PROVINCIAS, p => p.w);
   const cls = wpick(CLASSES, c => c.w * Math.pow(1.13, kb * (CLASSES.indexOf(c) - 1.4)));
   const ci = CLASSES.indexOf(cls);
-  const nome = (USER.nome || '').trim().replace(/\s+/g, ' ').slice(0, 24) || 'Kamba'; // o nome/nickname tal como o jogador escreveu
+  const nome = String(persona && persona.nome || USER.nome || '').trim().replace(/\s+/g, ' ').slice(0, 24) || 'Kamba'; // nome da personagem; a conta mantém o seu nickname próprio
   const stats = { saude: R(55, 85), felicidade: R(60, 85), inteligencia: R(30, 60), aparencia: R(40, 70), fama: 0, karma: 50 };
   for (const k in cls.stat) stats[k] += cls.stat[k];
   for (const k in stats) if (k !== 'fama') stats[k] = clamp(stats[k] + (k === 'karma' ? Math.round(kb / 2) : Math.round(kb * .7)));
@@ -6495,8 +6546,9 @@ function newLife() {
     G.stats.fama = Math.max(G.stats.fama, 20);
     addLog('👑 <b>És o Criador do Próxima Encarnação!</b> A cidade recebe-te de braços abertos: vivenda mobilada em Talatona, todos os 18 veículos do catálogo, Lumi 17 Pro Max e 5 quatrilhões de kwanzas — kumbu infinito. Vês as denúncias no painel (Menu → 🛡️), viajas instantaneamente e nada te toca.', 'gold');
   }
+  if (previousLife && !applyRebirthCarryover(previousLife, persona, G)) throw new Error('Não foi possível recuperar o percurso da vida anterior.');
   save();
-  return { prov, cls, tal, pai, mae, irmaos, inf, rua, fundo };
+  return { prov, cls, tal, pai, mae, irmaos, inf, rua, fundo, reborn: !!previousLife, novaPersonagem: !!(persona && persona.nova) };
 }
 /* Infância resumida: escola, notas, poupança e primeiros amigos (a vida jogável começa aos 16) */
 function infancia(cls, ci, tal, prov) {
@@ -10478,7 +10530,7 @@ function drawMinimap() {
    PRÓXIMA ENCARNAÇÃO — Interface
    ========================================================= */
 let panelId = null, panelTab = {}, busy = false, modalOpen = false, phoneApp = null;
-let regData = null, crAv = null, crMode = 'reg', crAge = 25, crTouchedG = false;
+let regData = null, crAv = null, crName = '', crMode = 'reg', crAge = 25, crTouchedG = false;
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function showOv(id) { ['ovTitle', 'ovCreate', 'hud', 'death'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); }
@@ -10505,10 +10557,11 @@ const myShot = () => G ? avatarShot(playerCfg()) : '';
    CONTA: ENTRAR / CRIAR
    ========================================================= */
 function setSession(r) {
-  USER = r.user; meta = r.meta || { karmaBonus: 0, vidas: [] }; if (!meta.vidas) meta.vidas = [];
+  USER = r.user; meta = r.meta || { karmaBonus: 0, vidas: [] }; if (!Array.isArray(meta.vidas)) meta.vidas = [];
   if (typeof welcomeLoginBegin === 'function') welcomeLoginBegin();
-  G = r.save && r.save.v === 2 && r.save.vivo ? r.save : null;
-  if (G && !G.semApelidos) { // vidas antigas: tirar os sobrenomes automáticos
+  G = r.save && r.save.v === 2 ? r.save : null;
+  PENDING_REBIRTH = G && !G.vivo ? { game: cloneLifeData(G), death: null } : null;
+  if (G && G.vivo && !G.semApelidos) { // vidas antigas: tirar os sobrenomes automáticos
     const first = (USER.nome || '').trim().split(/\s+/)[0];
     if (first && semApelido(G.nome) === first) G.nome = USER.nome.trim().replace(/\s+/g, ' ').slice(0, 24);
     const fix = o => { if (o && o.nome) o.nome = semApelido(o.nome); };
@@ -10516,7 +10569,7 @@ function setSession(r) {
     ['irmaos', 'amigos', 'filhos', 'ex', 'familia'].forEach(k => Array.isArray(G[k]) && G[k].forEach(fix));
     G.semApelidos = 1;
   }
-  if (G && clearCareerSocialSimulation(G)) save();
+  if (G && clearCareerSocialSimulation(G) && G.vivo) save();
 }
 function goTitle() {
   mode = 'title'; curScene = showScene; layoutTitle(); showOv('ovTitle'); closePanel(); closePhone(); closeModal();
@@ -10527,9 +10580,16 @@ function goTitle() {
   $('#ovTitle').classList.toggle('auth', !logged);
   $('#aMode').innerHTML = Acc.online ? '<svg style="width:14px;height:14px;color:#2ecc71"><use href="#icShield"/></svg> A tua conta e as tuas vidas ficam guardadas na nuvem.' : 'Modo local — a conta fica guardada neste navegador.';
   if (logged) {
-    let im = ''; try { if (USER.avatar && USER.avatar.genero) im = avatarShot(avatarCfg(USER.avatar, 'casual', G ? Math.max(16, G.idade) : 25), '#1c1a22', true); } catch (e) { }
-    $('#hello').innerHTML = `<div class="hav">${im ? `<img src="${im}" alt="">` : ''}<div><big>Olá, ${esc(USER.nome)}</big>${G ? `A viver como <b>${esc(G.nome)}</b> · ${G.idade} anos` : 'Pronto(a) para começar uma nova vida?'}</div></div>`;
+    const activeAvatar = G && G.avatar ? G.avatar : USER.avatar;
+    let im = ''; try { if (activeAvatar && activeAvatar.genero) im = avatarShot(avatarCfg(activeAvatar, 'casual', G ? Math.max(16, G.idade) : 25), '#1c1a22', true); } catch (e) { }
+    const status = !G ? 'Pronto(a) para começar uma nova vida?' : G.vivo
+      ? `A viver como <b>${esc(G.nome)}</b> · ${G.idade} anos`
+      : `A vida de <b>${esc(G.nome)}</b> terminou. Escolhe como continuar.`;
+    $('#hello').innerHTML = `<div class="hav">${im ? `<img src="${im}" alt="">` : ''}<div><big>Olá, ${esc(USER.nome)}</big>${status}</div></div>`;
     $('#btnContinue').classList.toggle('hidden', !G);
+    $('#btnContinue').textContent = G && !G.vivo ? '☯ Escolher encarnação' : '▶ Continuar vida';
+    $('#btnNewLife').classList.toggle('hidden', !!(G && G.vivo));
+    $('#btnAvatar').classList.toggle('hidden', !!(G && G.vivo));
   }
 }
 /* ---------------- CAPTCHA anti-robô (verificado no servidor) ---------------- */
@@ -10578,7 +10638,7 @@ function regNext(e) {
 }
 async function doLogout() {
   if (!confirm('Terminar sessão? A tua vida fica guardada na conta.')) return;
-  save(); await Acc.logout(); USER = null; G = null; meta = { karmaBonus: 0, vidas: [] }; goTitle(); authTab('login');
+  save(); await Acc.logout(); USER = null; G = null; PENDING_REBIRTH = null; meta = { karmaBonus: 0, vidas: [] }; goTitle(); authTab('login');
 }
 
 /* ---------------- CRIADOR DE AVATAR ---------------- */
@@ -10601,12 +10661,20 @@ function crFixGender(a) {
   a.acess = Array.isArray(a.acess) ? a.acess.filter(x => G2.acess.includes(x)) : d.acess.slice();
 }
 function openCreator(m) {
+  if (m === 'edit' && G && G.vivo) { toast('O avatar só pode ser alterado depois do fim da vida atual.'); return; }
+  if (m === 'edit' && G && !G.vivo) m = 'rebirth';
+  if (m === 'rebirth' && (!G || G.vivo)) { toast('A criação de uma nova personagem só fica disponível depois do fim da vida.'); return; }
+  if (m !== 'reg' && !USER) return;
   crMode = m; crAge = 25; crTouchedG = m === 'edit'; crTab = 'corpo';
   const g = chance(.5) ? 'M' : 'F';
   const def = Object.assign({ genero: g, pele: pick(SKINS.slice(2)), roupa: CLOTH[0], calcas: PANTS[0], sapatos: SHOES[0] }, crDefaults(g));
-  crAv = m === 'edit' && USER.avatar && USER.avatar.base ? Object.assign(def, presetFromChar(USER.avatar.base, USER.avatar.genero === 'F'), USER.avatar) : def;
+  const savedAvatar = m === 'edit' ? USER.avatar : null;
+  crAv = savedAvatar && savedAvatar.base ? Object.assign(def, presetFromChar(savedAvatar.base, savedAvatar.genero === 'F'), savedAvatar) : def;
+  crName = m === 'rebirth' ? String(G.nome || USER.nome || '') : '';
   crFixGender(crAv);
   if (m === 'reg') crAv.adulto = regData.adulto; else crAv.adulto = USER.adulto;
+  const title = $('#ovCreate .stop h1');
+  if (title) title.innerHTML = m === 'rebirth' ? 'Cria uma <span>nova personagem</span>' : 'Cria o teu <span>avatar</span>';
   mode = 'select'; curScene = showScene; showOv('ovCreate');
   $('#crLeft').innerHTML = '';
   renderCreator();
@@ -10658,11 +10726,11 @@ function renderCreator(keep) {
     + sec('Sapatos', sw(SHOES, 'sapatos'))
     + sec('Acessórios', `<div class="seg segw">${G2.acess.map(k => `<button class="${(a.acess || []).includes(k) ? 'on' : ''}" onclick="crAcess('${k}')">${ACESS_LBL[k]}</button>`).join('')}</div>`, ' <small>toca para pôr / tirar</small>')
     + `<div class="crhint">Outros estilos compram-se depois na <b>Loja de Roupa</b>. As fardas vêm com o emprego.</div>`;
-  $('#crPanel').innerHTML = `<div class="crtabs">${CR_TABS.map(([id, ico, t]) => `<button class="${crTab === id ? 'on' : ''}" onclick="crTabSet('${id}')"><b>${ico}</b><span>${t}</span></button>`).join('')}</div>
+  $('#crPanel').innerHTML = `${crMode === 'rebirth' ? `<div class="fld" style="margin:8px 14px 0"><label for="crName">Nome da nova personagem</label><div class="inp"><input id="crName" maxlength="24" autocomplete="off" value="${esc(crName)}" oninput="crName=this.value" placeholder="Nome da personagem"></div><small style="display:block;margin-top:4px;opacity:.7">O teu património, percurso, conquistas, relações, cônjuge e filhos serão preservados.</small></div>` : ''}<div class="crtabs">${CR_TABS.map(([id, ico, t]) => `<button class="${crTab === id ? 'on' : ''}" onclick="crTabSet('${id}')"><b>${ico}</b><span>${t}</span></button>`).join('')}</div>
     <div class="crbody" id="crBody">${h}</div>
     <div class="crfoot">
       ${crMode === 'edit' ? `<label class="chk sm"><input type="checkbox" ${a.adulto ? 'checked' : ''} onchange="crAv.adulto=this.checked"><span>Conteúdo <b>+18</b> (namoros, casino, bebidas)</span></label>` : ''}
-      <button class="btn btn-pri big" id="crGo" onclick="creatorDone()">${crMode === 'reg' ? '✔ Criar conta e nascer' : '✔ Guardar avatar'}</button>
+      <button class="btn btn-pri big" id="crGo" onclick="creatorDone()">${crMode === 'reg' ? '✔ Criar conta e nascer' : crMode === 'rebirth' ? '✔ Renascer como nova personagem' : '✔ Guardar avatar'}</button>
     </div>`;
   $('#crBody').scrollTop = st;
   $('#crTools').innerHTML = `<div class="crgen"><button class="${!F ? 'on' : ''}" onclick="crSet('genero','M')">♂ Homem</button><button class="${F ? 'on' : ''}" onclick="crSet('genero','F')">♀ Mulher</button></div><button class="crdice" onclick="crRandom()" title="Aleatório" aria-label="Aleatório">🎲</button>`;
@@ -10676,9 +10744,20 @@ function renderCreator(keep) {
     next(0);
   }
 }
-function creatorBack() { if (crMode === 'reg') { goTitle(); authTab('reg'); } else goTitle(); }
+function validateCharacterName(value) {
+  const name = String(value || '').trim().replace(/\s+/g, ' ');
+  if (name.length < 2) throw new Error('O nome da personagem precisa de pelo menos 2 caracteres.');
+  if (name.length > 24) throw new Error('O nome da personagem pode ter no máximo 24 caracteres.');
+  if (!/^[\wÀ-ÖØ-öø-ÿ]+(?: [\wÀ-ÖØ-öø-ÿ]+)*$/.test(name) || !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(name)) throw new Error('Usa apenas letras, números e _.');
+  return name;
+}
+function creatorBack() {
+  if (crMode === 'reg') { goTitle(); authTab('reg'); }
+  else if (crMode === 'rebirth') showDeathChoiceScreen();
+  else goTitle();
+}
 async function creatorDone() {
-  const b = $('#crGo'); b.disabled = true;
+  const b = $('#crGo'); if (!b) return; b.disabled = true;
   const avatar = {}; ['base', 'genero', 'pele', 'roupa', 'calcas', 'sapatos', 'cabelo', 'corCabelo', 'olhos', 'corpo', 'altura', 'rosto', 'cara', 'olhar', 'nariz', 'labios', 'sobr', 'cima', 'baixo', 'estampa', 'acess'].forEach(k => { if (crAv[k] !== undefined) avatar[k] = crAv[k]; });
   try {
     if (crMode === 'reg') {
@@ -10687,24 +10766,79 @@ async function creatorDone() {
       setSession(r); regData = null; ['rNome', 'rEmail', 'rPass', 'rPass2'].forEach(i => $('#' + i).value = '');
       if (r.invite_from) toast(`🤝 Entraste pelo convite de ${esc(r.invite_from)}. O pedido de amizade foi enviado ao anfitrião, que o pode aceitar em Cidade → Amigos.`);
       newLifeFlow(true);
+    } else if (crMode === 'rebirth') {
+      if (!G || G.vivo) throw new Error('A nova personagem só pode ser criada depois do fim da vida atual.');
+      startRebirth({ nome: validateCharacterName(crName), avatar, genero: avatar.genero, nova: true });
     } else {
+      if (G && G.vivo) throw new Error('O avatar só pode ser alterado depois do fim da vida atual.');
       const u = await Acc.updateProfile({ avatar, adulto: !!crAv.adulto }); if (u) USER = u;
-      if (G) { G.avatar = Object.assign({}, avatar); G.genero = avatar.genero; save(); }
       toast('✔ Avatar guardado!'); goTitle();
     }
-  } catch (x) { toast('❌ ' + esc(x.message)); b.disabled = false; renderCreator(); if (crMode === 'reg' && /e-mail|conta|robô|verifica/i.test(x.message)) { goTitle(); authTab('reg'); $('#rErr').textContent = x.message; } }
+  } catch (x) {
+    toast('❌ ' + esc(x.message));
+    b.disabled = false; renderCreator();
+    if (crMode === 'reg' && /e-mail|conta|robô|verifica/i.test(x.message)) { goTitle(); authTab('reg'); $('#rErr').textContent = x.message; }
+  }
 }
 
 /* ---------------- NOVA VIDA / NASCIMENTO ---------------- */
 function newLifeFlow(skipConfirm) {
-  if (G && G.vivo && !skipConfirm && !confirm(`Tens uma vida em curso (${G.nome}, ${G.idade} anos). Começar outra apaga-a. Continuar?`)) return;
+  if (G && G.vivo) { toast('A vida atual ainda está em curso. A próxima personagem só fica disponível depois do fim da vida.'); return; }
+  if (G && !G.vivo) { showDeathChoiceScreen(); return; }
   G = null; const b = newLife();
   enterWorld(true, () => birthReveal(b));
+}
+function rebirthSameCharacter() {
+  const old = PENDING_REBIRTH && PENDING_REBIRTH.game || G;
+  if (!old || old.vivo) return toast('A escolha de encarnação só fica disponível depois do fim da vida.');
+  startRebirth({ nome: old.nome, avatar: old.avatar, genero: old.genero, nova: false });
+}
+function startRebirth(identity) {
+  if (!G || G.vivo) return toast('A próxima personagem só pode começar depois do fim da vida atual.');
+  const previous = cloneLifeData(PENDING_REBIRTH && PENDING_REBIRTH.game || G);
+  if (!previous || previous.vivo) return toast('Não foi possível recuperar a vida anterior.');
+  PENDING_REBIRTH = { game: previous, death: PENDING_REBIRTH && PENDING_REBIRTH.death || null };
+  G = null;
+  try {
+    const b = newLife(identity, previous);
+    PENDING_REBIRTH = null;
+    if (typeof Acc.flush === 'function') Acc.flush();
+    enterWorld(true, () => birthReveal(b));
+  } catch (e) {
+    G = previous; G.vivo = false; PENDING_REBIRTH = { game: cloneLifeData(previous), death: null };
+    Acc.persist(G, meta);
+    const creatorButton = $('#crGo'); if (creatorButton) creatorButton.disabled = false;
+    console.error(e); toast('❌ Não foi possível iniciar a encarnação. A vida anterior continua guardada.');
+  }
 }
 function birthReveal(b) {
   const kb = meta.karmaBonus || 0;
   const row = (ico, t, d, i) => `<div class="item" style="animation:pop .35s ${0.25 + i * .35}s both"><div class="ico">${ico}</div><div class="tx"><div class="t2">${t}</div><div class="t1">${d}</div></div></div>`;
   const A = b.inf.area;
+  if (b.reborn) {
+    const currentClass = CLASSES.find(c => c.id === G.classe);
+    const origin = G.origem === 'rua' ? `Nasceste na rua · ${G.cidade.prov}`
+      : `${currentClass ? currentClass.t : G.classe} · ${G.cidade.mun}, ${G.cidade.prov} · ${G.pai && G.pai.vivo ? esc(G.pai.nome) : 'Pai ausente'} · ${G.mae ? esc(G.mae.nome) : 'Mãe'}`;
+    const assets = `${(G.imoveis || []).length} imóveis · ${(G.bens || []).length} bens · ${(G.negocios || []).length} negócios`;
+    const career = G.emprego ? jobTitle(G.emprego) : ((G.historico || []).slice(-1)[0] || 'sem emprego atual');
+    const partner = G.parceiro ? `${G.parceiro.casado ? 'Cônjuge' : 'Parceiro(a)'}: ${G.parceiro.nome}` : 'Sem parceiro(a)';
+    const relations = `${partner} · ${(G.filhos || []).length} filho(s) · ${(G.amigos || []).length} amizade(s)`;
+    const title = b.novaPersonagem ? 'Nova personagem' : `Continuas como ${esc(G.nome)}`;
+    const intro = b.novaPersonagem
+      ? 'A tua nova vida começa aos 16. Mudaram a identidade e a família de origem; tudo o que construíste continua contigo.'
+      : 'A tua identidade e a tua família de origem mantêm-se. Património, percurso e relações continuam contigo.';
+    const originLabel = b.novaPersonagem ? 'Nova família de origem' : 'Família de origem preservada';
+    openModal(`<div class="mico">☯️</div><h3>${title}</h3><p class="center">${intro}</p>
+      <div class="list" style="margin-top:14px">
+        ${row('📍', originLabel, origin, 0)}
+        ${row('💰', 'Património preservado', `${kzShort(patrimonio())} · ${assets}`, 1)}
+        ${row('🎓', 'Estudos e carreira preservados', `${esc(EDU[G.edu] || 'Percurso escolar')} · ${esc(String(career))}`, 2)}
+        ${row('🏆', 'Conquistas preservadas', `${(G.conq || []).length} conquista(s)`, 3)}
+        ${row('❤️', 'Relações preservadas', esc(relations), 4)}
+      </div>
+      <div class="choices"><button class="btn btn-yel" onclick="closeModal()">Continuar</button></div>`, false);
+    return;
+  }
   openModal(`<div class="mico">🎓</div><h3>A tua vida começa aos 16</h3><p class="center">Olá, <b>${esc(G.nome)}</b>. Ninguém escolhe onde nasce… e a escola acabou. Agora a vida é tua.</p>
     <div class="list" style="margin-top:14px">
       ${row('📍', 'Local de nascimento', `${b.prov.n} · ${G.cidade.mun}`, 0)}
@@ -10730,7 +10864,7 @@ function pathModal() {
     </div>
     <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Decidir depois</button></div>`, false);
 }
-function continueGame() { if (G) enterWorld(false); }
+function continueGame() { if (!G) return; if (!G.vivo) { showDeathChoiceScreen(); return; } enterWorld(false); }
 function enterWorld(isNew, cb) {
   $('#loading').classList.remove('hidden');
   setTimeout(() => {
@@ -10758,7 +10892,7 @@ function showHelp() {
   <p><b>👑 Império</b><br>Na <b>Torre Empresarial</b> abres empresas, contratas funcionários, abres filiais e fundas o teu <b>Grupo Empresarial</b>. Em <b>Terrenos & Obras</b> compras terrenos, constróis prédios e vives das rendas.</p>
   <p><b>🗺️ Angola inteira</b><br>Nasces numa província aleatória — cada uma das 21 tem a sua própria cidade com hospital, banco, mercado, universidade, esquadra e porto/aeroporto. Luanda é a maior de todas: Marginal, Baixa, Mutamba, Ilha, Kilamba, Talatona, musseques e Viana. Aos 18 podes mudar-te de província (mapa no telemóvel).</p>
   <p><b>🏠 Vida adulta</b><br>Arrenda ou compra casa (crédito habitação), faz o alembamento, tem filhos, abre negócios, investe e cuida da saúde. Tudo tem consequências.</p>
-  <p><b>☯️ Nova vida</b><br>Quando a vida acaba, começas uma <b>nova vida</b>: outra pessoa, outra família, outro lugar. O <b>karma</b> que juntaste ajuda (ou complica) esse novo começo.</p>
+  <p><b>☯️ Próxima encarnação</b><br>Quando a vida acaba, escolhes entre continuar como a mesma personagem ou criar uma nova. O património, os bens e negócios, os estudos, a carreira, as conquistas, as relações, o cônjuge e os filhos acompanham-te. Só numa personagem nova mudam a família de origem e os detalhes de identidade/aspeto que escolheres; o <b>karma</b> influencia o novo começo.</p>
   <p><b>🔞 Conteúdo +18</b><br>Toda a gente pode estudar, trabalhar e viver no jogo. A opção +18 só liga namoros, casino, apostas e bebidas.</p></div>
   <div class="choices"><button class="btn btn-yel" onclick="closeModal()">Bora!</button></div>`);
 }
@@ -11227,32 +11361,49 @@ function eventModal(ev) {
 }
 
 /* =========================================================
-   MORTE
+   MORTE E ESCOLHA DA PRÓXIMA PERSONAGEM
    ========================================================= */
+function showDeathChoiceScreen(deathInfo, tombShot) {
+  if (!G || G.vivo) return;
+  if (!PENDING_REBIRTH || !PENDING_REBIRTH.game) PENDING_REBIRTH = { game: cloneLifeData(G), death: deathInfo || null };
+  const past = (meta.vidas || []).slice(-1)[0] || {};
+  const d = deathInfo || {};
+  const cause = d.causa || past.causa || 'causas naturais';
+  const pat = d.patrimonio == null ? patrimonio() : d.patrimonio;
+  const score = d.score == null ? (past.score || 0) : d.score;
+  const kb = d.kb == null ? (meta.karmaBonus || 0) : d.kb;
+  const destiny = d.destino || 'Escolhe se queres continuar com a mesma identidade ou criar uma nova personagem. O património, bens, estudos, carreira, conquistas, relações, cônjuge e filhos serão preservados.';
+  closePanel(); closePhone(); closeModal(); uiBlocked = true; mode = 'death';
+  const S = G.stats || {};
+  $('#death').innerHTML = `<div class="dbox">
+    <div class="tomb"><img src="${tombShot || imgSrc(G.avatar && G.avatar.base)}" alt=""></div>
+    <div class="aqui">Aqui jaz</div><h2>${esc(G.nome)}</h2>
+    <div class="cause">${G.ano - G.idade} – ${G.ano} · ${G.cidade.prov} · Morreu aos ${G.idade} anos · ${esc(cause)}</div>
+    <div class="summary">
+      <div>Património<b>${kzShort(pat)}</b></div><div>Escolaridade<b>${EDU[G.edu] || '—'}</b></div>
+      <div>Filhos<b>${(G.filhos || []).length}</b></div><div>Último emprego<b>${G.emprego ? jobTitle(G.emprego) : ((G.historico || []).slice(-1)[0] || '—')}</b></div>
+      <div>Fama<b>${S.fama || 0}</b></div><div>Karma<b style="color:${COLOR.karma}">${S.karma || 0}</b></div>
+    </div>
+    <div class="reinc"><h4>☯ Próxima Encarnação</h4>${destiny}<br><span style="display:block;margin-top:8px">O património, bens e negócios, estudos, carreira, conquistas, relações, cônjuge e filhos acompanham-te. Se criares uma nova personagem, mudam a família de origem e os detalhes de identidade/aspeto que escolheres.</span><br><b style="color:var(--yel)">Bónus de karma: ${kb >= 0 ? '+' : ''}${kb}</b> · Pontuação: <b>${score}</b></div>
+    <div class="menu">
+      <button class="btn btn-pri" onclick="rebirthSameCharacter()">☯ Continuar como ${esc(G.nome)}</button>
+      <button class="btn btn-yel" onclick="openCreator('rebirth')">✨ Criar nova personagem</button>
+      <button class="btn btn-ghost" onclick="goTitle()">Menu Principal</button>
+    </div></div>`;
+  showOv('death');
+}
 function die(causa) {
   if (!G || !G.vivo) return;
   const shot = myShot();
-  const d = deathData(causa);
-  closePanel(); closePhone(); closeModal(); uiBlocked = true; dying = .001;
+  const d = deathData(causa), cause = d.causa || causa || 'causas naturais';
+  PENDING_REBIRTH = { game: cloneLifeData(G), death: cloneLifeData(d) };
+  // Mantém a vida terminada guardada para que a escolha sobreviva a um refresh ou logout.
+  Acc.persist(G, meta); if (typeof Acc.flush === 'function') Acc.flush();
+  closePanel(); closePhone(); closeModal(); uiBlocked = true;
   $('#hud').classList.add('hidden'); $('#prompt').classList.add('hidden');
   flash('☠️');
-  if (typeof newsPub === 'function') newsPub(`⚰️ ${G.nome} faleceu aos ${G.idade} anos (${causa}), em ${G.cidade.prov}. Descansa em paz.`);
-  setTimeout(() => {
-    mode = 'death';
-    const S = G.stats;
-    $('#death').innerHTML = `<div class="dbox">
-      <div class="tomb"><img src="${shot || imgSrc(G.avatar.base)}" alt=""></div>
-      <div class="aqui">Aqui jaz</div><h2>${esc(G.nome)}</h2>
-      <div class="cause">${G.ano - G.idade} – ${G.ano} · ${G.cidade.prov} · Morreu aos ${G.idade} anos · ${d.causa}</div>
-      <div class="summary">
-        <div>Património<b>${kzShort(d.patrimonio)}</b></div><div>Escolaridade<b>${EDU[G.edu]}</b></div>
-        <div>Filhos<b>${G.filhos.length}</b></div><div>Último emprego<b>${G.emprego ? jobTitle(G.emprego) : (G.historico.slice(-1)[0] || '—')}</b></div>
-        <div>Fama<b>${S.fama}</b></div><div>Karma<b style="color:${COLOR.karma}">${S.karma}</b></div>
-      </div>
-      <div class="reinc"><h4>☯ Próxima Encarnação</h4>${d.destino}<br><b style="color:var(--yel)">Bónus de karma: ${d.kb >= 0 ? '+' : ''}${d.kb}</b> · Pontuação: <b>${d.score}</b></div>
-      <div class="menu"><button class="btn btn-pri" onclick="G=null;newLifeFlow(true)">☯ Renascer</button><button class="btn btn-ghost" onclick="G=null;goTitle()">Menu Principal</button></div></div>`;
-    showOv('death');
-  }, 2600);
+  if (typeof newsPub === 'function') newsPub(`⚰️ ${G.nome} faleceu aos ${G.idade} anos (${cause}), em ${G.cidade.prov}. Descansa em paz.`);
+  setTimeout(() => showDeathChoiceScreen(d, shot), 2600);
 }
 function gameMenu() {
   openModal(`<div class="mico">☰</div><h3>Menu</h3><div class="choices">
@@ -26401,10 +26552,9 @@ body.in-int #wtHud{top:192px}
      universidade/trabalho, saem de casa, dão-te netos e ajudam-te
      na velhice
    · Velhice jogável: reforma, domingos com os netos, respeito
-   · Testamento: decides quem herda (cônjuge, filhos ou caridade)
-   · Herança entre encarnações: a tua próxima vida começa com
-     uma parte do que esta vida construiu (ou só karma, se
-     doares tudo)
+   · Testamento: regista a tua preferência de legado
+   · Reencarnação: preserva integralmente o património e o percurso;
+     o legado de caridade acrescenta karma
    ========================================================= */
 
 /* ---------- estado ---------- */
@@ -26525,18 +26675,18 @@ function v8VerNetos() {
 })();
 function v8TestDesc() {
   const t = G.v8 && G.v8.test;
-  return { conjuge: 'Tudo para o cônjuge', filhos: 'Dividido pelos filhos', caridade: 'Doado à caridade (+karma)' }[t] || 'Decide quem herda o que construíste — a tua próxima encarnação pode receber uma parte';
+  return { conjuge: 'Preferência de legado: cônjuge', filhos: 'Preferência de legado: filhos', caridade: 'Legado de caridade (+karma)' }[t] || 'Regista a tua vontade de legado; o património acompanha-te na próxima encarnação';
 }
 function v8TestUI() {
   if (G.idade < 18) return toast('Só a partir dos 18 anos.');
   const pat = patrimonio();
   openModal(`<div class="mico">📜</div><h3>Testamento</h3>
-    <p class="center">Património atual: <b>${kzShort(pat)}</b><br><span class="dim">Escolhe quem herda. Com herdeiros na família, <b>12% do património fica guardado para a tua próxima encarnação</b>. Se doares tudo à caridade, a próxima vida começa sem dinheiro mas com <b>karma muito forte</b>.</span></p>
+    <p class="center">Património atual: <b>${kzShort(pat)}</b><br><span class="dim">Regista a tua preferência de legado. Na próxima encarnação, o património, os bens e os negócios continuam contigo; a opção de caridade acrescenta karma, sem apagar o que construíste.</span></p>
     <div class="choices">
-      ${G.parceiro && G.parceiro.casado ? `<button class="choice" onclick="v8Test('conjuge')">💍 Cônjuge<small>${esc(G.parceiro.nome.split(' ')[0])} herda tudo</small></button>` : ''}
-      ${G.filhos.length ? `<button class="choice" onclick="v8Test('filhos')">👶 Filhos<small>dividido em partes iguais (${G.filhos.length})</small></button>` : ''}
-      <button class="choice" onclick="v8Test('caridade')">🕊️ Caridade<small>tudo para quem precisa · +karma</small></button>
-      ${!G.parceiro && !G.filhos.length ? '<p class="dim center">Sem cônjuge nem filhos: só a caridade garante destino aos teus bens — sem herdeiros o Estado fica com tudo.</p>' : ''}
+      ${G.parceiro && G.parceiro.casado ? `<button class="choice" onclick="v8Test('conjuge')">💍 Preferência: cônjuge<small>${esc(G.parceiro.nome.split(' ')[0])} como beneficiário do teu legado</small></button>` : ''}
+      ${G.filhos.length ? `<button class="choice" onclick="v8Test('filhos')">👶 Preferência: filhos<small>divisão do legado em partes iguais (${G.filhos.length})</small></button>` : ''}
+      <button class="choice" onclick="v8Test('caridade')">🕊️ Legado de caridade<small>+karma · o património continua contigo</small></button>
+      ${!G.parceiro && !G.filhos.length ? '<p class="dim center">Sem cônjuge nem filhos: podes registar caridade como legado; o património continua contigo na próxima encarnação.</p>' : ''}
       <button class="choice" onclick="closeModal()">Fechar</button>
     </div>`);
 }
@@ -26561,22 +26711,20 @@ function v8Test(t) {
       const presentes = Math.min(200, fam * 3 + netos * 2 + (G.stats.fama > 30 ? 40 : 0) + (G.stats.karma > 60 ? 15 : 0));
       const funeral = fam === 0 ? 'O funeral foi simples e silencioso — não havia ninguém para te chorar. 😔'
         : `O funeral juntou ${presentes} pessoas${netos ? `, incluindo ${netos} neto(s)` : ''}. ${G.stats.karma > 60 ? 'O bairro inteiro veio dar o último adeus.' : 'A família chorou-te com saudade.'}`;
-      /* herança */
-      let her = 0, herTxt = '';
-      const temFamilia = (G.parceiro && G.parceiro.casado) || G.filhos.length;
+      /* O património integral acompanha o jogador na nova personagem. O testamento fica como preferência de legado. */
+      const her = Math.max(0, Math.round(Number(d.patrimonio) || 0));
+      let herTxt = '';
       if (v8.test === 'caridade') {
         meta.karmaBonus = Math.min(12, (meta.karmaBonus || 0) + 6);
-        herTxt = `🕊️ Doaste <b>${kzShort(d.patrimonio)}</b> à caridade. A tua alma vai leve — a próxima encarnação recebe o karma, não o dinheiro.`;
-      } else if (v8.test || temFamilia) {
-        her = Math.min(50000000, Math.round(d.patrimonio * .12));
-        if (her > 10000) {
-          meta.heranca = her; meta.herancaDe = G.nome;
-          const quem = v8.test === 'conjuge' ? 'o cônjuge' : v8.test === 'filhos' ? 'os filhos' : 'a família';
-          herTxt = `📜 ${quem.charAt(0).toUpperCase() + quem.slice(1)} herdou ${kzShort(d.patrimonio - her)} conforme o testamento. A família guardou <b>${kzShort(her)}</b> para a tua próxima encarnação.`;
-        } else herTxt = '📜 O património era pequeno; a família dividiu o que havia.';
+        d.kb = meta.karmaBonus;
+        herTxt = `🕊️ Registaste um legado de caridade e ganhaste karma. O património integral (${kzShort(her)}) acompanha-te na próxima encarnação.`;
+      } else if (v8.test) {
+        const quem = v8.test === 'conjuge' ? 'o cônjuge' : 'os filhos';
+        herTxt = `📜 O testamento registou ${quem} como preferência de legado. Todo o património (${kzShort(her)}) continua contigo na próxima encarnação.`;
       } else {
-        herTxt = '🏛️ Sem testamento nem herdeiros: o Estado ficou com tudo. Na próxima vida, trata de ter família…';
+        herTxt = `☯ Todo o património construído (${kzShort(her)}) acompanha-te na próxima encarnação, juntamente com os teus bens, negócios e relações.`;
       }
+      meta.heranca = 0; meta.herancaDe = null;
       d.destino += `<br><span style="opacity:.85">${funeral}</span><br>${herTxt}`;
       const vid = meta.vidas[meta.vidas.length - 1];
       if (vid) { vid.heranca = her; vid.testamento = v8.test || null; vid.netos = netos; }
@@ -26585,7 +26733,7 @@ function v8Test(t) {
     } catch (e) { console.error(e); }
     return d;
   };
-  /* a herança chega na nova vida */
+  /* compatibilidade com saves antigos que guardavam apenas uma herança parcial */
   const _nl = newLife;
   newLife = function () {
     const g = _nl.apply(this, arguments);
@@ -26595,7 +26743,8 @@ function v8Test(t) {
         addLog(`📜 <b>Herança de outra vida!</b> A família de ${esc(meta.herancaDe || 'um antepassado')} guardou ${kz(meta.heranca)} que chegou até ti nesta encarnação.`, 'gold');
         toast(`📜 Recebeste ${kzShort(meta.heranca)} de herança da tua vida passada!`);
         meta.heranca = 0; meta.herancaDe = null;
-        Acc.persist(null, meta);
+        // newLife() já guardou o estado inicial; volta a persistir o jogo com a herança aplicada.
+        Acc.persist(G, meta);
       }
     } catch (e) { console.error(e); }
     return g;

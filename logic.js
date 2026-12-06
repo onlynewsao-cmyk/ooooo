@@ -484,6 +484,7 @@ const NIV_M = [1, 1.8, 3, 4.8, 7.5];
 /* ---------------- ESTADO ---------------- */
 let G = null, USER = null;
 let meta = { karmaBonus: 0, vidas: [] };
+let PENDING_REBIRTH = null;
 function clearCareerSocialSimulation(game) {
   if (!game || typeof game !== 'object') return false;
   let changed = false;
@@ -525,6 +526,56 @@ function clearCareerSocialSimulation(game) {
   }
   return changed;
 }
+function cloneLifeData(value) {
+  try { return JSON.parse(JSON.stringify(value)); } catch (e) { return null; }
+}
+function applyRebirthCarryover(previous, identity, freshState) {
+  const old = cloneLifeData(previous), fresh = cloneLifeData(freshState);
+  if (!old || !fresh) return false;
+  const oldLog = Array.isArray(old.log) ? old.log : [], newLog = Array.isArray(fresh.log) ? fresh.log : [];
+  const isNewCharacter = !!(identity && identity.nova);
+  const freshAppearance = fresh.stats && fresh.stats.aparencia;
+  const oldAppearance = old.stats && old.stats.aparencia;
+  G = Object.assign({}, fresh, old);
+  // Só uma personagem nova troca a família de origem; a mesma conserva a sua origem.
+  if (isNewCharacter) {
+    ['cidade', 'classe', 'pai', 'mae', 'irmaos', 'origem', 'fundo'].forEach(k => {
+      if (fresh[k] !== undefined) G[k] = cloneLifeData(fresh[k]);
+    });
+  }
+  G.idade = 16;
+  G.ano = fresh.ano || new Date().getFullYear();
+  G.nome = String(identity && identity.nome || old.nome || fresh.nome).trim().replace(/\s+/g, ' ').slice(0, 24) || fresh.nome;
+  G.avatar = cloneLifeData(identity && identity.avatar || old.avatar || fresh.avatar) || {};
+  G.genero = G.avatar.genero || (identity && identity.genero) || old.genero || fresh.genero;
+  G.avatar.genero = G.genero;
+  G.stats = Object.assign({}, fresh.stats || {}, old.stats || {}, {
+    aparencia: identity && identity.nova ? (freshAppearance == null ? oldAppearance : freshAppearance) : (oldAppearance == null ? freshAppearance : oldAppearance)
+  });
+  // Casa dos pais/rua e serviços associados pertencem à vida antiga; imóveis próprios e arrendamentos mantêm-se.
+  if (isNewCharacter && (!old.casa || old.casa.tipo === 'pais' || old.casa.tipo === 'rua')) {
+    G.casa = cloneLifeData(fresh.casa || { tipo: 'rua' });
+    if (G.v6 && typeof G.v6 === 'object') G.v6.casa = { luz: 'ende', agua: 'epal', coz: 'gas', tv: 0, net: 0, ger: 0, filtro: 0, solar: 0, contador: 0, mosq: 0 };
+  }
+  // Reputação e luto são específicos da família de origem.
+  if (isNewCharacter && G.v6 && typeof G.v6 === 'object') { G.v6.famRep = 60; G.v6.obito = 0; }
+  G.v = 2; G.vivo = true; G.preso = 0; G.acoes = 4; G.semApelidos = 1;
+  const rebirthLog = isNewCharacter ? newLog : [{ idade: G.idade, ano: G.ano, e: [] }];
+  G.log = oldLog.concat(rebirthLog).slice(-110);
+  // Contactos da família de origem antiga não transitam para uma personagem nova.
+  if (isNewCharacter && Array.isArray(G.inbox)) G.inbox = G.inbox.filter(m => !m || !/^(pai|mae|i\d+)$/.test(String(m.key || '')));
+  if (isNewCharacter) delete G.telDia; // chamadas diárias aos pais da origem antiga
+  G.msgAno = {}; G.comidaAno = 0; G.musicaAno = false; G.noticiasAno = false;
+  delete G._death;
+  // O estado antigo já contém o património integral; não somar outra vez a herança de 12%.
+  if (meta && typeof meta === 'object') { meta.heranca = 0; meta.herancaDe = null; }
+  clearCareerSocialSimulation(G);
+  addLog(isNewCharacter
+    ? '☯️ Renasceste como uma nova personagem. Mudaram a identidade e a família de origem; património, bens, carreira, estudos, conquistas e relações foram preservados.'
+    : '☯️ Continuaste como a mesma personagem e mantiveste a tua família de origem. Património, carreira, estudos, conquistas e relações foram preservados.', 'gold');
+  PENDING_REBIRTH = null;
+  return true;
+}
 const saveMeta = () => { if (G && G.vivo) clearCareerSocialSimulation(G); Acc.persist(G && G.vivo ? G : null, meta); };
 const save = () => { if (G && G.vivo) { clearCareerSocialSimulation(G); Acc.persist(G, meta); } };
 const cid = () => PROVINCIAS.find(p => p.n === G.cidade.prov) || PROVINCIAS[0];
@@ -537,12 +588,12 @@ function wpick(arr, wf) { const t = arr.reduce((s, x) => s + wf(x), 0); let r = 
 const PROF_GEN = { Zungueira: 'Zungueiro', Desempregado: 'Desempregada', 'Lavador de carros': 'Lavadora de carros', 'Camponês': 'Camponesa', Pedreiro: 'Pedreira', 'Vendedora no mercado': 'Vendedor no mercado', 'Mecânico': 'Mecânica', Cabeleireira: 'Cabeleireiro', Professora: 'Professor', Enfermeiro: 'Enfermeira', 'Funcionária pública': 'Funcionário público', 'Bancário': 'Bancária', 'Médica': 'Médico', 'Engenheiro petrolífero': 'Engenheira petrolífera', 'Empresário': 'Empresária', Advogada: 'Advogado', 'Diretor de banco': 'Diretora de banco', Ministra: 'Ministro', 'Magnata do petróleo': 'Magnata do petróleo', Deputado: 'Deputada', 'Empresária de diamantes': 'Empresário de diamantes' };
 const PROF_FEM8 = new Set(['Zungueira', 'Vendedora no mercado', 'Cabeleireira', 'Professora', 'Funcionária pública', 'Médica', 'Advogada', 'Ministra', 'Empresária de diamantes']);
 function profGen(p, g) { const fem = PROF_FEM8.has(p); if ((g === 'F') === fem || !PROF_GEN[p]) return p; return PROF_GEN[p]; }
-function newLife() {
-  const kb = meta.karmaBonus || 0, av = USER.avatar;
+function newLife(persona, previousLife) {
+  const kb = meta.karmaBonus || 0, av = persona && persona.avatar ? persona.avatar : USER.avatar;
   const prov = wpick(PROVINCIAS, p => p.w);
   const cls = wpick(CLASSES, c => c.w * Math.pow(1.13, kb * (CLASSES.indexOf(c) - 1.4)));
   const ci = CLASSES.indexOf(cls);
-  const nome = (USER.nome || '').trim().replace(/\s+/g, ' ').slice(0, 24) || 'Kamba'; // o nome/nickname tal como o jogador escreveu
+  const nome = String(persona && persona.nome || USER.nome || '').trim().replace(/\s+/g, ' ').slice(0, 24) || 'Kamba'; // nome da personagem; a conta mantém o seu nickname próprio
   const stats = { saude: R(55, 85), felicidade: R(60, 85), inteligencia: R(30, 60), aparencia: R(40, 70), fama: 0, karma: 50 };
   for (const k in cls.stat) stats[k] += cls.stat[k];
   for (const k in stats) if (k !== 'fama') stats[k] = clamp(stats[k] + (k === 'karma' ? Math.round(kb / 2) : Math.round(kb * .7)));
@@ -613,8 +664,9 @@ function newLife() {
     G.stats.fama = Math.max(G.stats.fama, 20);
     addLog('👑 <b>És o Criador do Próxima Encarnação!</b> A cidade recebe-te de braços abertos: vivenda mobilada em Talatona, todos os 18 veículos do catálogo, Lumi 17 Pro Max e 5 quatrilhões de kwanzas — kumbu infinito. Vês as denúncias no painel (Menu → 🛡️), viajas instantaneamente e nada te toca.', 'gold');
   }
+  if (previousLife && !applyRebirthCarryover(previousLife, persona, G)) throw new Error('Não foi possível recuperar o percurso da vida anterior.');
   save();
-  return { prov, cls, tal, pai, mae, irmaos, inf, rua, fundo };
+  return { prov, cls, tal, pai, mae, irmaos, inf, rua, fundo, reborn: !!previousLife, novaPersonagem: !!(persona && persona.nova) };
 }
 /* Infância resumida: escola, notas, poupança e primeiros amigos (a vida jogável começa aos 16) */
 function infancia(cls, ci, tal, prov) {

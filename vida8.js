@@ -5,10 +5,9 @@
      universidade/trabalho, saem de casa, dão-te netos e ajudam-te
      na velhice
    · Velhice jogável: reforma, domingos com os netos, respeito
-   · Testamento: decides quem herda (cônjuge, filhos ou caridade)
-   · Herança entre encarnações: a tua próxima vida começa com
-     uma parte do que esta vida construiu (ou só karma, se
-     doares tudo)
+   · Testamento: regista a tua preferência de legado
+   · Reencarnação: preserva integralmente o património e o percurso;
+     o legado de caridade acrescenta karma
    ========================================================= */
 
 /* ---------- estado ---------- */
@@ -129,18 +128,18 @@ function v8VerNetos() {
 })();
 function v8TestDesc() {
   const t = G.v8 && G.v8.test;
-  return { conjuge: 'Tudo para o cônjuge', filhos: 'Dividido pelos filhos', caridade: 'Doado à caridade (+karma)' }[t] || 'Decide quem herda o que construíste — a tua próxima encarnação pode receber uma parte';
+  return { conjuge: 'Preferência de legado: cônjuge', filhos: 'Preferência de legado: filhos', caridade: 'Legado de caridade (+karma)' }[t] || 'Regista a tua vontade de legado; o património acompanha-te na próxima encarnação';
 }
 function v8TestUI() {
   if (G.idade < 18) return toast('Só a partir dos 18 anos.');
   const pat = patrimonio();
   openModal(`<div class="mico">📜</div><h3>Testamento</h3>
-    <p class="center">Património atual: <b>${kzShort(pat)}</b><br><span class="dim">Escolhe quem herda. Com herdeiros na família, <b>12% do património fica guardado para a tua próxima encarnação</b>. Se doares tudo à caridade, a próxima vida começa sem dinheiro mas com <b>karma muito forte</b>.</span></p>
+    <p class="center">Património atual: <b>${kzShort(pat)}</b><br><span class="dim">Regista a tua preferência de legado. Na próxima encarnação, o património, os bens e os negócios continuam contigo; a opção de caridade acrescenta karma, sem apagar o que construíste.</span></p>
     <div class="choices">
-      ${G.parceiro && G.parceiro.casado ? `<button class="choice" onclick="v8Test('conjuge')">💍 Cônjuge<small>${esc(G.parceiro.nome.split(' ')[0])} herda tudo</small></button>` : ''}
-      ${G.filhos.length ? `<button class="choice" onclick="v8Test('filhos')">👶 Filhos<small>dividido em partes iguais (${G.filhos.length})</small></button>` : ''}
-      <button class="choice" onclick="v8Test('caridade')">🕊️ Caridade<small>tudo para quem precisa · +karma</small></button>
-      ${!G.parceiro && !G.filhos.length ? '<p class="dim center">Sem cônjuge nem filhos: só a caridade garante destino aos teus bens — sem herdeiros o Estado fica com tudo.</p>' : ''}
+      ${G.parceiro && G.parceiro.casado ? `<button class="choice" onclick="v8Test('conjuge')">💍 Preferência: cônjuge<small>${esc(G.parceiro.nome.split(' ')[0])} como beneficiário do teu legado</small></button>` : ''}
+      ${G.filhos.length ? `<button class="choice" onclick="v8Test('filhos')">👶 Preferência: filhos<small>divisão do legado em partes iguais (${G.filhos.length})</small></button>` : ''}
+      <button class="choice" onclick="v8Test('caridade')">🕊️ Legado de caridade<small>+karma · o património continua contigo</small></button>
+      ${!G.parceiro && !G.filhos.length ? '<p class="dim center">Sem cônjuge nem filhos: podes registar caridade como legado; o património continua contigo na próxima encarnação.</p>' : ''}
       <button class="choice" onclick="closeModal()">Fechar</button>
     </div>`);
 }
@@ -165,22 +164,20 @@ function v8Test(t) {
       const presentes = Math.min(200, fam * 3 + netos * 2 + (G.stats.fama > 30 ? 40 : 0) + (G.stats.karma > 60 ? 15 : 0));
       const funeral = fam === 0 ? 'O funeral foi simples e silencioso — não havia ninguém para te chorar. 😔'
         : `O funeral juntou ${presentes} pessoas${netos ? `, incluindo ${netos} neto(s)` : ''}. ${G.stats.karma > 60 ? 'O bairro inteiro veio dar o último adeus.' : 'A família chorou-te com saudade.'}`;
-      /* herança */
-      let her = 0, herTxt = '';
-      const temFamilia = (G.parceiro && G.parceiro.casado) || G.filhos.length;
+      /* O património integral acompanha o jogador na nova personagem. O testamento fica como preferência de legado. */
+      const her = Math.max(0, Math.round(Number(d.patrimonio) || 0));
+      let herTxt = '';
       if (v8.test === 'caridade') {
         meta.karmaBonus = Math.min(12, (meta.karmaBonus || 0) + 6);
-        herTxt = `🕊️ Doaste <b>${kzShort(d.patrimonio)}</b> à caridade. A tua alma vai leve — a próxima encarnação recebe o karma, não o dinheiro.`;
-      } else if (v8.test || temFamilia) {
-        her = Math.min(50000000, Math.round(d.patrimonio * .12));
-        if (her > 10000) {
-          meta.heranca = her; meta.herancaDe = G.nome;
-          const quem = v8.test === 'conjuge' ? 'o cônjuge' : v8.test === 'filhos' ? 'os filhos' : 'a família';
-          herTxt = `📜 ${quem.charAt(0).toUpperCase() + quem.slice(1)} herdou ${kzShort(d.patrimonio - her)} conforme o testamento. A família guardou <b>${kzShort(her)}</b> para a tua próxima encarnação.`;
-        } else herTxt = '📜 O património era pequeno; a família dividiu o que havia.';
+        d.kb = meta.karmaBonus;
+        herTxt = `🕊️ Registaste um legado de caridade e ganhaste karma. O património integral (${kzShort(her)}) acompanha-te na próxima encarnação.`;
+      } else if (v8.test) {
+        const quem = v8.test === 'conjuge' ? 'o cônjuge' : 'os filhos';
+        herTxt = `📜 O testamento registou ${quem} como preferência de legado. Todo o património (${kzShort(her)}) continua contigo na próxima encarnação.`;
       } else {
-        herTxt = '🏛️ Sem testamento nem herdeiros: o Estado ficou com tudo. Na próxima vida, trata de ter família…';
+        herTxt = `☯ Todo o património construído (${kzShort(her)}) acompanha-te na próxima encarnação, juntamente com os teus bens, negócios e relações.`;
       }
+      meta.heranca = 0; meta.herancaDe = null;
       d.destino += `<br><span style="opacity:.85">${funeral}</span><br>${herTxt}`;
       const vid = meta.vidas[meta.vidas.length - 1];
       if (vid) { vid.heranca = her; vid.testamento = v8.test || null; vid.netos = netos; }
@@ -189,7 +186,7 @@ function v8Test(t) {
     } catch (e) { console.error(e); }
     return d;
   };
-  /* a herança chega na nova vida */
+  /* compatibilidade com saves antigos que guardavam apenas uma herança parcial */
   const _nl = newLife;
   newLife = function () {
     const g = _nl.apply(this, arguments);
@@ -199,7 +196,8 @@ function v8Test(t) {
         addLog(`📜 <b>Herança de outra vida!</b> A família de ${esc(meta.herancaDe || 'um antepassado')} guardou ${kz(meta.heranca)} que chegou até ti nesta encarnação.`, 'gold');
         toast(`📜 Recebeste ${kzShort(meta.heranca)} de herança da tua vida passada!`);
         meta.heranca = 0; meta.herancaDe = null;
-        Acc.persist(null, meta);
+        // newLife() já guardou o estado inicial; volta a persistir o jogo com a herança aplicada.
+        Acc.persist(G, meta);
       }
     } catch (e) { console.error(e); }
     return g;
