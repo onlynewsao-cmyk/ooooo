@@ -519,6 +519,42 @@ function v2TaxiModel(cls) {
   return g;
 }
 function v2Sit(h, seat) { const P = h.P; P.legL.rotation.x = P.legR.rotation.x = -1.45; P.body.position.y = (seat || .47) + .06 - .92; P.armL.rotation.x = P.armR.rotation.x = -.6; }
+function v2TaxiDoor(R, amount) {
+  const door = R && R.g && R.g.userData && R.g.userData.passengerDoor; if (!door) return;
+  const t = Math.max(0, Math.min(1, amount)); door.rotation.y = (door.userData.closedY || 0) + ((door.userData.openY || 1.05) - (door.userData.closedY || 0)) * t;
+}
+function v2TaxiPoint(R, x, y, z) {
+  const g = R.g; g.updateMatrixWorld(true); return g.localToWorld(new T.Vector3(x, y, z));
+}
+function v2TaxiDoorPoint(R) {
+  const door = R.g.userData && R.g.userData.passengerDoor, side = door && door.userData.side || 1;
+  const p = door ? v2TaxiPoint(R, door.position.x - .12, 0, door.position.z + side * .62) : v2TaxiPoint(R, -.15, 0, side * 1.05);
+  p.y = 0; return p;
+}
+function v2TaxiSeatPoint(R) {
+  const door = R.g.userData && R.g.userData.passengerDoor, side = door && door.userData.side || 1;
+  const x = R.C.id === 'moto' ? -1.05 : door ? door.position.x - .2 : .05;
+  const z = R.C.id === 'moto' ? 0 : door ? door.position.z - side * .48 : 0;
+  const p = v2TaxiPoint(R, x, 0, z); p.y = 0; return p;
+}
+function v2TaxiDriverPose(R) {
+  if (!R || !R.driver || !R.g) return;
+  const moto = R.C.id === 'moto', x = moto ? .15 : R.C.id === 'xl' ? 1.25 : .45, z = moto ? 0 : -.3;
+  const p = v2TaxiPoint(R, x, 0, z); R.driver.g.position.set(p.x, p.y + .08, p.z); R.driver.g.rotation.y = R.g.rotation.y + Math.PI / 2;
+  v2Sit(R.driver, moto ? .62 : .58);
+}
+function v2TaxiRoll(R, distance) {
+  const wheels = R && R.g && R.g.userData && R.g.userData.wheels; if (!wheels || !distance) return;
+  const scale = Math.abs(R.g.scale.x || 1);
+  wheels.forEach(w => { const axis = w.userData && w.userData.spinAxis; if (axis) w.rotation[axis] += distance / ((w.userData.radius || R.g.userData.wheelRadius || .36) * scale); });
+}
+function v2TaxiEntryPose(h, p) {
+  if (!h || !h.P) return; const P = h.P, t = Math.max(0, Math.min(1, p));
+  P.body.rotation.x = -.08 - .14 * t; P.body.rotation.z = -.08 * (1 - t);
+  P.armL.rotation.x = -.45 - .55 * t; P.armL.rotation.z = -.18;
+  P.armR.rotation.x = -.8 - .35 * t; P.armR.rotation.z = .2;
+  P.legL.rotation.x = -.12 * t; P.legR.rotation.x = -.4 * t;
+}
 function v2Taxi(id, clsId, socialOpts) {
   if (!G || !LOC_POS[id] || mode !== 'game') return;
   if (G.preso > 0) return toast('🔒 Estás preso(a)!');
@@ -541,9 +577,9 @@ function v2Taxi(id, clsId, socialOpts) {
   let dx = p1[0] - p0[0], dz = p1[1] - p0[1]; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
   const sx = p0[0] - dx * 26, sz = p0[1] - dz * 26;
   g.position.set(sx, 0, sz); g.rotation.y = Math.atan2(-dz, dx);
-  let driver = null;
-  if (C.id === 'moto') { driver = makeHuman(randomNPCcfg()); driver.g.scale.multiplyScalar(BODY_S * .92); v2Sit(driver, .62); worldScene.add(driver.g); }
-  V2.ride = { id, C, cost, mot, car, plate, g, driver, pts: [[p0[0], p0[1]]].concat(pts.slice(1)), all: pts, i: 0, phase: 'arrive', sp: 0, t: 0, len: v2PathLen(pts, { x: p0[0], z: p0[1] }), done: 0, cam0: { camDist, camPitch }, social, fast: !!social };
+  const driver = makeHuman(randomNPCcfg()); driver.g.scale.multiplyScalar(BODY_S * .92); v2Sit(driver, C.id === 'moto' ? .62 : .58); worldScene.add(driver.g);
+  V2.ride = { id, C, cost, mot, car, plate, g, driver, pts: [[p0[0], p0[1]]].concat(pts.slice(1)), all: pts, i: 0, phase: 'arrive', sp: 0, t: 0, len: v2PathLen(pts, { x: p0[0], z: p0[1] }), done: 0, cam0: { camDist, camPitch }, social, fast: !!social, boardStep: 'approach', boardT: 0, boardDoor: null, boardSeat: null };
+  v2TaxiDriverPose(V2.ride);
   SND.play('car');
   toast(social ? `👋 Táxi gratuito a caminho para encontrares ${social.nick}…` : `${C.ico} ${mot} vem a caminho num ${car}…`);
   v2RideUI();
@@ -561,9 +597,9 @@ function v2RideUI() {
 }
 function v2RideSkip() {
   const R_ = V2.ride; if (!R_) return;
-  if (R_.phase === 'arrive' || R_.phase === 'board') { R_.phase = 'drive'; if (player) player.g.visible = R_.C.id === 'moto'; }
+  if (R_.phase === 'arrive' || R_.phase === 'board') { R_.phase = 'drive'; R_.boardStep = 'done'; v2TaxiDoor(R_, 0); if (player) player.g.visible = R_.C.id === 'moto'; }
   const last = R_.pts[R_.pts.length - 1]; R_.g.position.set(last[0], 0, last[1]); R_.i = R_.pts.length; R_.done = R_.len;
-  playerPos.set(last[0], 0, last[1]);
+  playerPos.set(last[0], 0, last[1]); v2TaxiDriverPose(R_);
   if (camera) camera.position.set(last[0] + Math.sin(camYaw) * camDist, 6, last[1] + Math.cos(camYaw) * camDist);
 }
 function v2RideEnd(abort) {
@@ -574,7 +610,7 @@ function v2RideEnd(abort) {
   uiBlocked = !!panelId || modalOpen || !!phoneApp;
   const y = playerYaw; spawnPlayer(null); playerYaw = y;
   // o táxi segue viagem e desaparece
-  V2.leaving = { g: R_.g, driver: R_.driver, t: 0, yaw: R_.g.rotation.y };
+  v2TaxiDoor(R_, 0); V2.leaving = { g: R_.g, driver: R_.driver, C: R_.C, t: 0, yaw: R_.g.rotation.y };
   G.rideAno = G.rideAno || {};
   if ((R_.C.id === 'conf' || R_.C.id === 'xl') && G.rideAno.conf !== G.ano) { G.rideAno.conf = G.ano; fx({ felicidade: 1 }); }
   if (typeof P2 !== 'undefined' && !R_.social) P2.lastRide = { mot: R_.mot, car: R_.car, cost: R_.cost };
@@ -587,9 +623,9 @@ function v2RideEnd(abort) {
 }
 function v2RideTick(dt) {
   const R_ = V2.ride;
-  if (V2.leaving) { const Lv = V2.leaving; Lv.t += dt; const sp = 14 * dt; Lv.g.position.x += Math.cos(Lv.yaw) * sp; Lv.g.position.z -= Math.sin(Lv.yaw) * sp; if (Lv.driver) { Lv.driver.g.position.set(Lv.g.position.x, .05, Lv.g.position.z); } if (Lv.t > 3.2) { worldScene.remove(Lv.g); if (Lv.driver) worldScene.remove(Lv.driver.g); V2.leaving = null; } }
+  if (V2.leaving) { const Lv = V2.leaving; Lv.t += dt; const sp = 14 * dt; Lv.g.position.x += Math.cos(Lv.yaw) * sp; Lv.g.position.z -= Math.sin(Lv.yaw) * sp; v2TaxiRoll(Lv, sp); v2TaxiDriverPose(Lv); if (Lv.t > 3.2) { worldScene.remove(Lv.g); if (Lv.driver) worldScene.remove(Lv.driver.g); V2.leaving = null; } }
   if (!R_) return;
-  if (!G || mode !== 'game' || dying) { worldScene.remove(R_.g); if (R_.driver) worldScene.remove(R_.driver.g); V2.ride = null; v2RideUI(); return; }
+  if (!G || mode !== 'game' || dying) { v2TaxiDoor(R_, 0); worldScene.remove(R_.g); if (R_.driver) worldScene.remove(R_.driver.g); if (player) player.g.visible = true; V2.ride = null; uiBlocked = !!panelId || modalOpen || !!phoneApp; v2RideUI(); return; }
   R_.t += dt; uiBlocked = true; autoGo = null;
   const g = R_.g, yaw = g.rotation.y;
   const moveTo = (tx, tz, vmax) => {
@@ -599,15 +635,29 @@ function v2RideTick(dt) {
     return { d, st };
   };
   if (R_.phase === 'arrive') {
-    const p = R_.pts[0], r = moveTo(p[0], p[1], R_.fast ? 28 : 16);
+    const p = R_.pts[0], r = moveTo(p[0], p[1], R_.fast ? 28 : 16); v2TaxiRoll(R_, r.st);
     if (r.d < 3) R_.sp = Math.max(3, R_.sp - dt * 30);
     if (r.d < .4) { R_.phase = 'board'; R_.sp = 0; R_.bt = 0; }
   } else if (R_.phase === 'board') {
-    R_.bt += dt * (R_.fast ? 5 : 1);
-    const side = 1.7 * BODY_S, tx = g.position.x + Math.sin(yaw) * side, tz = g.position.z + Math.cos(yaw) * side;
-    const dx = tx - playerPos.x, dz = tz - playerPos.z, d = Math.hypot(dx, dz);
-    if (d > .3 && R_.bt < 3.5) { const st = Math.min(d, 6 * dt); playerPos.x += dx / d * st; playerPos.z += dz / d * st; playerYaw = Math.atan2(dx, dz); }
-    else { R_.phase = 'drive'; R_.sp = 0; if (player) player.g.visible = R_.C.id === 'moto'; SND.play('car'); toast(`🚪 Entraste. ${R_.mot}: "Bom dia! Vamos para ${LOC_POS[R_.id].n}, né?"`); }
+    const door = g.userData && g.userData.passengerDoor, step = R_.boardStep || 'approach';
+    if (step === 'approach') {
+      const target = v2TaxiDoorPoint(R_), dx = target.x - playerPos.x, dz = target.z - playerPos.z, d = Math.hypot(dx, dz);
+      R_.boardWalking = d > .28;
+      if (d > .28) { const st = Math.min(d, 5.5 * BODY_S * dt); playerPos.x += dx / d * st; playerPos.z += dz / d * st; playerYaw = Math.atan2(dx, dz); }
+      else { playerPos.set(target.x, 0, target.z); R_.boardStep = R_.C.id === 'moto' ? 'enter' : 'open'; R_.boardT = 0; R_.boardStart = target.clone(); R_.boardSeat = v2TaxiSeatPoint(R_); R_.boardWalking = false; }
+    } else if (step === 'open') {
+      R_.boardT += dt; const q = Math.min(1, R_.boardT / .34); v2TaxiDoor(R_, q);
+      if (q >= 1) { R_.boardStep = 'enter'; R_.boardT = 0; R_.boardStart = v2TaxiDoorPoint(R_); R_.boardSeat = v2TaxiSeatPoint(R_); }
+    } else if (step === 'enter') {
+      R_.boardT += dt; const q = Math.min(1, R_.boardT / .58), ease = q * q * (3 - 2 * q);
+      if (R_.boardStart && R_.boardSeat) playerPos.lerpVectors(R_.boardStart, R_.boardSeat, ease);
+      playerYaw = g.rotation.y + Math.PI / 2; R_.boardWalking = false;
+      if (player) player.g.visible = R_.C.id === 'moto' || q < .58;
+      if (q >= 1) { if (door) { R_.boardStep = 'close'; R_.boardT = 0; } else { R_.phase = 'drive'; R_.sp = 0; if (player) player.g.visible = true; SND.play('car'); toast(`🚪 Entraste. ${R_.mot}: "Bom dia! Vamos para ${LOC_POS[R_.id].n}, né?"`); } }
+    } else if (step === 'close') {
+      R_.boardT += dt; const q = Math.min(1, R_.boardT / .28); v2TaxiDoor(R_, 1 - q);
+      if (q >= 1) { v2TaxiDoor(R_, 0); R_.phase = 'drive'; R_.sp = 0; if (player) player.g.visible = false; SND.play('car'); toast(`🚪 Entraste. ${R_.mot}: "Bom dia! Vamos para ${LOC_POS[R_.id].n}, né?"`); }
+    }
   } else if (R_.phase === 'drive') {
     if (R_.social && performance.now() - (R_.social.routeT || 0) > 1100) {
       R_.social.routeT = performance.now();
@@ -625,7 +675,7 @@ function v2RideTick(dt) {
       const dd = Math.hypot(p[0] - g.position.x, p[1] - g.position.z);
       if (nxt && dd < 10) vmax = Math.max(9, dd * 1.6);
       if (!nxt && dd < 14) vmax = Math.max(3, dd * 1.4);
-      const r = moveTo(p[0], p[1], vmax); R_.done += r.st;
+      const r = moveTo(p[0], p[1], vmax); R_.done += r.st; v2TaxiRoll(R_, r.st);
       if (r.d < .6) R_.i++;
     } else { R_.phase = 'alight'; R_.at = 0; }
     playerPos.set(g.position.x, 0, g.position.z);
@@ -634,19 +684,38 @@ function v2RideTick(dt) {
     let want = Math.atan2(-fx_, -fz), df = want - camYaw; df = Math.atan2(Math.sin(df), Math.cos(df)); camYaw += df * Math.min(1, dt * 2.5);
     camDist = Math.max(camDist, (IS_MOBILE ? 13 : 11) * BODY_S);
   } else if (R_.phase === 'alight') {
-    R_.at += dt;
-    if (R_.at > .5) {
-      const L = LOC_POS[R_.id], s = 1.8 * BODY_S, ex = g.position.x, ez = g.position.z;
-      const dl = Math.hypot(L.x - ex, L.z - ez) || 1;
-      playerPos.set(ex + (L.x - ex) / dl * s, 0, ez + (L.z - ez) / dl * s); collide(playerPos, .45);
-      v2RideEnd(false); return;
+    if (!R_.exitStep) { R_.exitStep = 'open'; R_.exitT = 0; R_.exitSeat = v2TaxiSeatPoint(R_); R_.exitDoor = v2TaxiDoorPoint(R_); playerPos.copy(R_.exitSeat); if (player) player.g.visible = false; }
+    R_.exitT += dt;
+    if (R_.exitStep === 'open') {
+      const q = Math.min(1, R_.exitT / .3); v2TaxiDoor(R_, q);
+      if (q >= 1) { R_.exitStep = 'step'; R_.exitT = 0; if (player) player.g.visible = true; }
+    } else if (R_.exitStep === 'step') {
+      const q = Math.min(1, R_.exitT / .52), ease = q * q * (3 - 2 * q);
+      playerPos.lerpVectors(R_.exitSeat, R_.exitDoor, ease); playerYaw = Math.atan2(R_.exitDoor.x - R_.exitSeat.x, R_.exitDoor.z - R_.exitSeat.z);
+      if (player && q < .92) v2TaxiEntryPose(player, 1 - q);
+      if (q >= 1) { R_.exitStep = 'close'; R_.exitT = 0; }
+    } else if (R_.exitStep === 'close') {
+      const q = Math.min(1, R_.exitT / .28); v2TaxiDoor(R_, 1 - q);
+      if (q >= 1) { v2TaxiDoor(R_, 0); playerPos.copy(R_.exitDoor); collide(playerPos, .45); v2RideEnd(false); return; }
     }
   }
   V2.uiT2 = (V2.uiT2 || 0) + dt; if (V2.uiT2 > .25) { V2.uiT2 = 0; v2RideUI(); }
 }
-function v2RidePose() {
-  const R_ = V2.ride; if (!R_ || !player) return;
-  if (R_.phase === 'board') { player.g.position.copy(playerPos); player.g.rotation.y = playerYaw; animHuman(player, 1 / 60, true, false); return; }
+function v2RidePose(dt = 1 / 60) {
+  const R_ = V2.ride; if (!R_) return;
+  v2TaxiDriverPose(R_);
+  if (!player) return;
+  if (R_.phase === 'board') {
+    player.g.position.copy(playerPos); player.g.rotation.y = playerYaw;
+    animHuman(player, dt, !!R_.boardWalking, false);
+    if (R_.boardStep === 'open' || R_.boardStep === 'enter') v2TaxiEntryPose(player, R_.boardStep === 'enter' ? Math.min(1, R_.boardT / .58) : 0);
+    return;
+  }
+  if (R_.phase === 'alight') {
+    if (R_.exitStep === 'step') { player.g.visible = true; player.g.position.copy(playerPos); player.g.rotation.y = playerYaw; animHuman(player, dt, true, false); v2TaxiEntryPose(player, 1 - Math.min(1, R_.exitT / .52)); }
+    else player.g.visible = false;
+    return;
+  }
   if (R_.phase !== 'drive') return;
   if (R_.C.id === 'moto') {
     const g = R_.g, y = g.rotation.y, fx_ = Math.cos(y), fz = -Math.sin(y);
@@ -870,7 +939,7 @@ function v2IntTick(dt) {
     try { if (V2.ride) v2RideTick(dt); else if (V2.leaving) v2RideTick(dt); } catch (e) { console.error('ride', e); V2.ride = null; }
     const r = _uw.apply(this, arguments);
     try {
-      if (V2.ride) { v2RidePose(); if (nearLoc) { nearLoc = null; } const p = document.getElementById('prompt'); if (p) p.classList.add('hidden'); }
+      if (V2.ride) { v2RidePose(dt); if (nearLoc) { nearLoc = null; } const p = document.getElementById('prompt'); if (p) p.classList.add('hidden'); }
       if (typeof inInt !== 'undefined' && inInt) v2IntTick(dt);
       v2RegenTick(Math.min(dt, .5));
       V2.uiT += dt;

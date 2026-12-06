@@ -37,10 +37,33 @@ Object.keys(VEIC).forEach(id => {
 const VH_CAT = { carro: { n: 'Carros', ico: '🚗', loc: 'stand', rent: 45000, rentN: 'Kianda Sedan de aluguer', rentMod: 'sedan', rentIdade: 21 },
   moto: { n: 'Motos', ico: '🏍️', loc: 'motos', rent: 15000, rentN: 'Kupapata 125 de aluguer', rentMod: 'moto', rentIdade: 18 },
   bike: { n: 'Bicicletas', ico: '🚲', loc: 'bikes', rent: 2000, rentN: 'Bicicleta de aluguer', rentMod: 'bike', rentIdade: 0 } };
-const VH = { cor: {}, sel: {}, cls: 'eco', cam: 0 };
-function vhG() { if (!G.viag) G.viag = { km: 0, n: 0, mi: 0, vis: [], car: [], td: {}, cor: {} }; const v = G.viag; v.vis = v.vis || []; v.car = v.car || []; v.td = v.td || {}; v.cor = v.cor || {}; return v; }
+const VH = { cor: {}, finish: {}, sel: {}, cls: 'eco', cam: 0 };
+const VH_FINISHES = {
+  metallic: { label: 'Metalizado', roughness: .3, metalness: .28, clearcoat: .72, clearcoatRoughness: .18 },
+  gloss: { label: 'Brilhante', roughness: .17, metalness: .18, clearcoat: 1, clearcoatRoughness: .08 },
+  matte: { label: 'Fosco', roughness: .82, metalness: .03, clearcoat: .02, clearcoatRoughness: .65 },
+  pearl: { label: 'Perolado', roughness: .24, metalness: .36, clearcoat: .95, clearcoatRoughness: .09 },
+};
+const VH_EXTRA_CORES = {
+  carro: ['#f0e6cf', '#0d2638', '#176b66', '#672b44', '#b87333', '#50545a'],
+  moto: ['#f0e6cf', '#0d2638', '#176b66', '#672b44', '#ff7a1a'],
+  bike: ['#0d2638', '#176b66', '#8a2be2', '#ff7a1a'],
+};
+const VH_FINISH_FEE = { carro: 75000, moto: 25000, bike: 5000 };
+function vmPaintMaterial(col, finish = 'metallic') {
+  const F = VH_FINISHES[finish] || VH_FINISHES.metallic, color = col || '#c8102e';
+  return new T.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: .025, roughness: F.roughness, metalness: F.metalness, clearcoat: F.clearcoat, clearcoatRoughness: F.clearcoatRoughness });
+}
+function vmNightLight(color, emissive, day = .08, night = 1.6) {
+  const m = new T.MeshStandardMaterial({ color, emissive, emissiveIntensity: day, roughness: .24 });
+  if (typeof nightMats !== 'undefined') nightMats.push({ m, day, night });
+  return m;
+}
+function vhG() { if (!G.viag) G.viag = { km: 0, n: 0, mi: 0, vis: [], car: [], td: {}, cor: {}, acab: {} }; const v = G.viag; v.vis = v.vis || []; v.car = v.car || []; v.td = v.td || {}; v.cor = v.cor || {}; v.acab = v.acab || {}; return v; }
 function vhOwned(cat) { return Object.keys(VEIC).filter(id => VEIC[id].cat === cat && G.bens.includes(id)); }
 function vhCor(id) { return VH.cor[id] || (G.viag && G.viag.cor && G.viag.cor[id]) || VEIC[id].cores[0]; }
+function vhFinish(id) { return VH.finish[id] || (G.viag && G.viag.acab && G.viag.acab[id]) || 'metallic'; }
+function vhColors(V) { return [...new Set((V.cores || []).concat(VH_EXTRA_CORES[V.cat] || []))]; }
 
 /* =========================================================
    MODELOS 3D (frente = +x, chão em y = 0)
@@ -51,34 +74,106 @@ function vmRod(g, a, b, r, m) { // cilindro entre dois pontos
   o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; g.add(o); return o;
 }
 function vmWheel(g, x, y, z, r, w, list) {
-  const t = mesh(cyl(r, r, w, 16), mat('#151515', { roughness: .9 }), x, y, z, g); t.rotation.x = Math.PI / 2;
-  const rim = mesh(cyl(r * .58, r * .58, w + .02, 10), mat('#c9ced4', { metalness: .8, roughness: .25 }), 0, 0, 0, t, false);
-  if (list) list.push(t); return t;
+  const mount = new T.Group(); mount.position.set(x, y, z); mount.rotation.x = Math.PI / 2; g.add(mount);
+  const spin = new T.Group(); mount.add(spin);
+  const tire = new T.Mesh(cyl(r, r, w, 20), mat('#151515', { roughness: .9 })); tire.castShadow = tire.receiveShadow = true; spin.add(tire);
+  const alloy = mat('#c9ced4', { metalness: .82, roughness: .24 }), hubMat = mat('#e2e6e9', { metalness: .86, roughness: .2 });
+  const outer = Math.sign(z || 1), faceY = outer * (w * .5 + .012);
+  [-1, 1].forEach(side => mesh(cyl(r * .58, r * .58, .026, 14), alloy, 0, side * (w * .5 + .008), 0, spin, false));
+  const pts = [];
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+    pts.push(new T.Vector3(Math.cos(a) * r * .12, faceY, Math.sin(a) * r * .12), new T.Vector3(Math.cos(a) * r * .53, faceY, Math.sin(a) * r * .53));
+  }
+  spin.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: '#eef1f3' })));
+  mesh(cyl(r * .16, r * .16, .04, 12), hubMat, 0, faceY + outer * .006, 0, spin, false);
+  spin.userData.spinAxis = 'y'; spin.userData.radius = r;
+  if (list) list.push(spin);
+  return spin;
 }
-function vmCar(col, o) {
-  const g = new T.Group(), body = mat(col, { roughness: .28, metalness: .45 }), glass = mat('#14202b', { roughness: .06, metalness: .75 }), dark = mat('#1a1a1a', { roughness: .7 });
+function vmCar(col, o, finish = 'metallic') {
+  const g = new T.Group(), body = vmPaintMaterial(col, finish);
+  const glass = new T.MeshPhysicalMaterial({ color: '#183246', roughness: .11, metalness: .28, clearcoat: .85, clearcoatRoughness: .08, emissive: '#06121b', emissiveIntensity: .08 });
+  const dark = mat('#1a1a1a', { roughness: .7 }), chrome = mat('#b8c4cb', { metalness: .82, roughness: .22 });
+  const head = vmNightLight('#fff6d5', '#ffe5a0', .08, 1.8), tail = vmNightLight('#b51e31', '#e11d3b', .05, 1.1);
   const L = o.L, W = o.W || 1.8, y0 = o.y0 || .32, H = o.H || .62;
   mesh(bx(L, H, W), body, 0, y0 + H / 2, 0, g);
-  mesh(bx(L + .06, .18, W + .04), dark, 0, y0 + .08, 0, g, false); // para-choques
+  mesh(bx(L + .08, .16, W + .05), dark, 0, y0 + .08, 0, g, false);
   if (o.cl) {
-    const cab = mesh(bx(o.cl, o.ch, W * .9), body, o.cx, y0 + H + o.ch / 2, 0, g);
-    mesh(bx(o.cl + .03, o.ch * .62, W * .92), glass, o.cx, y0 + H + o.ch * .46, 0, g, false);
-    const ws = mesh(bx(.06, o.ch * 1.05, W * .86), glass, o.cx + o.cl / 2 + .14, y0 + H + o.ch * .45, 0, g, false); ws.rotation.z = -(o.ws || .55);
+    const cabBase = y0 + H, cx = o.cx || 0, ch = o.ch || .55, cl = o.cl;
+    mesh(bx(cl, ch, W * .9), body, cx, cabBase + ch / 2, 0, g);
+    const winY = cabBase + ch * .56, winH = ch * .44;
+    [-1, 1].forEach(side => {
+      const wz = side * W * .455;
+      mesh(bx(cl * .33, winH, .035), glass, cx - cl * .18, winY, wz, g, false);
+      mesh(bx(cl * .29, winH, .035), glass, cx + cl * .18, winY, wz, g, false);
+      [-.38, .02, .38].forEach(k => mesh(bx(.065, ch * .56, .05), body, cx + cl * k, cabBase + ch * .54, side * W * .47, g, false));
+      const outZ = side * (W * .5 + .018);
+      mesh(bx(.025, H * .43, .025), dark, cx + cl * .1, y0 + H * .47, outZ, g, false);
+      mesh(bx(.13, .035, .028), chrome, cx + cl * .1, y0 + H * .75, outZ, g, false);
+      mesh(bx(L * .45, .045, .025), dark, 0, y0 + .13, outZ, g, false);
+      vmRod(g, [cx + cl * .37, winY + ch * .08, side * W * .43], [cx + cl * .42, winY + ch * .1, side * W * .57], .022, dark);
+      mesh(bx(.14, .09, .09), glass, cx + cl * .42, winY + ch * .1, side * W * .58, g, false);
+    });
+    const wf = mesh(bx(.045, ch * .58, W * .72), glass, cx + cl / 2 + .035, cabBase + ch * .53, 0, g, false); wf.rotation.z = -(o.ws || .48);
+    const wr = mesh(bx(.045, ch * .48, W * .7), glass, cx - cl / 2 - .035, cabBase + ch * .49, 0, g, false); wr.rotation.z = .42;
+    mesh(bx(cl * .72, .045, W * .72), body, cx, cabBase + ch * .96, 0, g, false);
+    // Portas com puxadores e pivôs separados para a animação de embarque.
+    g.userData.doors = [];
+    [-1, 1].forEach(side => {
+      const door = new T.Group(); door.position.set(cx + cl * .22, y0 + H * .54, side * (W / 2 + .024)); g.add(door);
+      mesh(bx(cl * .4, H * .55, .032), body, -cl * .18, 0, 0, door, false);
+      mesh(bx(.1, .026, .018), chrome, -cl * .04, .08, side * .022, door, false);
+      door.userData.closedY = 0; door.userData.openY = side * 1.05; door.userData.side = side;
+      g.userData.doors.push(door); if (side === 1) g.userData.passengerDoor = door;
+    });
+  } else if (o.van) {
+    [-1, 1].forEach(side => {
+      const z = side * (W / 2 + .022);
+      mesh(bx(L * .68, .58, .04), glass, -L * .06, y0 + H * .72, z, g, false);
+      mesh(bx(L * .16, .58, .04), glass, L * .35, y0 + H * .72, z, g, false);
+      mesh(bx(.055, H * .76, .05), body, L * .24, y0 + H * .7, z, g, false);
+      mesh(bx(.12, .035, .025), chrome, L * .35, y0 + H * .44, z + side * .025, g, false);
+    });
+    const wind = mesh(bx(.045, H * .55, W * .78), glass, L / 2 + .035, y0 + H * .74, 0, g, false); wind.rotation.z = -.28;
+    const rear = mesh(bx(.045, H * .42, W * .68), glass, -L / 2 - .035, y0 + H * .74, 0, g, false); rear.rotation.z = .2;
   }
-  [[L / 2 + .01, '#fff6c0', .7], [-L / 2 - .01, '#e01e37', .55]].forEach(([x, c, e]) => [-1, 1].forEach(s => mesh(bx(.05, .14, .34), mat(c, { emissive: c, emissiveIntensity: e }), x, y0 + H * .62, s * (W / 2 - .3), g, false)));
-  mesh(bx(.04, .2, W * .45), dark, L / 2 + .02, y0 + H * .42, 0, g, false); // grelha
-  const wr = o.wr || .36, wx = o.wx || L / 2 - .7; g.userData.wheels = [];
-  [[wx, 1], [-wx, 1], [wx, -1], [-wx, -1]].forEach(([x, s]) => vmWheel(g, x, wr, s * (W / 2 - .02), wr, .26, g.userData.wheels));
+  // Faróis, piscas, grelha e matrícula tornam o nariz do carro legível de longe.
+  mesh(bx(.08, .19, W * .44), dark, L / 2 + .035, y0 + H * .39, 0, g, false);
+  [.28, .36, .44].forEach(z => mesh(bx(.025, .018, W * z), chrome, L / 2 + .08, y0 + H * (.34 + (z - .28) * .25), 0, g, false));
+  [-1, 1].forEach(side => {
+    const z = side * (W * .34);
+    mesh(bx(.065, .13, .28), head, L / 2 + .045, y0 + H * .67, z, g, false);
+    mesh(bx(.04, .07, .1), vmNightLight('#ffb52c', '#ff8c20', .04, .8), L / 2 + .05, y0 + H * .48, side * (W * .43), g, false);
+    mesh(bx(.06, .15, .26), tail, -L / 2 - .04, y0 + H * .64, z, g, false);
+  });
+  mesh(bx(.035, .09, .3), mat('#f0eee8', { roughness: .8 }), L / 2 + .09, y0 + H * .28, 0, g, false);
+  mesh(bx(.06, .16, W * .9), dark, -L / 2 - .025, y0 + H * .32, 0, g, false);
+  mesh(bx(.035, .08, .3), mat('#f0eee8', { roughness: .8 }), -L / 2 - .065, y0 + H * .28, 0, g, false);
+  const wr = o.wr || .36, wx = o.wx || L / 2 - .7; g.userData.wheels = []; g.userData.wheelRadius = wr;
+  [[wx, 1], [-wx, 1], [wx, -1], [-wx, -1]].forEach(([x, side]) => vmWheel(g, x, wr, side * (W / 2 - .02), wr, .26, g.userData.wheels));
+  g.userData.vehicleBounds = { length: L + .18, width: W + .2, height: y0 + H + (o.cl ? o.ch : 0) };
   return g;
 }
-function vmMoto(col, o) {
-  const g = new T.Group(), body = mat(col, { roughness: .3, metalness: .4 }), dark = mat('#161616', { roughness: .6 }), chrome = mat('#c9ced4', { metalness: .85, roughness: .2 });
-  const r = o.r || .34, wb = o.wb || .72; g.userData.wheels = [];
-  [wb, -wb].forEach(x => { const t = mesh(new T.TorusGeometry(r, o.tyre || .085, 8, 20), dark, x, r, 0, g); g.userData.wheels.push(t); mesh(cyl(r * .6, r * .6, .04, 12), chrome, x, r, 0, g, false).rotation.x = Math.PI / 2; });
+function vmMoto(col, o, finish = 'metallic') {
+  const g = new T.Group(), body = vmPaintMaterial(col, finish), dark = mat('#161616', { roughness: .6 }), chrome = mat('#c9ced4', { metalness: .85, roughness: .2 });
+  const r = o.r || .34, wb = o.wb || .72; g.userData.wheels = []; g.userData.wheelRadius = r;
+  [wb, -wb].forEach(x => {
+    const pivot = new T.Group(); pivot.position.set(x, r, 0); g.add(pivot);
+    const spin = new T.Group(); pivot.add(spin);
+    spin.add(new T.Mesh(new T.TorusGeometry(r, o.tyre || .085, 8, 24), dark));
+    const pts = [];
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; pts.push(new T.Vector3(0, 0, 0), new T.Vector3(Math.cos(a) * r * .7, Math.sin(a) * r * .7, .018)); }
+    spin.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: '#d7dde2' })));
+    const hub = mesh(cyl(r * .15, r * .15, .05, 12), chrome, 0, 0, 0, spin, false); hub.rotation.x = Math.PI / 2;
+    const disc = new T.Mesh(new T.TorusGeometry(r * .52, .018, 6, 20), chrome); disc.position.z = .012; spin.add(disc);
+    spin.userData.spinAxis = 'z'; spin.userData.radius = r; g.userData.wheels.push(spin);
+  });
+  const head = vmNightLight('#fff6d5', '#ffe5a0', .08, 1.7), tail = vmNightLight('#b51e31', '#e11d3b', .05, 1.1);
   if (o.kind === 'scooter') {
     mesh(bx(1.1, .14, .36), body, -.05, .4, 0, g); mesh(bx(.5, .5, .4), body, -.42, .62, 0, g); mesh(bx(.56, .1, .32), dark, -.4, .92, 0, g);
     mesh(bx(.18, .8, .38), body, .55, .72, 0, g); vmRod(g, [.6, 1.1, 0], [.62, 1.15, 0], .03, chrome); mesh(bx(.06, .04, .6), dark, .62, 1.16, 0, g, false);
-    mesh(bx(.06, .12, .16), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .7 }), .66, .95, 0, g, false);
+    mesh(bx(.06, .12, .16), head, .66, .95, 0, g, false); mesh(bx(.045, .08, .12), tail, -.58, .78, 0, g, false);
   } else {
     const hi = o.kind === 'trail' ? .2 : 0;
     vmRod(g, [-wb, r, 0], [-.05, .62 + hi, 0], .045, chrome); vmRod(g, [wb, r, 0], [.48, 1.02 + hi, 0], .04, chrome);
@@ -87,14 +182,15 @@ function vmMoto(col, o) {
     mesh(bx(.6, .1, .3), dark, -.34, .94 + hi, 0, g); // banco
     mesh(bx(.06, .04, .7), dark, .5, 1.1 + hi, 0, g, false); // guiador
     vmRod(g, [-.15, .45, .14], [-.75, .62, .14], .05, chrome); // escape
-    mesh(bx(.06, .14, .16), mat('#fff6c0', { emissive: '#fff6c0', emissiveIntensity: .7 }), .58, .98 + hi, 0, g, false);
-    if (o.kind === 'superbike') { const f = mesh(bx(.7, .5, .4), body, .38, .86, 0, g); f.rotation.z = -.35; mesh(bx(.3, .2, .3), mat('#14202b', { metalness: .7, roughness: .1 }), .52, 1.12, 0, g, false).rotation.z = -.7; mesh(bx(.5, .3, .3), body, -.52, 1.0, 0, g).rotation.z = .3; }
+    mesh(bx(.06, .14, .16), head, .58, .98 + hi, 0, g, false); mesh(bx(.045, .08, .12), tail, -.62, .82 + hi, 0, g, false);
+    [-1, 1].forEach(side => { vmRod(g, [.48, 1.1 + hi, 0], [.56, 1.22 + hi, side * .25], .018, chrome); mesh(bx(.1, .07, .08), glass, .57, 1.22 + hi, side * .25, g, false); });
+    if (o.kind === 'superbike') { const f = mesh(bx(.7, .5, .4), body, .38, .86, 0, g); f.rotation.z = -.35; mesh(bx(.3, .2, .3), glass, .52, 1.12, 0, g, false).rotation.z = -.7; mesh(bx(.5, .3, .3), body, -.52, 1.0, 0, g).rotation.z = .3; }
     if (o.kind === 'trail') { mesh(bx(.3, .05, .3), body, wb - .05, r + .42, 0, g); mesh(bx(.3, .05, .26), body, -wb + .12, r + .5, 0, g); }
   }
   return g;
 }
-function vmBike(col, o) {
-  const g = new T.Group(), fr = mat(col, { roughness: .35, metalness: .5 }), dark = mat('#151515'), r = o.r || .34, wb = o.wb || .55; g.userData.wheels = [];
+function vmBike(col, o, finish = 'metallic') {
+  const g = new T.Group(), fr = vmPaintMaterial(col, finish), dark = mat('#151515'), r = o.r || .34, wb = o.wb || .55; g.userData.wheels = []; g.userData.wheelRadius = r;
   [wb, -wb].forEach(x => { const t = mesh(new T.TorusGeometry(r, o.tyre || .03, 6, 22), dark, x, r, 0, g); g.userData.wheels.push(t); mesh(cyl(.03, .03, .06, 6), mat('#aaa'), x, r, 0, g, false).rotation.x = Math.PI / 2; });
   const bb = [-.02, r * .95, 0], seat = [-.18, r + .5 * (o.h || 1), 0], head = [wb - .1, r + .48 * (o.h || 1), 0];
   vmRod(g, [-wb, r, 0], bb, .02, fr); vmRod(g, [-wb, r, 0], seat, .02, fr); vmRod(g, bb, seat, .025, fr);
@@ -135,26 +231,26 @@ function vmPlane(col) {
   [[6.5, 0], [-1, 1.4], [-1, -1.4]].forEach(([x, z]) => { mesh(cyl(.06, .06, 1.5, 6), grey, x, 1.1, z, g, false); vmWheel(g, x, .38, z, .38, .26); });
   return g;
 }
-function vehModel(kind, col) {
+function vehModel(kind, col, finish = 'metallic') {
   col = col || '#c8102e';
   switch (kind) {
-    case 'mini': return vmCar(col, { L: 3.3, H: .66, cl: 1.9, ch: .66, cx: -.25, wr: .32, wx: 1.08, W: 1.7 });
-    case 'sedan': return vmCar(col, { L: 4.3, H: .62, cl: 2.2, ch: .6, cx: -.25, wr: .36 });
-    case 'ev': return vmCar(col, { L: 4.4, H: .58, cl: 2.6, ch: .56, cx: -.2, wr: .37, ws: .8 });
-    case 'suv': return vmCar(col, { L: 4.6, H: .82, cl: 3, ch: .72, cx: -.5, wr: .44, y0: .42, W: 1.95 });
-    case 'pickup': { const g = vmCar(col, { L: 5, H: .78, cl: 1.7, ch: .74, cx: .55, wr: .44, y0: .42, W: 1.9 }); [-1, 1].forEach(s => mesh(bx(2.2, .36, .08), mat(col, { roughness: .3, metalness: .4 }), -1.3, 1.4, s * .9, g)); mesh(bx(.08, .36, 1.8), mat(col), -2.45, 1.4, 0, g); return g; }
-    case 'sport': { const g = vmCar(col, { L: 4.5, H: .46, cl: 1.7, ch: .42, cx: -.35, wr: .36, y0: .22, W: 1.95, ws: 1 }); mesh(bx(.4, .06, 1.8), mat('#151515'), -2.1, 1.05, 0, g); [-.6, .6].forEach(z => mesh(bx(.06, .3, .06), mat('#151515'), -2.1, .86, z, g)); return g; }
-    case 'jeep': { const g = vmCar(col, { L: 4.7, H: .9, cl: 3.2, ch: .8, cx: -.6, wr: .48, y0: .48, W: 2, ws: .2 }); const sp = mesh(cyl(.42, .42, .26, 14), mat('#151515'), -2.5, 1.1, 0, g); sp.rotation.z = Math.PI / 2; mesh(bx(2.6, .08, 1.7), mat('#222'), -.6, 2.3, 0, g, false); return g; }
-    case 'van': { const g = vmCar(col, { L: 5, H: 1.6, cl: 0, wr: .4, y0: .36, W: 1.9 }); mesh(bx(5.02, .5, 1.92), mat('#f2f2f2'), 0, 1.5, 0, g, false); mesh(bx(4.2, .5, 1.94), mat('#14202b', { metalness: .7, roughness: .1 }), -.3, 1.62, 0, g, false); mesh(bx(.06, .7, 1.6), mat('#14202b', { metalness: .7, roughness: .1 }), 2.52, 1.6, 0, g, false); return g; }
-    case 'scooter': return vmMoto(col, { kind: 'scooter', r: .24, wb: .62, tyre: .08 });
-    case 'moto': return vmMoto(col, { kind: 'moto' });
-    case 'trail': return vmMoto(col, { kind: 'trail', r: .38, wb: .76, tyre: .1 });
-    case 'superbike': return vmMoto(col, { kind: 'superbike', r: .32, wb: .74, tyre: .1 });
-    case 'bike': return vmBike(col, { kind: 'bike' });
-    case 'bmx': return vmBike(col, { kind: 'bmx', r: .26, wb: .46, tyre: .045, h: .8 });
-    case 'btt': return vmBike(col, { kind: 'btt', r: .35, tyre: .055 });
-    case 'corrida': return vmBike(col, { kind: 'corrida', r: .35, tyre: .022, h: 1.1 });
-    case 'ebike': return vmBike(col, { kind: 'ebike', tyre: .045 });
+    case 'mini': return vmCar(col, { L: 3.3, H: .66, cl: 1.9, ch: .66, cx: -.25, wr: .32, wx: 1.08, W: 1.7 }, finish);
+    case 'sedan': return vmCar(col, { L: 4.3, H: .62, cl: 2.2, ch: .6, cx: -.25, wr: .36 }, finish);
+    case 'ev': return vmCar(col, { L: 4.4, H: .58, cl: 2.6, ch: .56, cx: -.2, wr: .37, ws: .8 }, finish);
+    case 'suv': return vmCar(col, { L: 4.6, H: .82, cl: 3, ch: .72, cx: -.5, wr: .44, y0: .42, W: 1.95 }, finish);
+    case 'pickup': { const g = vmCar(col, { L: 5, H: .78, cl: 1.7, ch: .74, cx: .55, wr: .44, y0: .42, W: 1.9 }, finish); [-1, 1].forEach(s => mesh(bx(2.2, .36, .08), vmPaintMaterial(col, finish), -1.3, 1.4, s * .9, g)); mesh(bx(.08, .36, 1.8), vmPaintMaterial(col, finish), -2.45, 1.4, 0, g); return g; }
+    case 'sport': { const g = vmCar(col, { L: 4.5, H: .46, cl: 1.7, ch: .42, cx: -.35, wr: .36, y0: .22, W: 1.95, ws: 1 }, finish); mesh(bx(.4, .06, 1.8), mat('#151515'), -2.1, 1.05, 0, g); [-.6, .6].forEach(z => mesh(bx(.06, .3, .06), mat('#151515'), -2.1, .86, z, g)); return g; }
+    case 'jeep': { const g = vmCar(col, { L: 4.7, H: .9, cl: 3.2, ch: .8, cx: -.6, wr: .48, y0: .48, W: 2, ws: .2 }, finish); const sp = mesh(cyl(.42, .42, .26, 14), mat('#151515'), -2.5, 1.1, 0, g); sp.rotation.z = Math.PI / 2; mesh(bx(2.6, .08, 1.7), mat('#222'), -.6, 2.3, 0, g, false); return g; }
+    case 'van': return vmCar(col, { L: 5, H: 1.6, cl: 0, wr: .4, y0: .36, W: 1.9, van: 1 }, finish);
+    case 'scooter': return vmMoto(col, { kind: 'scooter', r: .24, wb: .62, tyre: .08 }, finish);
+    case 'moto': return vmMoto(col, { kind: 'moto' }, finish);
+    case 'trail': return vmMoto(col, { kind: 'trail', r: .38, wb: .76, tyre: .1 }, finish);
+    case 'superbike': return vmMoto(col, { kind: 'superbike', r: .32, wb: .74, tyre: .1 }, finish);
+    case 'bike': return vmBike(col, { kind: 'bike' }, finish);
+    case 'bmx': return vmBike(col, { kind: 'bmx', r: .26, wb: .46, tyre: .045, h: .8 }, finish);
+    case 'btt': return vmBike(col, { kind: 'btt', r: .35, tyre: .055 }, finish);
+    case 'corrida': return vmBike(col, { kind: 'corrida', r: .35, tyre: .022, h: 1.1 }, finish);
+    case 'ebike': return vmBike(col, { kind: 'ebike', tyre: .045 }, finish);
     case 'train': return vmTrain(col);
     case 'plane': return vmPlane(col);
   }
@@ -472,7 +568,7 @@ function trWheel2D(x, cx, cy, r, rot, tyre) {
   trCirc(x, cx, cy, r, '#151515'); trCirc(x, cx, cy, r * (tyre || .6), '#c9ced4'); trCirc(x, cx, cy, r * .2, '#555');
   x.strokeStyle = '#7d848c'; x.lineWidth = Math.max(1, r * .1); for (let k = 0; k < 5; k++) { const a = rot + k * 1.2566; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * r * (tyre || .6), cy + Math.sin(a) * r * (tyre || .6)); x.stroke(); }
 }
-function trCar2D(x, cx, gy, s, mod, col, rot, cfg) {
+function trCar2D(x, cx, gy, s, mod, col, rot, cfg, finish = 'metallic') {
   const P = TR_CARP[mod] || TR_CARP.sedan, L = P.L * s, top = gy - (P.cl + P.bh) * s, bot = gy - P.cl * s;
   x.save();
   x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(cx, gy + 2 * s, L * .52, 8 * s, 0, 0, 7); x.fill();
@@ -481,6 +577,9 @@ function trCar2D(x, cx, gy, s, mod, col, rot, cfg) {
     x.fillStyle = 'rgba(255,255,255,.18)'; trPoly(x, [[c[1] + 12 * s, ct + 6 * s], [c[1] + 22 * s, ct + 6 * s], [c[1] + 8 * s, top - 2 * s], [c[1] - 2 * s, top - 2 * s]], 'rgba(255,255,255,.18)'); }
   const g = x.createLinearGradient(0, top, 0, bot); g.addColorStop(0, col); g.addColorStop(1, trMix(col.length === 7 ? col : '#888888', '#000000', .35));
   x.fillStyle = g; x.beginPath(); x.roundRect ? x.roundRect(cx - L / 2, top, L, bot - top, 12 * s) : x.rect(cx - L / 2, top, L, bot - top); x.fill();
+  const shine = finish === 'matte' ? .035 : finish === 'gloss' ? .24 : finish === 'pearl' ? .2 : .13;
+  x.save(); x.beginPath(); x.roundRect ? x.roundRect(cx - L / 2, top, L, bot - top, 12 * s) : x.rect(cx - L / 2, top, L, bot - top); x.clip();
+  const refl = x.createLinearGradient(0, top, 0, bot); refl.addColorStop(0, `rgba(255,255,255,${shine})`); refl.addColorStop(.3, 'rgba(255,255,255,0)'); refl.addColorStop(1, 'rgba(0,0,0,.12)'); x.fillStyle = refl; x.fillRect(cx - L / 2, top, L, bot - top); x.restore();
   if (P.van) { x.fillStyle = '#f2f2f2'; x.fillRect(cx - L / 2, top + 30 * s, L, 14 * s); x.fillStyle = '#1c2a38'; for (let k = 0; k < 5; k++) x.fillRect(cx - L / 2 + 14 * s + k * 38 * s, top + 6 * s, 30 * s, 20 * s); x.fillRect(cx + L / 2 - 22 * s, top + 6 * s, 18 * s, 30 * s); if (cfg) trCirc(x, cx + L / 2 - 30 * s, top + 18 * s, 8 * s, cfg.skin); }
   if (P.bed) { x.fillStyle = trMix(col, '#000000', .25); x.fillRect(cx - L / 2 + 6 * s, top - 12 * s, 100 * s, 12 * s); }
   if (P.spoiler) { x.fillStyle = '#151515'; x.fillRect(cx - L / 2 + 2 * s, top - 14 * s, 34 * s, 5 * s); x.fillRect(cx - L / 2 + 14 * s, top - 10 * s, 4 * s, 10 * s); }
@@ -489,6 +588,19 @@ function trCar2D(x, cx, gy, s, mod, col, rot, cfg) {
   x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(cx - 10 * s, top + (bot - top) * .45, 18 * s, 3 * s);
   [-1, 1].forEach(k => { const wx = cx + k * P.wx * s; trCirc(x, wx, gy - P.wr * s, P.wr * s + 4 * s, '#111'); trWheel2D(x, wx, gy - P.wr * s, P.wr * s, rot); });
   x.restore();
+}
+function trBoard2D(x, cx, gy, s, cfg, p, kind) {
+  if (p >= 1) return;
+  const t = Math.min(1, p / .82), endX = cx + (kind === 'car' ? 18 : -8) * s, px = endX + (1 - t) * 30 * s, lift = Math.sin(t * Math.PI) * 2.5 * s;
+  const headY = gy - 42 * s + lift, hipY = gy - 17 * s, step = Math.sin(t * Math.PI * 4) * (1 - t) * 5 * s;
+  x.save(); x.globalAlpha = Math.max(.08, 1 - Math.max(0, p - .62) / .38);
+  x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(px, gy + 2 * s, 9 * s, 3 * s, 0, 0, 7); x.fill();
+  x.lineCap = 'round'; x.lineWidth = 5.5 * s; x.strokeStyle = cfg.pants || '#2a3550';
+  x.beginPath(); x.moveTo(px, hipY); x.lineTo(px - 4 * s + step, gy - 5 * s); x.lineTo(px - 5 * s + step, gy); x.moveTo(px, hipY); x.lineTo(px + 4 * s - step, gy - 5 * s); x.lineTo(px + 5 * s - step, gy); x.stroke();
+  x.strokeStyle = cfg.shirt || '#c8102e'; x.lineWidth = 8 * s; x.beginPath(); x.moveTo(px, hipY); x.lineTo(px, headY + 14 * s); x.stroke();
+  x.lineWidth = 3.5 * s; x.beginPath(); x.moveTo(px, headY + 18 * s); x.lineTo(px + 7 * s, headY + 28 * s); x.lineTo(px + (kind === 'car' ? -2 : 12) * s, headY + 30 * s); x.stroke();
+  x.fillStyle = cfg.skin || '#5c3a24'; x.beginPath(); x.arc(px, headY + 7 * s, 6.2 * s, 0, Math.PI * 2); x.fill();
+  x.fillStyle = cfg.hairColor || '#141414'; x.beginPath(); x.arc(px, headY + 5 * s, 6.2 * s, Math.PI, 0); x.fill(); x.restore();
 }
 function trRider(x, hip, hand, foot, s, cfg, lean, helmet, col) {
   const sh = [hip[0] + 16 * s * lean, hip[1] - 34 * s];
@@ -500,7 +612,7 @@ function trRider(x, hip, hand, foot, s, cfg, lean, helmet, col) {
   if (helmet) { trCirc(x, hx, hy, 13 * s, col); x.fillStyle = '#1c2a38'; x.beginPath(); x.arc(hx + 3 * s, hy + 1 * s, 9 * s, -.6, .9); x.lineTo(hx + 3 * s, hy + 1 * s); x.fill(); }
   else { trCirc(x, hx, hy, 10 * s, cfg.skin); x.fillStyle = cfg.hairColor || '#141414'; x.beginPath(); x.arc(hx, hy - 2 * s, 10.5 * s, Math.PI, 0); x.fill(); }
 }
-function trMoto2D(x, cx, gy, s, mod, col, rot, cfg) {
+function trMoto2D(x, cx, gy, s, mod, col, rot, cfg, finish = 'metallic') {
   const sc = mod === 'scooter', r = (sc ? 14 : mod === 'trail' ? 21 : 19) * s, wb = (sc ? 36 : 44) * s, wy = gy - r;
   x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(cx, gy + 2 * s, wb + r, 6 * s, 0, 0, 7); x.fill();
   [-1, 1].forEach(k => trWheel2D(x, cx + k * wb, wy, r, rot, .55));
@@ -515,11 +627,13 @@ function trMoto2D(x, cx, gy, s, mod, col, rot, cfg) {
     if (mod === 'superbike') { trPoly(x, [[cx + 18 * s, wy - 44 * s], [cx + wb + 4 * s, wy - 30 * s], [cx + wb - 4 * s, wy - 10 * s], [cx + 6 * s, wy - 8 * s]], col); trPoly(x, [[cx - 40 * s, wy - 30 * s], [cx - wb - 6 * s, wy - 40 * s], [cx - wb + 6 * s, wy - 30 * s]], col); }
     if (mod === 'trail') { x.fillStyle = col; x.fillRect(cx + wb - 16 * s, wy - r - 6 * s, 26 * s, 5 * s); }
   }
+  const shine = finish === 'matte' ? .05 : finish === 'gloss' ? .28 : finish === 'pearl' ? .22 : .15;
+  x.save(); x.strokeStyle = `rgba(255,255,255,${shine})`; x.lineWidth = 2 * s; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx - 2 * s, wy - (sc ? 32 : 38) * s); x.quadraticCurveTo(cx + 10 * s, wy - 45 * s, cx + 24 * s, wy - 37 * s); x.stroke(); x.restore();
   x.fillStyle = '#fff3b0'; x.fillRect(cx + wb - 6 * s, wy - 40 * s, 6 * s, 7 * s);
   const hip = [cx - 18 * s, wy - (sc ? 38 : 36) * s];
   if (cfg) trRider(x, hip, [cx + wb - 14 * s, wy - 44 * s], [cx + (sc ? 4 : -2) * s, wy - 8 * s], s, cfg, mod === 'superbike' ? 1.6 : .8, true, mod === 'superbike' ? '#151515' : col);
 }
-function trBike2D(x, cx, gy, s, mod, col, rot, cfg) {
+function trBike2D(x, cx, gy, s, mod, col, rot, cfg, finish = 'metallic') {
   const r = (mod === 'bmx' ? 17 : 22) * s, wb = (mod === 'bmx' ? 28 : 34) * s, wy = gy - r;
   x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(cx, gy + 2 * s, wb + r, 5 * s, 0, 0, 7); x.fill();
   [-1, 1].forEach(k => { const wx = cx + k * wb; x.strokeStyle = '#151515'; x.lineWidth = (mod === 'btt' ? 5 : mod === 'corrida' ? 2.5 : 3.5) * s; x.beginPath(); x.arc(wx, wy, r, 0, 7); x.stroke(); x.strokeStyle = '#aaa'; x.lineWidth = 1 * s; for (let q = 0; q < 6; q++) { const a = rot + q * 1.047; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + Math.cos(a) * r, wy + Math.sin(a) * r); x.stroke(); } });
@@ -527,6 +641,8 @@ function trBike2D(x, cx, gy, s, mod, col, rot, cfg) {
   x.strokeStyle = col; x.lineWidth = 4 * s; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx - wb, wy); x.lineTo(bb[0], bb[1]); x.lineTo(head[0], head[1]); x.lineTo(cx + wb, wy); x.moveTo(cx - wb, wy); x.lineTo(seat[0], seat[1]); x.lineTo(bb[0], bb[1]); if (mod !== 'bike') { x.moveTo(seat[0], seat[1]); x.lineTo(head[0], head[1]); } x.stroke();
   if (mod === 'ebike') { x.fillStyle = '#222'; x.save(); x.translate((bb[0] + head[0]) / 2, (bb[1] + head[1]) / 2); x.rotate(-.7); x.fillRect(-12 * s, -4 * s, 24 * s, 8 * s); x.restore(); }
   if (mod === 'bike') { x.fillStyle = '#8a5a2b'; x.fillRect(cx + wb - 6 * s, wy - 36 * s, 18 * s, 12 * s); }
+  const shine = finish === 'matte' ? .05 : finish === 'gloss' ? .28 : finish === 'pearl' ? .22 : .15;
+  x.save(); x.strokeStyle = `rgba(255,255,255,${shine})`; x.lineWidth = 2 * s; x.beginPath(); x.moveTo(cx - wb * .45, wy - 8 * s); x.lineTo(bb[0], bb[1] + 4 * s); x.lineTo(head[0] - 4 * s, head[1] - 4 * s); x.stroke(); x.restore();
   x.fillStyle = '#151515'; x.fillRect(seat[0] - 8 * s, seat[1] - 3 * s, 16 * s, 4 * s);
   const ca = rot * 1.4, f1 = [bb[0] + Math.cos(ca) * 9 * s, bb[1] + Math.sin(ca) * 9 * s];
   if (cfg) trRider(x, [seat[0], seat[1] - 2 * s], [head[0] + 2 * s, head[1] - 4 * s], f1, s, cfg, mod === 'corrida' ? 1.8 : 1, mod === 'corrida' || mod === 'btt', col);
@@ -601,9 +717,10 @@ function trDraw(t) {
   }
   // veículo
   const rot = -TR.sc / (20 * s), bounce = Math.sin(t * 9) * (TR.v > .1 ? 1.2 : 0) * s, cfg = TR.cfg, vx = W * .36;
-  if (kind === 'car') { trCar2D(x, vx, rY + 34 * s + bounce * .5, s * 1.25, TR.mod, TR.col, rot, cfg); if (night > .3) { const bg = x.createLinearGradient(vx + 130 * s, 0, vx + 500 * s, 0); bg.addColorStop(0, 'rgba(255,240,170,.45)'); bg.addColorStop(1, 'rgba(255,240,170,0)'); trPoly(x, [[vx + 130 * s, rY - 10 * s], [vx + 520 * s, rY - 40 * s], [vx + 520 * s, rY + 60 * s]], bg); } }
-  else if (kind === 'moto') trMoto2D(x, vx, rY + 30 * s + bounce * .4, s * 1.35, TR.mod, TR.col, rot, cfg);
-  else if (kind === 'bike') trBike2D(x, vx, rY + 28 * s + bounce * .3, s * 1.45, TR.mod, TR.col, rot, cfg);
+  const entering = TR.entryT < TR.entryDur, enterP = TR.entryDur ? TR.entryT / TR.entryDur : 1, riderCfg = entering ? null : cfg;
+  if (kind === 'car') { trCar2D(x, vx, rY + 34 * s + bounce * .5, s * 1.25, TR.mod, TR.col, rot, riderCfg, TR.finish); if (entering) trBoard2D(x, vx, rY + 34 * s, s * 1.15, cfg, enterP, kind); if (night > .3) { const bg = x.createLinearGradient(vx + 130 * s, 0, vx + 500 * s, 0); bg.addColorStop(0, 'rgba(255,240,170,.45)'); bg.addColorStop(1, 'rgba(255,240,170,0)'); trPoly(x, [[vx + 130 * s, rY - 10 * s], [vx + 520 * s, rY - 40 * s], [vx + 520 * s, rY + 60 * s]], bg); } }
+  else if (kind === 'moto') { trMoto2D(x, vx, rY + 30 * s + bounce * .4, s * 1.35, TR.mod, TR.col, rot, riderCfg, TR.finish); if (entering) trBoard2D(x, vx, rY + 30 * s, s, cfg, enterP, kind); }
+  else if (kind === 'bike') { trBike2D(x, vx, rY + 28 * s + bounce * .3, s * 1.45, TR.mod, TR.col, rot, riderCfg, TR.finish); if (entering) trBoard2D(x, vx, rY + 28 * s, s, cfg, enterP, kind); }
   else if (kind === 'train') {
     if (VH.cam) trTrain2D(x, W * .82, rY + 18 * s + bounce * .2, s, rot * 2, '#2b9348');
     else { const sh = Math.sin(t * 13) * 1.5 * s; x.save(); x.translate(0, sh); trLayer(sc, 2.2, 900 * s, 50, W, px => { x.fillStyle = '#3a3026'; x.fillRect(px, 0, 14 * s, H); }); x.fillStyle = '#d8cbb0'; x.beginPath(); x.rect(-10, -10, W + 20, H + 20); const ww = W * .38, wh = H * .42, wy = H * .18; [W * .07, W * .55].forEach(wx => { x.roundRect ? x.roundRect(wx, wy, ww, wh, 26 * s) : x.rect(wx, wy, ww, wh); }); x.fill('evenodd'); x.strokeStyle = '#8a7a5a'; x.lineWidth = 8 * s; [W * .07, W * .55].forEach(wx => { x.beginPath(); x.roundRect ? x.roundRect(wx, wy, ww, wh, 26 * s) : x.rect(wx, wy, ww, wh); x.stroke(); });
@@ -618,8 +735,9 @@ function trDraw(t) {
 }
 function trLoop(now) {
   if (!TR) return; const dt = Math.min(.1, (now - (TR.last || now)) / 1000); TR.last = now;
-  const p = Math.min(1, TR.t / TR.dur), tgt = TR.paused || TR.done ? 0 : Math.min(1, .15 + p / .05, .1 + (1 - p) / .05);
-  TR.v += (tgt - TR.v) * Math.min(1, dt * 1.8); if (!TR.paused && !TR.done) TR.t += dt;
+  const boarding = TR.entryT < TR.entryDur, p = Math.min(1, TR.t / TR.dur), tgt = TR.paused || TR.done || boarding ? 0 : Math.min(1, .15 + p / .05, .1 + (1 - p) / .05);
+  TR.v += (tgt - TR.v) * Math.min(1, dt * 1.8);
+  if (!TR.paused && !TR.done) { if (boarding) TR.entryT = Math.min(TR.entryDur, TR.entryT + dt); else TR.t += dt; }
   TR.sc += dt * TR.v * TR.pxs * (TR.cv.height / 650);
   try { trDraw(now / 1000); } catch (e) { console.error(e); }
   TR.hudT += dt; if (TR.hudT > .2) { TR.hudT = 0; trHud(); }
@@ -629,14 +747,15 @@ function trLoop(now) {
 }
 function trSound() {
   if (!TR || typeof SND === 'undefined') return;
-  const k = TR.v; if (TR.kind === 'car' || TR.kind === 'moto') SND.engine(TR.kind === 'moto' ? (TR.evc ? 'ev' : 'moto') : (TR.evc ? 'ev' : 'car'), Math.max(.05, k * .85));
-  SND.tripAmb(TR.kind === 'train' ? 'train' : TR.kind === 'plane' ? 'plane' : 'road', TR.kind === 'plane' ? 1 : Math.max(.1, k));
+  const k = TR.v, boarding = TR.entryT < TR.entryDur;
+  if (TR.kind === 'car' || TR.kind === 'moto') { if (boarding) SND.engine('off'); else SND.engine(TR.kind === 'moto' ? (TR.evc ? 'ev' : 'moto') : (TR.evc ? 'ev' : 'car'), Math.max(.05, k * .85)); }
+  SND.tripAmb(TR.kind === 'train' ? 'train' : TR.kind === 'plane' ? 'plane' : 'road', TR.kind === 'plane' ? 1 : boarding ? .08 : Math.max(.1, k));
 }
 function trHud() {
-  const p = Math.min(1, TR.t / TR.dur), D = TR.D, km = Math.round(p * D.km);
-  const vel = Math.round(TR.v * TR.vel * (TR.kind === 'plane' ? 1 : .92 + Math.sin(TR.t) * .05));
+  const p = Math.min(1, TR.t / TR.dur), D = TR.D, km = Math.round(p * D.km), boarding = TR.entryT < TR.entryDur;
+  const vel = boarding ? 0 : Math.round(TR.v * TR.vel * (TR.kind === 'plane' ? 1 : .92 + Math.sin(TR.t) * .05));
   const left = Math.max(0, D.km - km), hrs = left / Math.max(1, TR.vel * .75);
-  $('#trKm').innerHTML = `<b>${km}</b>/${D.km} km`; $('#trVel').innerHTML = `<b>${vel}</b> km/h`; $('#trEta').innerHTML = left ? `<b>${hrs >= 1 ? Math.floor(hrs) + ' h ' + String(Math.round(hrs % 1 * 60)).padStart(2, '0') : Math.max(1, Math.round(hrs * 60)) + ' min'}</b> p/ chegar` : '<b>Chegaste!</b>';
+  $('#trKm').innerHTML = `<b>${km}</b>/${D.km} km`; $('#trVel').innerHTML = `<b>${vel}</b> km/h`; $('#trEta').innerHTML = boarding ? '<b>A embarcar…</b>' : left ? `<b>${hrs >= 1 ? Math.floor(hrs) + ' h ' + String(Math.round(hrs % 1 * 60)).padStart(2, '0') : Math.max(1, Math.round(hrs * 60)) + ' min'}</b> p/ chegar` : '<b>Chegaste!</b>';
   $('#trProg').style.width = (p * 100) + '%'; $('#trDot').style.left = (p * 100) + '%';
   const r = $('#trRadio'); if (TR.kind !== 'bike' && typeof LIVE !== 'undefined' && LIVE.st) { try { const st = lvStation(LIVE.st), nw = lvNowTxt(LIVE.st); r.innerHTML = `📻 <b>${st.n}</b> · ${esc(nw.t)}${nw.a ? ' — ' + esc(String(nw.a).slice(0, 60)) : ''}`; r.classList.remove('hidden'); } catch (e) { r.classList.add('hidden'); } } else r.classList.add('hidden');
   trSound();
@@ -659,6 +778,8 @@ function trStart(o) {
   if (typeof SND !== 'undefined') { SND.unlock(); SND.play(o.kind === 'train' ? 'trainHorn' : o.kind === 'plane' ? 'chime' : o.kind === 'bike' ? 'bell2' : 'car'); }
   const V = o.veh ? VEIC[o.veh] : null;
   TR = Object.assign({ t: 0, sc: 0, v: 0, hudT: 1, last: 0, fotos: 0, log: [], cfg: playerCfg(), ads: [], tod0: .3 + Math.random() * .52, ev: null, done: false, paused: false }, o);
+  TR.finish = VH_FINISHES[TR.finish] ? TR.finish : (V && o.veh ? vhFinish(o.veh) : 'metallic');
+  TR.entryT = 0; TR.entryDur = !o.noBoard && ['car', 'moto', 'bike'].includes(o.kind) ? (o.kind === 'car' ? 1.05 : .8) : 0;
   if (Math.random() < .18) TR.tod0 = .8 + Math.random() * .15;
   TR.vel = o.kind === 'train' ? (o.D.km < 80 ? 60 : 90) : o.kind === 'plane' ? 820 : (V ? V.vel : (VH_CAT[o.cat] || {}).vel || (o.kind === 'bike' ? 20 : o.kind === 'moto' ? 100 : 150)) * .75;
   TR.evc = V ? !!V.ev : false; TR.veh = o.veh || null;
@@ -687,7 +808,7 @@ function trRadio() {
   lvTune(nx); toast(nx ? '📻 ' + lvStation(nx).n : '📻 Rádio desligado'); TR.hudT = 1;
 }
 function trCam() { VH.cam = VH.cam ? 0 : 1; toast(VH.cam ? '🎥 Vista de fora' : '🪟 Vista da janela'); }
-function trSkip() { if (!TR || TR.done) return; if (TR.paused) return; TR.t = TR.dur; if (!TR.evDone && TR.evAt) { TR.evAt = 0; } }
+function trSkip() { if (!TR || TR.done) return; if (TR.paused) return; TR.entryT = TR.entryDur; TR.t = TR.dur; if (!TR.evDone && TR.evAt) { TR.evAt = 0; } }
 function trEvent() {
   const k = TR.kind === 'car' || TR.kind === 'moto' ? 'road' : TR.kind;
   const bio = TR.D.bio && Array.isArray(TR.D.bio) ? TR.D.bio : [];
@@ -744,24 +865,37 @@ function trEnd() {
 const VH_PAINT = { carro: 250000, moto: 60000, bike: 8000 };
 function vhIdade(V) { return V.idade || (V.cat === 'bike' ? 0 : 18); }
 function vhCard(id) {
-  const V = VEIC[id], own = G.bens.includes(id), cor = vhCor(id), sell = Math.round(V.p * .55);
+  const V = VEIC[id], own = G.bens.includes(id), cor = vhCor(id), finish = vhFinish(id), sell = Math.round(V.p * .55), colors = vhColors(V);
   const fuel = V.kml ? (V.ev ? `${V.kml} Kz/km (elétrico)` : `${V.kml} Kz/km`) : 'Sem combustível';
   const req = []; if (V.carta && !G.carta) req.push('carta de condução'); if (vhIdade(V) > G.idade) req.push(vhIdade(V) + '+ anos');
   return `<div class="vhcard ${own ? 'own' : ''}"><canvas data-veh="${id}" width="300" height="140"></canvas><div class="vhinfo">
     <b>${V.t}</b><small>${V.sub || ''}</small>
     <div class="vhspec"><span>🏁 ${V.vel} km/h</span><span>💺 Conforto ${V.conf}/5</span><span>⛽ ${fuel}</span>${V.tt ? '<span>⛰️ Todo-o-terreno</span>' : ''}${V.manut ? `<span>🔧 ${kzShort(V.manut)}/ano</span>` : ''}</div>
     ${V.d ? `<p>${V.d}</p>` : ''}${Object.keys(V.ef || {}).length ? `<p class="vhef">Ao comprar: ${Object.entries(V.ef).map(([k, v]) => `${LABEL[k] || k} +${v}`).join(' · ')}</p>` : ''}
-    <div class="vhcores">${V.cores.map(c => `<button style="background:${c}" class="${c === cor ? 'on' : ''}" onclick="vhSetCor('${id}','${c}')" aria-label="cor"></button>`).join('')}${own && V.cores.length > 1 ? `<em>Pintura: ${kzShort(VH_PAINT[V.cat])}</em>` : ''}</div>
+    <div class="vhcores" role="group" aria-label="Cores da pintura">${colors.map(c => `<button type="button" style="background:${c}" class="${c === cor ? 'on' : ''}" onclick="vhSetCor('${id}','${c}')" title="${c}" aria-label="Cor ${c}" aria-pressed="${c === cor}"></button>`).join('')}${own && colors.length > 1 ? `<em>Pintura · ${kzShort(VH_PAINT[V.cat])}</em>` : ''}</div>
+    <div class="vhfinish" role="group" aria-label="Acabamento da pintura"><b>Acabamento</b>${Object.entries(VH_FINISHES).map(([key, F]) => `<button type="button" class="${key === finish ? 'on' : ''}" onclick="vhSetFinish('${id}','${key}')" aria-pressed="${key === finish}">${F.label}</button>`).join('')}${own ? `<small>Alterar · ${kzShort(VH_FINISH_FEE[V.cat])}</small>` : ''}</div>
     ${req.length && !own ? `<div class="vhreq">Requer: ${req.join(' · ')}</div>` : ''}
     <div class="vhbtns">${own ? `<span class="vhown">✅ É teu</span><button onclick="vhSell('${id}')">Vender · ${kzShort(sell)}</button>` : `<button class="buy" onclick="vhBuy('${id}')">Comprar · ${kzShort(V.p)}</button>`}${V.cat !== 'bike' && !own ? `<button onclick="vhTest('${id}')">🔑 Test-drive</button>` : ''}</div>
   </div></div>`;
 }
 function vhSetCor(id, c) {
   const V = VEIC[id];
+  if (!vhColors(V).includes(c)) return;
   if (G.bens.includes(id)) {
     if (vhCor(id) === c) return; const pr = VH_PAINT[V.cat];
     if (!confirm(`Pintar ${V.t} por ${kz(pr)}?`)) return; if (!pay(pr)) return; vhG().cor[id] = c; VH.cor[id] = c; toast('🎨 Pintura nova! Parece acabado de sair da fábrica.'); save(); refresh();
   } else VH.cor[id] = c;
+  renderPanel(true);
+}
+function vhSetFinish(id, finish) {
+  const V = VEIC[id]; if (!V || !VH_FINISHES[finish]) return;
+  if (vhFinish(id) === finish) return;
+  if (G.bens.includes(id)) {
+    const price = VH_FINISH_FEE[V.cat];
+    if (!confirm(`Mudar o acabamento de ${V.t} para ${VH_FINISHES[finish].label.toLowerCase()} por ${kz(price)}?`)) return;
+    if (!pay(price)) return;
+    vhG().acab[id] = finish; VH.finish[id] = finish; toast('✨ Novo acabamento aplicado.'); save(); refresh();
+  } else VH.finish[id] = finish;
   renderPanel(true);
 }
 function vhBuy(id) {
@@ -769,14 +903,14 @@ function vhBuy(id) {
   if (G.criador) {   // 👑 garagem do Criador: leva o modelo de graça
     if (!G.bens.includes(id)) {
       G.bens.push(id);
-      vhG().cor[id] = vhCor(id); VH.sel[V.cat] = id;
+      vhG().cor[id] = vhCor(id); vhG().acab[id] = vhFinish(id); VH.cor[id] = vhCor(id); VH.finish[id] = vhFinish(id); VH.sel[V.cat] = id;
       if (typeof SND !== 'undefined') SND.play(V.cat === 'bike' ? 'bell2' : 'car');
       toast('👑 ' + V.t + ' adicionado à garagem do Criador!');
       save();
     }
     renderPanel(true); return;
   }
-  buyBem(id); if (G.bens.includes(id)) { vhG().cor[id] = vhCor(id); VH.sel[V.cat] = id; if (typeof SND !== 'undefined') SND.play(V.cat === 'bike' ? 'bell2' : 'car'); save(); }
+  buyBem(id); if (G.bens.includes(id)) { vhG().cor[id] = vhCor(id); vhG().acab[id] = vhFinish(id); VH.cor[id] = vhCor(id); VH.finish[id] = vhFinish(id); VH.sel[V.cat] = id; if (typeof SND !== 'undefined') SND.play(V.cat === 'bike' ? 'bell2' : 'car'); save(); }
   renderPanel(true);
 }
 function vhSell(id) { sellBem(id); renderPanel(true); }
@@ -791,9 +925,9 @@ function vhPaintCv(c) {
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1d1f27'); g.addColorStop(.7, '#2a2d38'); g.addColorStop(1, '#14151b'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const rg = x.createRadialGradient(W / 2, H * .82, 10, W / 2, H * .82, W * .5); rg.addColorStop(0, 'rgba(255,203,0,.22)'); rg.addColorStop(1, 'rgba(255,203,0,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H);
   const col = vhCor(id), gy = H * .86;
-  if (V.cat === 'carro') { const P = TR_CARP[V.mod] || TR_CARP.sedan; trCar2D(x, W / 2, gy, Math.min(1.15, 255 / (P.L + 30)), V.mod, col, .3, null); }
-  else if (V.cat === 'moto') trMoto2D(x, W / 2, gy, 1.55, V.mod, col, .3, null);
-  else trBike2D(x, W / 2, gy, 1.75, V.mod, col, .3, null);
+  if (V.cat === 'carro') { const P = TR_CARP[V.mod] || TR_CARP.sedan; trCar2D(x, W / 2, gy, Math.min(1.15, 255 / (P.L + 30)), V.mod, col, .3, null, vhFinish(id)); }
+  else if (V.cat === 'moto') trMoto2D(x, W / 2, gy, 1.55, V.mod, col, .3, null, vhFinish(id));
+  else trBike2D(x, W / 2, gy, 1.75, V.mod, col, .3, null, vhFinish(id));
 }
 (function () { const _r = renderPanel; renderPanel = function () { const r = _r.apply(this, arguments); try { document.querySelectorAll('#pBody canvas[data-veh]').forEach(vhPaintCv); } catch (e) { console.error(e); } return r; }; })();
 

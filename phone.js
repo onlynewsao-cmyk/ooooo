@@ -39,6 +39,8 @@ const APPS = [
   { id: 'diario', ico: '📜', t: 'Diário', bg: 'linear-gradient(#a47148,#6b4a2a)', tel: 0 },
   { id: 'definicoes', ico: '⚙️', t: 'Definições', bg: 'linear-gradient(#9a9aa0,#55555b)', tel: 0 },
 ];
+// Atalhos usados com mais frequência aparecem primeiro; apps menos comuns ficam depois.
+const PHONE_APP_ORDER = ['yango', 'tupuca', 'banco', 'loja', 'mapa', 'musica', 'noticias', 'tempo', 'imoveis', 'emprego', 'investir', 'kuia', 'aulas', 'saude', 'jogos', 'galeria', 'kamba', 'ia', 'vida', 'diario', 'definicoes'];
 const appOk = a => G.tel >= a.tel && (!a.adult || (plus18() && adulto()));
 const phHash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
 const unread = () => (G && G.inbox ? G.inbox.filter(m => !m.lida).length : 0);
@@ -164,7 +166,7 @@ const PHONE_VIEWS = {
 
   home: () => {
     const w = weather(), inv = G.inv || { bodiva: 0, cripto: 0, dolar: 0 };
-    const grid = APPS.filter(a => !a.dock), size = 12;
+    const grid = APPS.filter(a => !a.dock).sort((a, b) => PHONE_APP_ORDER.indexOf(a.id) - PHONE_APP_ORDER.indexOf(b.id)), size = 12;
     const pages = [];
     for (let i = 0; i < grid.length; i += size) pages.push(grid.slice(i, i + size));
     const pager = `<div class="phhome-pager"><div class="phpages">${pages.map((items, i) => `<section class="phpage" aria-label="Página ${i + 1} de ${pages.length}"><div class="phhome">${items.map(appIcon).join('')}</div></section>`).join('')}</div><div class="phdots" aria-label="Páginas de aplicações">${pages.map((_, i) => `<button class="phdot ${i === phonePage ? 'on' : ''}" aria-label="Página ${i + 1}" onclick="phoneSetPage(${i})"></button>`).join('')}</div></div>`;

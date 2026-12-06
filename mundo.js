@@ -342,7 +342,10 @@ function muBuild() {
     for (let i = 0; i < 2; i++) {
       const p = i ? path.slice().reverse() : path, segs = []; let total = 0;
       for (let k = 0; k < p.length; k++) { const a = p[k], b = p[(k + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, L, s: total }); total += L; }
-      const v = i ? vanModel() : carModel(); v.scale.multiplyScalar(BODY_S); worldScene.add(v); vans.push({ g: v, segs, total, d: i * total * .5, speed: 11 + i * 2, wait: 0 });
+      const v = i ? vanModel() : carModel(); v.scale.multiplyScalar(BODY_S); worldScene.add(v);
+      const bounds = v.userData && v.userData.vehicleBounds || { length: 4.5, width: 2.18 }, scale = Math.abs(v.scale.x || 1);
+      const traffic = { g: v, segs, total, d: i * total * .5, speed: 11 + i * 2, wait: 0, halfLength: bounds.length * scale / 2, halfWidth: bounds.width * scale / 2 };
+      vans.push(traffic); trafficInit(traffic);
     }
   } catch (e) { console.error(e); }
 }

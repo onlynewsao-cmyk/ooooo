@@ -252,8 +252,9 @@ function treeA(x, z, s = 1) { // acácia / árvore de rua
   addCol(x, z, .5, .5);
 }
 function carModel(col) {
-  const g = new T.Group();
-  const paint = mat(col || pick(['#f2f2f2', '#151515', '#c8102e', '#1f63c9', '#9aa0a6', '#2e8b57', '#e8b923']), { roughness: .3, metalness: .32 });
+  const g = new T.Group(); g.userData.wheels = [];
+  const paintColor = col || pick(['#f2f2f2', '#303945', '#c8102e', '#1f63c9', '#9aa0a6', '#2e8b57', '#e8b923', '#ff7a1a', '#55a6d9']);
+  const paint = mat(paintColor, { roughness: .34, metalness: .22, emissive: paintColor, emissiveIntensity: .025 });
   const glass = mat('#142635', { roughness: .13, metalness: .45 });
   const trim = mat('#171a1e', { roughness: .65, metalness: .18 });
   const chrome = mat('#aeb7be', { roughness: .28, metalness: .82 });
@@ -303,13 +304,9 @@ function carModel(col) {
   });
   mesh(bx(.14, .15, 1.82), trim, -2.13, .39, 0, g, false);
   mesh(bx(.035, .1, .32), plate, -2.18, .5, 0, g, false);
-  // Pneus com jantes e cubos metálicos visíveis dos dois lados.
-  [-1.32, 1.28].forEach(x => [-1, 1].forEach(side => {
-    const wheel = mesh(cyl(.35, .35, .24, 16), tire, x, .35, side * .92, g); wheel.rotation.x = Math.PI / 2;
-    const rim = mesh(cyl(.215, .215, .035, 16), alloy, x, .35, side * 1.045, g, false); rim.rotation.x = Math.PI / 2;
-    const hub = mesh(cyl(.075, .075, .045, 12), chrome, x, .35, side * 1.068, g, false); hub.rotation.x = Math.PI / 2;
-  }));
-  g.userData.vehicleBounds = { length: 4.36, width: 2.14, height: 1.55 };
+  // Pneus com jantes e cubos metálicos visíveis dos dois lados, em pivôs animáveis.
+  [-1.32, 1.28].forEach(x => [-1, 1].forEach(side => vmWheel(g, x, .35, side * .92, .35, .24, g.userData.wheels)));
+  g.userData.wheelRadius = .35; g.userData.vehicleBounds = { length: 4.36, width: 2.14, height: 1.55 };
   return g;
 }
 function wallRect(x0, z0, x1, z1, h, m, gap, gateN) { // muro com portão (+z, ou -z se gateN)

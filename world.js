@@ -1234,8 +1234,8 @@ function lamp(x, z, ry) {
   mesh(bx(.35, .12, .5), lampMat, 0, 5.38, 1.3, g, false);
 }
 function vanModel() {
-  const g = new T.Group();
-  const blue = mat('#1f63c9', { roughness: .34, metalness: .22 }), white = mat('#f2f2f2', { roughness: .42 });
+  const g = new T.Group(); g.userData.wheels = [];
+  const blue = mat('#1f63c9', { roughness: .34, metalness: .18, emissive: '#1f63c9', emissiveIntensity: .025 }), white = mat('#f2f2f2', { roughness: .42 });
   const glass = mat('#172a39', { roughness: .14, metalness: .42 }), trim = mat('#171a1e', { roughness: .68 });
   const chrome = mat('#aeb7be', { roughness: .3, metalness: .78 }), tire = mat('#17191c', { roughness: .92 }), alloy = mat('#9da7ad', { roughness: .34, metalness: .8 });
   const head = mat('#fff2b8', { emissive: '#ffe9a0', emissiveIntensity: .65 }), tail = mat('#b51e31', { emissive: '#7d0918', emissiveIntensity: .45 });
@@ -1254,6 +1254,14 @@ function vanModel() {
     mesh(bx(.18, .12, .15), blue, 1.02, 1.48, side * 1.045, g, false);
     mesh(bx(3.6, .045, .04), blue, -.05, 1.26, side * .977, g, false);
   });
+  // Porta lateral dedicada para o embarque/desembarque do passageiro.
+  const passengerDoor = new T.Group(); passengerDoor.position.set(.38, 1.08, 1.015); g.add(passengerDoor);
+  mesh(bx(.8, .82, .04), white, -.32, 0, 0, passengerDoor, false);
+  mesh(bx(.8, .42, .052), blue, -.32, -.2, .005, passengerDoor, false);
+  mesh(bx(.76, .045, .058), mat('#ffcb00', { roughness: .48 }), -.32, .04, .008, passengerDoor, false);
+  mesh(bx(.48, .28, .04), glass, -.32, .24, .012, passengerDoor, false);
+  mesh(bx(.12, .035, .025), chrome, -.08, -.03, .04, passengerDoor, false);
+  passengerDoor.userData.side = 1; passengerDoor.userData.openY = 1.05; passengerDoor.userData.closedY = 0; g.userData.passengerDoor = passengerDoor; g.userData.doors = [passengerDoor];
   // Vidro dianteiro, grelha, matrícula e pára-choques.
   mesh(bx(.06, .69, 1.68), glass, 2.2, 1.84, 0, g, false);
   mesh(bx(.15, .17, 1.86), trim, 2.23, .4, 0, g, false);
@@ -1266,12 +1274,8 @@ function vanModel() {
   });
   mesh(bx(.14, .15, 1.86), trim, -2.2, .4, 0, g, false);
   mesh(bx(.035, .12, .38), mat('#e7e5de'), -2.28, .58, 0, g, false);
-  [-1.4, 1.4].forEach(x => [-1, 1].forEach(side => {
-    const w = mesh(cyl(.38, .38, .25, 16), tire, x, .38, side * .95, g); w.rotation.x = Math.PI / 2;
-    const r = mesh(cyl(.23, .23, .035, 16), alloy, x, .38, side * 1.085, g, false); r.rotation.x = Math.PI / 2;
-    const h = mesh(cyl(.08, .08, .045, 12), chrome, x, .38, side * 1.108, g, false); h.rotation.x = Math.PI / 2;
-  }));
-  g.userData.vehicleBounds = { length: 4.5, width: 2.18, height: 2.3 };
+  [-1.4, 1.4].forEach(x => [-1, 1].forEach(side => vmWheel(g, x, .38, side * .95, .38, .24, g.userData.wheels)));
+  g.userData.wheelRadius = .38; g.userData.vehicleBounds = { length: 4.5, width: 2.18, height: 2.3 };
   return g;
 }
 /* cidadão anónimo (tela inicial) — ninguém tem personagem fixa */
@@ -1653,7 +1657,9 @@ function trafficAdvance(dt) {
     for (let i = 0; i < count; i++) {
       const v = vans[i], state = blocked[i] ? current[i] : proposed[i];
       if (!blocked[i]) v.d = proposed[i].d;
+      const moved = Math.hypot(state.x - current[i].x, state.z - current[i].z);
       v.g.position.set(state.x, 0, state.z); v.g.rotation.y = state.yaw;
+      if (moved > 0 && v.g.userData && v.g.userData.wheels) { const scale = Math.abs(v.g.scale.x || 1); v.g.userData.wheels.forEach(w => { const axis = w.userData && w.userData.spinAxis, radius = w.userData && w.userData.radius || v.g.userData.wheelRadius || .36; if (axis) w.rotation[axis] += moved / (radius * scale); }); }
       framePaths[i].push(trafficState(v));
     }
   }
