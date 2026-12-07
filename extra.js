@@ -133,7 +133,7 @@ function mxPontos() {
   CITY_ZS.forEach((z, j) => CITY_XS.forEach((x, i) => out.push({ x: x + 6.5, z: z + 6.5, n: 'Esquina do ' + MX_BAIRROS[j][i] })));
   return out;
 }
-function mxLocs() { return Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id)).map(([id, L]) => ({ x: L.x, z: L.z + (L.z > -100 ? 7 : 0), n: L.n })); }
+function mxLocs() { return Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id) && (typeof locationAvailable !== 'function' || locationAvailable(id))).map(([id, L]) => ({ x: L.x, z: L.z + (L.z > -100 ? 7 : 0), n: L.n })); }
 const mxD = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function mxRota(g) {
   const me = { x: playerPos.x, z: playerPos.z }, P = g.rota === 'loc' ? mxLocs() : mxPontos(), out = [];

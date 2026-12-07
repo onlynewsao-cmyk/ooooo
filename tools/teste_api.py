@@ -105,7 +105,7 @@ def main():
     c, d = A.mp(0, 0, all=1)
     ok('A vê B por perto', c == 200 and any(p.get('id') == B.id for p in d.get('players', [])), [p.get('id') for p in d.get('players', [])])
     far = next((p for p in d.get('all', []) if p.get('id') == B.id), {})
-    ok('lista online do Dá um Pulo inclui localização', bool(far) and far.get('x') == 1 and far.get('z') == 1 and far.get('room') == 'rua', far)
+    ok('lista online do Dá um Pulo inclui localização', bool(far) and far.get('x') == 1 and far.get('z') == 1 and far.get('room') == 'rua@Luanda', far)
     ok('contagem online', d.get('online', 0) >= 2, d.get('online'))
     c, d = req('/api/welcome', {'op': 'links'}, A.tok, A.sh)
     ok('links do Welcome são visíveis a jogadores autenticados', c == 200 and d.get('ok') and isinstance(d.get('links'), list), d)

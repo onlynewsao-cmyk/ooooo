@@ -266,7 +266,7 @@ const PHONE_VIEWS = {
 
   yango: () => {
     if (G.idade < 12) return apHead('Kandonga') + '<div class="apwarn">🧒 Menores de 12 anos não podem andar sozinhos de Kandonga.</div>';
-    const dests = Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id));
+    const dests = Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id) && (typeof locationAvailable !== 'function' || locationAvailable(id)));
     return apHead('Kandonga', 'Para onde vamos?') + `<div class="ymap">${dests.map(([id, L]) => `<span style="left:${50 + L.x / 1.6}%;top:${50 + L.z / 1.6}%">${L.ico}</span>`).join('')}<span class="me" style="left:${50 + playerPos.x / 1.6}%;top:${50 + playerPos.z / 1.6}%"></span></div>`
       + `<div class="clist">${dests.map(([id, L]) => { const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z), p = rideCost(d); return `<button class="crow" onclick="rideTo('${id}')"><div class="cav" style="background:#ffcc00;color:#111">${L.ico}</div><div class="cinfo"><b>${L.n}</b><span>${(d / 10).toFixed(1)} km · ${Math.max(2, Math.round(d / 9))} min</span></div><b style="color:#ffcc00">${kzShort(p)}</b></button>`; }).join('')}</div>`;
   },
@@ -275,7 +275,7 @@ const PHONE_VIEWS = {
 
   loja: () => apHead('Kitanda Online', 'Entrega grátis em Luanda') + lojaUI() + '<div class="apsec">Moda</div>' + boutiqueUI(),
   imoveis: () => apHead('Casa Já', 'App da Imobiliária · Centro Habitacional') + imobUI(),
-  mapa: () => apHead('Angola', 'Explora as 21 províncias e viaja de autocarro ou avião') + angolaApp(),
+  mapa: () => apHead('Angola', 'Luanda jogável · restantes províncias em desenvolvimento') + angolaApp(),
 
   aulas: () => apHead('Aula Online', 'Aprende onde quiseres') + energyBar()
     + (G.estudo ? `<div class="apok">📚 A estudar ${esc(G.estudo.t)}: as aulas online contam para a nota do ano!</div>` : '')

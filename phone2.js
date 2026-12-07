@@ -427,7 +427,7 @@ PHONE_VIEWS.dapulop = () => {
 PHONE_VIEWS.yango = () => {
   if (G.idade < 12) return apHead('Kandonga') + '<div class="apwarn">🧒 Menores de 12 anos não podem andar sozinhos de Kandonga.</div>';
   const C = P2_RIDE.find(x => x.id === P2.rideCls) || P2_RIDE[1];
-  const dests = Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id));
+  const dests = Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id) && (typeof locationAvailable !== 'function' || locationAvailable(id)));
   const sx = x => 50 + x / 3.6, sz = z => 50 + z / 3.2;
   let h = apHead('Kandonga', 'Para onde vamos?');
   if (P2.lastRide) h += `<div class="rate"><b>Como foi a viagem com ${P2.lastRide.mot}?</b><span>${P2.lastRide.car}</span><div>${[1, 2, 3, 4, 5].map(n => `<button onclick="p2Rate(${n})">★</button>`).join('')}</div><small>5 estrelas = 500 Kz de gorjeta</small></div>`;

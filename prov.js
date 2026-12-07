@@ -1,13 +1,12 @@
 /* =========================================================
-   PRÓXIMA ENCARNAÇÃO — Cidades das outras províncias
-   Nascer é aleatório: podes nascer em qualquer uma das 21
-   províncias — e cada uma tem agora a SUA própria cidade
-   compacta (gerada por semente: sempre igual em todos os
-   jogadores): hospital, banco, mercado, universidade,
-   esquadra, porto/aeroporto… Luanda mantém a cidade grande.
+   PRÓXIMA ENCARNAÇÃO — Mapas em desenvolvimento das províncias
+   Os mapas 3D provinciais ficam preservados para desenvolvimento;
+   nesta fase, os jogadores normais permanecem no mapa de Luanda.
+   Cada mapa provincial continua gerado por semente, para ser estável
+   quando o Criador/dev o testar.
    Carregado depois de veiculos.js.
    ========================================================= */
-const PROV = { at: null, saved: null, built: {} };
+const PROV = { at: null, saved: null, built: {}, walkBase: WALK.length };
 const PROV_IDS = ['banco', 'clinica', 'escola', 'emprego', 'mercado', 'igreja', 'ginasio', 'imobiliaria', 'casa', 'aeroporto', 'cadeia', 'cela'];
 const PROV_SO_LUANDA = new Set(['shopping', 'farra', 'praia', 'empresa', 'obras', 'agencia', 'bikes', 'estacao', 'stand', 'motos', 'tv_marginal', 'tv_estadio', 'tv_ilha', 'tv_mercado']);
 /* paisagem por região: deserto no sul seco, mata no norte e nas Lundas/Moxico */
@@ -388,8 +387,7 @@ function provBuild(P) {
   /* marco da província (petróleo, diamantes, rio, montanha…) */
   provLandmark(P, PX, PZ);
   worldScene.add(mergeStatic(decor)); decor = null;
-  WALK.push({ x0: PX - 165, x1: PX + 165, z0: PZ - 125, z1: PZ + 125 });
-  const B = { PX, PZ, pos, hits };
+  const B = { PX, PZ, pos, hits, walk: { x0: PX - 165, x1: PX + 165, z0: PZ - 125, z1: PZ + 125 } };
   PROV.built[P.n] = B;
   return B;
 }
@@ -407,6 +405,8 @@ function provApply(P) {
   if (PROV.at === P.n || !worldScene) return;
   provRestore();
   const B = provBuild(P), N = provNomes(P);
+  WALK.splice(PROV.walkBase);
+  WALK.push(B.walk);
   PROV.saved = { pos: {}, hits: {}, txt: {} };
   PROV_IDS.forEach(id => {
     const old = LOC_POS[id]; if (!old) return;
@@ -418,11 +418,13 @@ function provApply(P) {
     if (M) { M.g.position.set(p.x, 0, p.z); M.L = LOC_POS[id]; provMark(id, `${old.ico} ${LOC_POS[id].n}`); M.g.rotation.y = locFace(id); }
   });
   PROV.at = P.n;
+  if (markers.abrigo) markers.abrigo.g.visible = false;
   buildHits();
 }
 function provRestore() {
   if (!PROV.at) return;
   const S = PROV.saved; PROV.at = null; PROV.saved = null;
+  WALK.splice(PROV.walkBase);
   PROV_IDS.forEach(id => {
     if (!S.pos[id]) return;
     LOC_POS[id] = S.pos[id];
@@ -446,12 +448,13 @@ function provTP(id) {
     f.classList.remove('on'); uiBlocked = false;
   }, 650);
 }
-/* sincroniza o mundo 3D com a província onde a personagem vive */
+/* sincroniza o mapa 3D; jogadores normais usam só Luanda, o Criador pode testar mapas em desenvolvimento */
 function provSync(tp) {
   if (!G || !worldScene || mode !== 'game') return;
-  const n = G.cidade.prov;
-  if (n === 'Luanda') { if (PROV.at) { provRestore(); if (tp) provTP(tp); } return; }
-  const P = PROVINCIAS.find(p => p.n === n); if (!P) return;
+  if (typeof normalizePlayableProvince === 'function') normalizePlayableProvince();
+  const n = G.cidade && G.cidade.prov;
+  if (n === ACTIVE_PROVINCE) { if (PROV.at) { provRestore(); if (tp) provTP(tp); } return; }
+  const P = PROVINCIAS.find(p => p.n === n); if (!P || !isProvincePlayable(P)) { if (PROV.at) provRestore(); return; }
   if (PROV.at !== n) { provApply(P); if (tp) provTP(tp); }
 }
 
@@ -461,9 +464,15 @@ const _placeCasaProv = placeCasa;
 placeCasa = function () {
   if (PROV.at && PROV.built[PROV.at]) {
     const B = PROV.built[PROV.at];
+    if (typeof hasActiveResidence === 'function' && !hasActiveResidence()) {
+      if (markers.casa) markers.casa.g.visible = false;
+      if (markers.abrigo) markers.abrigo.g.visible = false;
+      return;
+    }
     LOC_POS.casa.x = B.pos.casa.x; LOC_POS.casa.z = B.pos.casa.z;
     HIT_BOXES.casa = B.hits.casa;
-    if (markers.casa) markers.casa.g.position.set(B.pos.casa.x, 0, B.pos.casa.z);
+    if (markers.casa) { markers.casa.g.position.set(B.pos.casa.x, 0, B.pos.casa.z); markers.casa.g.visible = true; }
+    if (markers.abrigo) markers.abrigo.g.visible = false;
     return;
   }
   _placeCasaProv();

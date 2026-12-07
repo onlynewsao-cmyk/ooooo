@@ -39,36 +39,38 @@ function angInst(P) {
   ];
 }
 function angSel(n) {
+  if (!isProvincePlayable(n)) return toast('🚧 Só Luanda está aberta nesta fase. As outras províncias estão em desenvolvimento.');
   angSelP = n;
   if (phoneApp && phoneApp !== 'home' && typeof renderPhone === 'function') renderPhone(true); else if (panelId) renderPanel(true);
 }
 function angGo(i) {
   const P = cid(), I = angInst(P)[i]; if (!I) return;
+  if (!isProvincePlayable(P)) return toast('🚧 Este mapa está em desenvolvimento.');
   if (!I.loc || !LOC_POS[I.loc]) return toast(I.info || I.d);
   if (typeof closePhone === 'function') closePhone(); closePanel();
   goTeleport(I.loc);
 }
 const fmtPop = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + ' milhões' : Math.round(v / 1000) + ' mil';
 function angolaMapHTML() {
-  const cur = cid().n, sel = angSelP || cur, G0 = ANG_GEO;
+  const cur = cid().n, requested = PROVINCIAS.find(p => p.n === angSelP), sel = requested && isProvincePlayable(requested) ? requested.n : cur, G0 = ANG_GEO;
   const ord = PROVINCIAS.filter(p => G0.p[p.n]).sort((a, b) => (a.n === sel) - (b.n === sel));
   let s = `<svg class="angmap" viewBox="-6 -6 ${G0.w + 12} ${G0.h + 12}" xmlns="http://www.w3.org/2000/svg">`;
-  ord.forEach(P => { const g = G0.p[P.n]; s += `<path d="${g.d}" fill="${ANG_COR[nivelCidade(P)]}" class="${P.n === sel ? 'sel' : ''}${P.n === cur ? ' cur' : ''}" onclick="angSel('${P.n}')"><title>${P.n}</title></path>`; });
+  ord.forEach(P => { const g = G0.p[P.n], open = isProvincePlayable(P), action = open ? `onclick="angSel('${P.n}')"` : 'aria-disabled="true"'; const cls = `${P.n === sel ? 'sel' : ''}${P.n === cur ? ' cur' : ''}${open ? '' : ' dev'}`; s += `<path d="${g.d}" fill="${ANG_COR[nivelCidade(P)]}" class="${cls}" ${action}><title>${P.n}${open ? '' : ' · Em desenvolvimento'}</title></path>`; });
   s += `<text class="oceano" transform="translate(6,310) rotate(-90)" text-anchor="middle">O c e a n o&nbsp;&nbsp;A t l â n t i c o</text>`;
   ord.forEach(P => { const g = G0.p[P.n]; s += `<circle class="cap${P.n === sel ? ' sel' : ''}" cx="${g.x}" cy="${g.y - 4.6}" r="${P.n === sel ? 2.7 : 1.7}"/>`; });
   ord.forEach(P => { const g = G0.p[P.n]; let x = g.x, y = g.y, a = 'middle';
     if (P.n === 'Luanda') { x -= 8; a = 'end'; } if (P.n === 'Ícolo e Bengo') { y += 6; x += 4; } if (P.n === 'Cabinda') { x -= 4; a = 'end'; }
-    s += `<text x="${x}" y="${y}" text-anchor="${a}" class="${P.n === sel ? 'sel' : ''}">${ANG_CURTO[P.n] || P.n}</text>`; });
+    s += `<text x="${x}" y="${y}" text-anchor="${a}" class="${P.n === sel ? 'sel' : ''}${isProvincePlayable(P) ? '' : ' dev'}">${ANG_CURTO[P.n] || P.n}</text>`; });
   const home = (typeof G !== 'undefined' && G && G.visitando) ? G.visitando.prov : cur;
   const gc = G0.p[home]; if (gc) s += `<g class="pin" transform="translate(${gc.x},${gc.y - 16})"><path d="M0,12 C-9,0 -9,-12 0,-12 C9,-12 9,0 0,12Z"/><circle r="3.6" cy="-3"/></g>`;
   if (home !== cur) { const gv = G0.p[cur]; if (gv) s += `<g class="pin vis" transform="translate(${gv.x},${gv.y - 16})"><path d="M0,12 C-9,0 -9,-12 0,-12 C9,-12 9,0 0,12Z"/><circle r="3.6" cy="-3"/></g>`; }
   s += `<g class="compass" transform="translate(474,30)"><circle r="14"/><path d="M0,-10 L4.5,7 L0,3.6 L-4.5,7 Z"/><text y="-18.5" text-anchor="middle">N</text></g>`;
   s += '</svg>';
-  s += `<div class="angleg">${Object.entries(ANG_NIVEL).map(([k, t]) => `<span><i style="background:${ANG_COR[k]}"></i>${t.replace('Província ', '')}</span>`).join('')}<span><i class="me"></i>A tua casa</span>${home !== cur ? '<span><i class="aq"></i>Estás aqui (visita)</span>' : ''}</div>`;
+  s += `<div class="angleg">${Object.entries(ANG_NIVEL).map(([k, t]) => `<span><i style="background:${ANG_COR[k]}"></i>${t.replace('Província ', '')}</span>`).join('')}<span><i class="dev"></i>Em desenvolvimento</span><span><i class="me"></i>A tua casa</span>${home !== cur ? '<span><i class="aq"></i>Estás aqui (visita)</span>' : ''}</div>`;
   return s;
 }
 function angCardHTML() {
-  const cur = cid(), P = PROVINCIAS.find(p => p.n === (angSelP || cur.n)) || cur, mine = P.n === cur.n, D = ANG_DADOS[P.n] || [0, 0];
+  const cur = cid(), requested = PROVINCIAS.find(p => p.n === angSelP), P = requested && isProvincePlayable(requested) ? requested : cur, mine = P.n === cur.n, D = ANG_DADOS[P.n] || [0, 0];
   const tripApp = typeof phoneApp !== 'undefined' && phoneApp === 'mapa';
   let h = `<div class="zhead" style="--zc:${ANG_COR[nivelCidade(P)]}"><b>${P.mar ? '🌊' : '📍'} ${P.n}</b><span>${ANG_NIVEL[nivelCidade(P)]}</span></div>`;
   h += `<div class="angstats"><div><small>Capital</small><b>${P.cap}</b></div><div><small>População</small><b>${fmtPop(D[0])}</b></div><div><small>Área</small><b>${D[1].toLocaleString('pt-PT')} km²</b></div><div><small>Casas e vida</small><b>${Math.round(P.custo * 100)}%</b></div><div><small>Salários</small><b>${Math.round(P.sal * 100)}%</b></div><div><small>Economia</small><b>${P.eco}</b></div></div>`;
@@ -101,12 +103,12 @@ function angCardHTML() {
 /* separador "Províncias" da Imobiliária e app "Angola" do telemóvel */
 function angCidadesUI() {
   let h = energyBar();
-  h += noteBox(`🗺️ Toca numa província para a conheceres. Para a <b>visitares</b>, vai à <b>Estação</b> 🚌 ou ao <b>Aeroporto</b> ✈️ — ou <b>muda-te de vez</b> 📦. Nas províncias ricas tudo é mais caro mas ganha-se mais; nas pobres tudo é barato mas os salários são baixos.`);
+  h += noteBox(`🗺️ <b>Luanda é o único mapa jogável nesta fase.</b> As restantes províncias ficam visíveis como referência e estão em desenvolvimento; viagens e mudanças serão abertas quando os mapas estiverem prontos.`);
   h += angolaMapHTML() + angCardHTML();
   return h;
 }
 function angolaApp() {
-  const cur = cid().n, sel = angSelP || cur;
-  const picker = `<div aria-label="Escolhe uma província de destino" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${PROVINCIAS.map(p => `<button class="chip ${p.n === sel ? 'on' : ''}" onclick="angSel('${p.n}')">${p.n === cur ? '📍 ' : ''}${p.n}</button>`).join('')}</div>`;
+  const cur = cid().n, requested = PROVINCIAS.find(p => p.n === angSelP), sel = requested && isProvincePlayable(requested) ? requested.n : cur;
+  const picker = `<div aria-label="Províncias" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${PROVINCIAS.map(p => { const open = isProvincePlayable(p); return `<button class="chip ${p.n === sel ? 'on' : ''}${open ? '' : ' dev'}" ${open ? '' : 'disabled title="Em desenvolvimento"'} onclick="angSel('${p.n}')">${p.n === cur ? '📍 ' : ''}${p.n}${open ? '' : ' · 🚧'}</button>`; }).join('')}</div>`;
   return picker + angolaMapHTML() + angCardHTML();
 }

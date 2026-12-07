@@ -965,7 +965,7 @@ function ivBuild(id, key) {
 /* =========================================================
    ENTRAR / SAIR / ATUALIZAR
    ========================================================= */
-const IV_IDS = ['casa', 'empresa', 'banco', 'emprego', 'escola', 'clinica', 'igreja', 'ginasio', 'shopping', 'farra', 'obras', 'imobiliaria', 'cela'];
+const IV_IDS = ['casa', 'abrigo', 'empresa', 'banco', 'emprego', 'escola', 'clinica', 'igreja', 'ginasio', 'shopping', 'farra', 'obras', 'imobiliaria', 'cela'];
 function ivBase(D) { return D.dist * (camera.aspect < .8 ? 1.5 : 1); }
 function ivNight() { return Math.sin(dayT * Math.PI * 2 - Math.PI / 2) < -.05; }
 function ivCasaKey() {
@@ -975,15 +975,18 @@ function ivCasaKey() {
   return 'casa:pais:' + ivCasaTier();
 }
 function ivEnter(id) {
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   const L = LOC_POS[id]; if (!L || !player) return openPanel(id);
+  const sceneId = id === 'abrigo' ? 'casa' : id, isCasaInterior = sceneId === 'casa';
   // Cancela a pose de banco exterior antes de mudar a cena para um interior.
   if (player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
-  const key = id === 'casa' ? ivCasaKey() : id;
+  const key = isCasaInterior ? ivCasaKey() : id;
   const f = $('#fade'); f.innerHTML = `<div><small>A entrar em…</small><b style="font-size:34px">${L.ico} ${L.n}</b></div>`; f.classList.add('on'); uiBlocked = true; autoGo = null;
   closePanel(); if (typeof closePhone === 'function') closePhone();
   setTimeout(() => {
     let D = IV_CACHE[key];
-    if (!D) { try { D = IV_CACHE[key] = ivBuild(id, key); } catch (e) { console.error('interior', id, e); f.classList.remove('on'); uiBlocked = false; return openPanel(id); } }
+    if (!D) { try { D = IV_CACHE[key] = ivBuild(sceneId, key); } catch (e) { console.error('interior', id, e); f.classList.remove('on'); uiBlocked = false; return openPanel(id); } }
     ivSaved = { camYaw, camPitch, camDist };
     inInt = D; D.loc = id;
     worldScene.remove(player.g); D.sc.add(player.g); if (player.s0) player.g.scale.setScalar(player.s0);
@@ -996,7 +999,7 @@ function ivEnter(id) {
     ivCamSnap();
     f.classList.remove('on'); uiBlocked = false;
     const st = D.stations[0]; ivGo = { path: [D.hall, st], st, t: 0, stuck: 0 };
-    toast(id === 'casa' ? (G.casa && G.casa.tipo === 'rua' ? '🏚️ Abrigo da Missão: sopa, banho e uma cama. Trabalha para sair da rua!' : G.casa.tipo === 'pais' ? '👨‍👩‍👧 Casa dos teus pais — aqui tens tudo, mas a independência é lá fora.' : !(G.moveis || []).length ? '🏠 A tua casa está VAZIA! Vai à Imobiliária → 🪑 Móveis para mobilar (colchão, fogão, TV…).' : '🏠 Estás em casa. Toca nos móveis para descansar, ver TV ou falar com a família.') : `${L.ico} Bem-vindo(a) a ${L.n}! Toca nos balcões para falar com as pessoas.`);
+    toast(isCasaInterior ? (G.casa && G.casa.tipo === 'rua' ? '🏚️ Abrigo da Missão: sopa, banho e uma cama. Trabalha para sair da rua!' : G.casa.tipo === 'pais' ? '👨‍👩‍👧 Casa dos teus pais — aqui tens tudo, mas a independência é lá fora.' : !(G.moveis || []).length ? '🏠 A tua casa está VAZIA! Vai à Imobiliária → 🪑 Móveis para mobilar (colchão, fogão, TV…).' : '🏠 Estás em casa. Toca nos móveis para descansar, ver TV ou falar com a família.') : `${L.ico} Bem-vindo(a) a ${L.n}! Toca nos balcões para falar com as pessoas.`);
   }, 380);
 }
 function ivExit(instant) {

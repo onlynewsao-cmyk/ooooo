@@ -1426,8 +1426,8 @@ let HITS = [], autoGo = null;
 function buildHits() {
   HITS = []; const m = new T.MeshBasicMaterial();
   const add = (id, x, z, w, d, h) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, h / 2, z); b.updateMatrixWorld(true); b.userData.loc = id; HITS.push(b); };
-  Object.entries(HIT_BOXES).forEach(([id, a]) => add(id, ...a));
-  Object.entries(LOC_POS).forEach(([id, L]) => add(id, L.x, L.z, 3.6, 3.6, 6.5));
+  Object.entries(HIT_BOXES).forEach(([id, a]) => { if (typeof locationAvailable === 'function' && !locationAvailable(id)) return; add(id, ...a); });
+  Object.entries(LOC_POS).forEach(([id, L]) => { if (typeof locationAvailable === 'function' && !locationAvailable(id)) return; add(id, L.x, L.z, 3.6, 3.6, 6.5); });
 }
 const _ray = new T.Raycaster(), _ndc = new T.Vector2();
 function pickLoc(cx, cy) {
@@ -1444,14 +1444,18 @@ function tapRipple(x, y, ok) {
 }
 function tapEnter(id) {
   if (!G || mode !== 'game' || uiBlocked || dying || busy) return;
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   if (G.preso > 0 && id !== 'cela') return toast('🔒 Estás preso(a)! Não podes sair da cela.');
-  if (G.idade < 4 && !['casa', 'praia', 'igreja', 'clinica', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
+  if (G.idade < 4 && !['casa', 'abrigo', 'praia', 'igreja', 'clinica', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
   const L = LOC_POS[id], d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z);
   if (d < 3.4) return openLocation(id);
   autoGo = { id, t: 0, stuck: 0, hard: 0, path: typeof v2Route === 'function' ? v2Route(playerPos, id) : null };
   if (typeof v2WalkStart === 'function') v2WalkStart(id, d); else toast(`🚶 A caminho de ${L.n}…`);
 }
 function goTeleport(id) {
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   autoGo = null; const L = LOC_POS[id], f = $('#fade');
   f.innerHTML = `<div><small>🚶 A caminho de…</small><b style="font-size:34px">${L.ico} ${L.n}</b></div>`; f.classList.add('on'); uiBlocked = true;
   setTimeout(() => {
@@ -1823,7 +1827,7 @@ function updateWorld(dt) {
     camera.position.lerp(want, Math.min(1, dt * 8)); camera.lookAt(tgt);
     // local próximo
     let best = null, bd = 3.3;
-    if (mode === 'game' && !dying) Object.entries(LOC_POS).forEach(([id, L]) => { if (id === 'cela' && !(G && G.preso > 0)) return; const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z); if (d < bd) { bd = d; best = id; } });
+    if (mode === 'game' && !dying) Object.entries(LOC_POS).forEach(([id, L]) => { if ((id === 'cela' && !(G && G.preso > 0)) || (typeof locationAvailable === 'function' && !locationAvailable(id))) return; const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z); if (d < bd) { bd = d; best = id; } });
     if (best !== nearLoc) { nearLoc = best; showPrompt(best); }
   }
   if (++mmFrame % 3 === 0) drawMinimap();

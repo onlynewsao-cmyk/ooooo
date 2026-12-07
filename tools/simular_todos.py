@@ -61,6 +61,11 @@ def conn(u=None):
     return C(u.hostname, u.port or (443 if u.scheme == 'https' else 80), timeout=30)
 
 
+def room_base(room):
+    """Return the location part before the province suffix used by the real client."""
+    return str(room or 'rua').split('@', 1)[0]
+
+
 def pers():
     r, a = random.uniform(0, sum(w for _, w in PERS)), 0
     for p, w in PERS:
@@ -121,7 +126,7 @@ def worker(k, n, q, bar, T0):
         tok, me, p = B['tok'], B['id'], B['p']
         alvo = random.choice(list(LUG))
         x, z = LUG[alvo][0] + random.uniform(-60, 60), LUG[alvo][1] + random.uniform(-40, 40)
-        room, sala_ate = 'rua', 0
+        room, sala_ate = 'rua@Luanda', 0
         sh, since, first, wl, preso, dsince = 0, 0, True, 0, 0, 0
         em_ate, em = 0, None
         nxt = Counter()   # próximo instante permitido para cada ação
@@ -135,12 +140,12 @@ def worker(k, n, q, bar, T0):
             ts = time.time(); wait = 0.45
             try:
                 # --- andar / entrar e sair de sítios ---
-                if room == 'rua':
+                if room_base(room) == 'rua':
                     tx, tz = LUG[alvo]
                     dx, dz = tx - x, tz - z; dist = (dx * dx + dz * dz) ** .5
                     if dist < 3:
                         if alvo in SALAS and random.random() < (0.75 if p in ('social', 'festeiro', 'estudante') else 0.5):
-                            room = 'iv:' + alvo; sala_ate = ts + random.uniform(15, 40); x, z = random.uniform(-4, 4), random.uniform(-4, 4)
+                            room = 'iv:' + alvo + '@Luanda'; sala_ate = ts + random.uniform(15, 40); x, z = random.uniform(-4, 4), random.uniform(-4, 4)
                         alvo = random.choice(list(LUG))
                     else:
                         v = random.uniform(2.5, 6) * (2.5 if random.random() < .15 else 1)   # às vezes de carro/moto
@@ -148,16 +153,16 @@ def worker(k, n, q, bar, T0):
                 else:
                     x += random.uniform(-.6, .6); z += random.uniform(-.6, .6)
                     if ts > sala_ate:
-                        room = 'rua'; x, z = LUG.get(alvo, (0, 0))[0] + 2, LUG.get(alvo, (0, 0))[1] + 2
+                        room = 'rua@Luanda'; x, z = LUG.get(alvo, (0, 0))[0] + 2, LUG.get(alvo, (0, 0))[1] + 2
                 if ts > em_ate and random.random() < (0.05 if p == 'festeiro' else 0.012):
                     em = random.choice(EMOTES); em_ate = ts + 4
                     with L: S['emotes'] += 1
-                body = {'room': room, 'x': round(x, 2), 'z': round(z, 2), 'yaw': round(random.uniform(-3, 3), 2), 'mv': 1 if room == 'rua' else 0,
+                body = {'room': room, 'x': round(x, 2), 'z': round(z, 2), 'yaw': round(random.uniform(-3, 3), 2), 'mv': 1 if room_base(room) == 'rua' else 0,
                         'nick': B['nick'], 'cv': 1, 'kz': 250000, 'since': since, 'dsince': dsince, 'em': em if ts < em_ate else None,
                         'pol': p == 'policia', 'job': {'trabalhador': 'Taxista', 'policia': 'Agente', 'estudante': 'Estudante'}.get(p, '')}
                 if p == 'festeiro' and random.random() < .5:
                     body['mu'] = [random.randint(0, 23), round(random.uniform(0, 200), 1)]
-                if room == 'rua' and random.random() < .1:
+                if room_base(room) == 'rua' and random.random() < .1:
                     body['vh'] = random.choice(['carro:gt', 'moto:trail', 'bike:btt'])
                 if first:
                     body['cfg'] = B['cfg']
@@ -175,7 +180,7 @@ def worker(k, n, q, bar, T0):
                 seen = {o['id']: (o['x'], o['z'], o.get('wl') or 0, room) for o in ps}
                 with L:
                     S['final_sh'][me] = sh
-                    S['vis']['rua' if room == 'rua' else 'sala'].append(len(ps))
+                    S['vis']['rua' if room_base(room) == 'rua' else 'sala'].append(len(ps))
                     S['shards_max'] = max([S['shards_max']] + [v for _, v in d.get('shards') or []])
                     S['online_max'] = max(S['online_max'], d.get('online', 0))
                     if d.get('mute'): S['mute'] += 1
@@ -200,7 +205,7 @@ def worker(k, n, q, bar, T0):
                     st2, d2 = call(cc, '/api/chat', {'txt': txt, 'scope': sc}, tok, sh)
                     if d2.get('ok') and d2.get('msg') and sc == 'todos':
                         with L: S['sent_chat'].append((d2['msg']['id'], sh, me, now))
-                elif p == 'ladrao' and now > nxt['crime'] and room == 'rua':
+                elif p == 'ladrao' and now > nxt['crime'] and room_base(room) == 'rua':
                     nxt['crime'] = now + random.uniform(9, 20)
                     perto = [i for i, v in seen.items() if (v[0] - x) ** 2 + (v[1] - z) ** 2 < 4 ** 2]
                     if perto and random.random() < .5:
@@ -209,7 +214,7 @@ def worker(k, n, q, bar, T0):
                         st2, d2 = call(cc, '/api/crime', {'tipo': random.choice(['npc', 'npc', 'loja', 'carro', 'banco'])}, tok, sh)
                     if d2.get('ok'):
                         with L: S['crimes_ok'] += 1
-                elif p == 'policia' and room == 'rua':
+                elif p == 'policia' and room_base(room) == 'rua':
                     proc = sorted(((v[0] - x) ** 2 + (v[1] - z) ** 2, i, v) for i, v in seen.items() if v[2] > 0)
                     if proc:   # persegue o procurado mais perto e prende-o
                         dd, i, v = proc[0]

@@ -320,13 +320,13 @@ PANELS.banco.tabs = PANELS.banco.tabs.filter(t => t[0] !== 'loja');
 function v2ZonasUI() {
   let h = energyBar();
   const P = cid();
-  h += noteBox(`📍 Estás em <b>${P.n}</b>: os preços das casas aqui são ${Math.round(P.custo * 100)}% dos de Luanda. Para mudar de província vai à <b>Estação Ferroviária</b> ou ao <b>Aeroporto</b>.`);
+  h += noteBox(`📍 Estás em <b>${P.n}</b>: os preços das casas aqui são ${Math.round(P.custo * 100)}% dos de Luanda. Nesta fase, Luanda é o único mapa jogável; as restantes províncias e as viagens ficam em desenvolvimento.`);
   h += sec('Renda média por zona (por mês)') + list(ZONAS_CASA.map(Z => {
     const cs = CASAS.filter(C => C.z === Z.id); if (!cs.length) return '';
     const r = cs.reduce((s, C) => s + C.renda * P.custo, 0) / cs.length / 12, pr = cs.filter(C => C.preco).map(C => precoCasa(C));
     return infoItem(Z.ico, `${Z.nivel} · ${Z.t}`, `${cs.length} tipos de casa${pr.length ? ` · comprar desde ${kzShort(Math.min(...pr))}` : ' · só arrendar'}`, kzShort(r));
   }));
-  h += list([btnItem('🚆', 'Estação Ferroviária', 'Comboios para outras províncias', '', "v2Go('estacao')"), btnItem('✈️', 'Aeroporto de Luanda', 'Voos nacionais e mudança de província', '', "v2Go('aeroporto')")]);
+  h += list([btnItem('🚆', 'Estação Ferroviária', 'Viagens interprovinciais em desenvolvimento', '', "v2Go('estacao')"), btnItem('✈️', 'Aeroporto de Luanda', 'Voos interprovinciais em desenvolvimento', '', "v2Go('aeroporto')")]);
   return h;
 }
 PANELS.imobiliaria.sub = 'Centro Habitacional · casas do bairro pobre ao rico';
@@ -610,6 +610,8 @@ function v2TaxiEntryPose(h, p) {
 }
 function v2Taxi(id, clsId, socialOpts) {
   if (!G || !LOC_POS[id] || mode !== 'game') return;
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   if (G.preso > 0) return toast('🔒 Estás preso(a)!');
   if (V2.ride) return toast('🚕 Já estás numa viagem.');
   if (typeof inInt !== 'undefined' && inInt) ivExit(true);

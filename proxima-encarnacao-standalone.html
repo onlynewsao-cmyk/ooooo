@@ -533,17 +533,9 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 @media (max-width:820px){.ph{height:min(720px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));width:min(372px,96vw);border-radius:42px}.phnav{height:48px}.phscreen{padding-bottom:60px}}
 @media (max-height:560px){.ph{height:calc(100dvh - 12px);border-radius:28px}.phbar{padding-top:7px}.phscreen{padding-top:36px}.ph.m4 .phscreen{padding-top:42px}.phscreen.appv{padding-top:34px}}
 @media (prefers-reduced-motion:reduce){.ph,.phscreen,.phpages,.app i{animation:none!important;transition:none!important}}
-/* Telemóvel flutuante: mantém o mundo e o joystick acessíveis enquanto a personagem usa o aparelho. */
-body.phone-open #phone{pointer-events:none;background:rgba(0,0,0,.12);backdrop-filter:none;animation:none}
-body.phone-open #phone>.ph{pointer-events:auto}
-@media(max-width:820px){
-  body.phone-open #phone{align-items:flex-end;justify-content:flex-end;padding:10px 8px 152px}
-  body.phone-open #phone>.ph{width:min(372px,calc(100vw - 132px));height:min(650px,calc(100dvh - 170px));min-height:min(360px,calc(100dvh - 170px));border-radius:32px}
-}
-@media(max-width:820px) and (max-height:560px){
-  body.phone-open #phone{padding:8px}
-  body.phone-open #phone>.ph{width:min(300px,calc(100vw - 140px));height:calc(100dvh - 16px);min-height:0;border-radius:24px}
-}
+/* O telemóvel é um ecrã de app em ecrã inteiro em qualquer dispositivo. */
+body.phone-open #phone{pointer-events:auto;align-items:stretch;justify-content:stretch;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#000;backdrop-filter:none;animation:none}
+body.phone-open #phone>.ph{pointer-events:auto;width:100%;height:100%;min-height:0;max-height:none;border:0;border-radius:0;box-shadow:none;animation:none}
 .cred{text-align:center}.cred .logo{font-size:40px;margin:6px 0 10px}
 .cred .who{font-size:13px;letter-spacing:4px;text-transform:uppercase;color:var(--mut);margin-top:16px}
 .cred .who b{display:block;font-size:26px;letter-spacing:2px;color:var(--red);font-weight:900;margin-top:6px}
@@ -635,6 +627,8 @@ body.panel-open .hint,body.panel-open #seatPrompt{display:none}
 .angmap{width:100%;max-width:440px;display:block;margin:6px auto 4px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
 .angmap path{stroke:#fff;stroke-width:1.3;stroke-linejoin:round;cursor:pointer;opacity:.82;transition:opacity .15s,transform .15s;transform-box:fill-box;transform-origin:center}
 .angmap path:hover{opacity:1;transform:scale(1.018)}
+.angmap path.dev{opacity:.22;cursor:not-allowed;stroke-dasharray:2 2}
+.angmap path.dev:hover{opacity:.22;transform:none}
 .angmap .cap{fill:#fff;stroke:rgba(0,0,0,.55);stroke-width:.5;pointer-events:none}
 .angmap .cap.sel{fill:#ffd60a}
 .angmap .compass circle{fill:rgba(10,14,22,.55);stroke:#ffd76a;stroke-width:1.1}
@@ -644,12 +638,15 @@ body.panel-open .hint,body.panel-open #seatPrompt{display:none}
 .angmap path.sel{opacity:1;stroke:#ffd60a;stroke-width:3.2}
 .angmap text{font:700 10px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.65);stroke-width:2.6px;pointer-events:none}
 .angmap text.sel{fill:#ffd60a;font-size:12px}
+.angmap text.dev{fill:rgba(255,255,255,.42)}
 .angmap .pin path{fill:#ff3b5c;stroke:#fff;stroke-width:1.6}.angmap .pin circle{fill:#fff}
 .angmap .pin.vis path{fill:#2ab0d8}
 .angleg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:11.5px;opacity:.9;margin-bottom:8px}
 .angleg span{display:flex;align-items:center;gap:5px}.angleg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.angleg i.dev{background:#6d7378}
 .angleg i.me{background:#ff3b5c;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
 .angleg i.aq{background:#2ab0d8;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.chip.dev:disabled{opacity:.4;filter:grayscale(.55);cursor:not-allowed}
 .angstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
 .angstats div{background:rgba(127,127,127,.13);border-radius:10px;padding:6px 8px;min-width:0}
 .angstats small{display:block;font-size:10.5px;opacity:.7}.angstats b{font-size:12.5px;display:block;overflow-wrap:anywhere}
@@ -6078,10 +6075,11 @@ function avatarCfg(av, outfit, age, opt = {}) {
 }
 
 /* ---------------- NASCIMENTO ---------------- */
-/* As 21 províncias de Angola (divisão em vigor desde 2025).
+/* Dados económicos e culturais das 21 províncias (divisão em vigor desde 2025).
+   Apenas Luanda tem mapa jogável nesta fase; as restantes províncias ficam em desenvolvimento.
    custo = preço das casas e da vida · sal = salários · ricas >= 0.9, médias >= 0.75, pobres < 0.75 */
 const PROVINCIAS = [
-  { n: 'Luanda', cap: 'Luanda', m: ['Ingombota', 'Maianga', 'Rangel', 'Sambizanga', 'Cazenga', 'Kilamba Kiaxi', 'Talatona', 'Viana', 'Belas', 'Cacuaco', 'Camama'], w: 32, custo: 1, sal: 1, mar: true, eco: 'Capital, petróleo, bancos e serviços' },
+  { n: 'Luanda', cap: 'Luanda', m: ['Luanda', 'Ingombota', 'Maianga', 'Rangel', 'Sambizanga', 'Cazenga', 'Kilamba Kiaxi', 'Talatona', 'Viana', 'Belas', 'Cacuaco', 'Camama'], w: 32, custo: 1, sal: 1, mar: true, eco: 'Capital, petróleo, bancos e serviços' },
   { n: 'Cabinda', cap: 'Cabinda', m: ['Cabinda', 'Cacongo', 'Belize', 'Buco-Zau'], w: 3, custo: .95, sal: 1, mar: true, eco: 'Petróleo offshore' },
   { n: 'Zaire', cap: 'Mbanza Kongo', m: ['Mbanza Kongo', 'Soyo', 'Nzeto'], w: 3, custo: .9, sal: .95, mar: true, eco: 'Petróleo e gás no Soyo' },
   { n: 'Benguela', cap: 'Benguela', m: ['Benguela', 'Lobito', 'Catumbela', 'Baía Farta'], w: 10, custo: .86, sal: .88, mar: true, eco: 'Porto do Lobito, pesca e comércio' },
@@ -6103,6 +6101,38 @@ const PROVINCIAS = [
   { n: 'Moxico Leste', cap: 'Cazombo', m: ['Cazombo', 'Luau', 'Luacano'], w: 2, custo: .58, sal: .64, eco: 'Fronteira e caminho de ferro' },
   { n: 'Cuando', cap: 'Mavinga', m: ['Mavinga', 'Rivungo'], w: 1, custo: .55, sal: .6, eco: 'Parques naturais e fauna' },
 ];
+const ACTIVE_PROVINCE = 'Luanda';
+const START_MUNICIPALITY = 'Luanda';
+const START_STATE_VERSION = 1;
+function normalizeStartingState(force = false) {
+  if (!G || (!force && (+G.startStateVersion || 0) >= START_STATE_VERSION))
+    return { changed: false, locationChanged: false, homeChanged: false, propertyChanged: false };
+  let locationChanged = false, homeChanged = false, propertyChanged = false;
+  const city = G.cidade && typeof G.cidade === 'object' ? G.cidade : {};
+  if (city.prov !== ACTIVE_PROVINCE || city.mun !== START_MUNICIPALITY || G.visitando) locationChanged = true;
+  G.cidade = Object.assign({}, city, { prov: ACTIVE_PROVINCE, mun: START_MUNICIPALITY });
+  if (G.visitando != null) G.visitando = null;
+  if (!G.casa || G.casa.tipo !== 'rua' || Object.keys(G.casa).some(k => k !== 'tipo')) {
+    G.casa = { tipo: 'rua' };
+    homeChanged = true;
+  }
+  if (Array.isArray(G.imoveis)) G.imoveis.forEach(im => {
+    if (im && im.mora) { im.mora = false; propertyChanged = true; }
+  });
+  const versionChanged = (+G.startStateVersion || 0) !== START_STATE_VERSION;
+  G.startStateVersion = START_STATE_VERSION;
+  return { changed: locationChanged || homeChanged || propertyChanged || versionChanged, locationChanged, homeChanged, propertyChanged };
+}
+function migrateStartingState() {
+  const r = normalizeStartingState(false);
+  if (!r.changed) return false;
+  if (G && G.vivo && Array.isArray(G.log)) {
+    if (r.locationChanged) addLog('📍 A tua personagem começa agora em Luanda, município de Luanda, junto do Centro da Comunidade.', 'gold');
+    if (r.homeChanged || r.propertyChanged) addLog('🏠 A residência activa foi removida nesta actualização. Os imóveis, bens e o restante percurso continuam preservados.', 'gold');
+  }
+  if (G && G.vivo) save();
+  return true;
+}
 const CLASSES = [
   { id: 'pobre', t: 'Família muito pobre', ico: '🏚️', w: 30, casa: 'Casa de chapa no musseque', mesada: [0, 15000], heranca: [0, 300000], profs: ['Zungueira', 'Desempregado', 'Lavador de carros', 'Camponês', 'Pedreiro'], stat: { saude: -6, aparencia: -4 } },
   { id: 'humilde', t: 'Família humilde', ico: '🏠', w: 38, casa: 'Casa de blocos no bairro', mesada: [10000, 40000], heranca: [200000, 1500000], profs: ['Taxista', 'Segurança', 'Vendedora no mercado', 'Mecânico', 'Cabeleireira'], stat: {} },
@@ -6422,6 +6452,28 @@ function applyRebirthCarryover(previous, identity, freshState) {
 const saveMeta = () => { if (G && G.vivo) clearCareerSocialSimulation(G); Acc.persist(G && G.vivo ? G : null, meta); };
 const save = () => { if (G && G.vivo) { clearCareerSocialSimulation(G); Acc.persist(G, meta); } };
 const cid = () => PROVINCIAS.find(p => p.n === G.cidade.prov) || PROVINCIAS[0];
+function hasCreatorMapAccess() { return !!(USER && USER.adm); }
+function isProvincePlayable(province) {
+  const name = typeof province === 'string' ? province : province && province.n;
+  return name === ACTIVE_PROVINCE || hasCreatorMapAccess();
+}
+function normalizePlayableProvince() {
+  if (!G || hasCreatorMapAccess()) return false;
+  const active = PROVINCIAS.find(p => p.n === ACTIVE_PROVINCE);
+  if (!active) return false;
+  const cityProv = G.cidade && G.cidade.prov;
+  const visiting = G.visitando || null;
+  const invalidCity = cityProv !== ACTIVE_PROVINCE;
+  const invalidVisit = !!visiting && visiting.prov !== ACTIVE_PROVINCE;
+  if (!invalidCity && !invalidVisit) return false;
+  const oldProv = invalidCity ? (cityProv || 'outra província') : visiting.prov;
+  const homeMun = visiting && visiting.prov === ACTIVE_PROVINCE ? visiting.mun : null;
+  G.cidade = { prov: ACTIVE_PROVINCE, mun: invalidCity ? (homeMun || active.m[0]) : (G.cidade.mun || active.m[0]) };
+  G.visitando = null;
+  if (G.vivo && Array.isArray(G.log)) addLog(`🗺️ ${oldProv} está em desenvolvimento nesta versão. A tua personagem continua em ${G.cidade.mun}, Luanda.`, 'gold');
+  save();
+  return true;
+}
 const adulto = () => G.idade >= 18;
 const maxAcoes = () => G.idade >= 70 ? 7 : 10; // energia do corpo ÷ 10 (ver ano9.js)
 const plus18 = () => !!(USER && USER.adulto);
@@ -6433,7 +6485,7 @@ const PROF_FEM8 = new Set(['Zungueira', 'Vendedora no mercado', 'Cabeleireira', 
 function profGen(p, g) { const fem = PROF_FEM8.has(p); if ((g === 'F') === fem || !PROF_GEN[p]) return p; return PROF_GEN[p]; }
 function newLife(persona, previousLife) {
   const kb = meta.karmaBonus || 0, av = persona && persona.avatar ? persona.avatar : USER.avatar;
-  const prov = wpick(PROVINCIAS, p => p.w);
+  const prov = PROVINCIAS.find(p => p.n === ACTIVE_PROVINCE) || PROVINCIAS[0];
   const cls = wpick(CLASSES, c => c.w * Math.pow(1.13, kb * (CLASSES.indexOf(c) - 1.4)));
   const ci = CLASSES.indexOf(cls);
   const nome = String(persona && persona.nome || USER.nome || '').trim().replace(/\s+/g, ' ').slice(0, 24) || 'Kamba'; // nome da personagem; a conta mantém o seu nickname próprio
@@ -6454,7 +6506,7 @@ function newLife(persona, previousLife) {
   if (fundo) fundo.resto = fundo.total;
   G = {
     v: 2, nome, genero: av.genero, avatar: Object.assign({}, av), idade: 16, ano: new Date().getFullYear(),
-    cidade: { prov: prov.n, mun: pick(prov.m) }, classe: cls.id, talento: tal.id,
+    cidade: { prov: prov.n, mun: START_MUNICIPALITY }, classe: cls.id, talento: tal.id,
     stats, dinheiro: 0, poupanca: 0, emprestimo: null,
     edu: 0, estudo: null, area: null, curso: null, cursosFeitos: [], tecnicos: [], mestrado: false, notaMedia: 0, notas: [],
     carta: false, cadastro: false, treinos: 0,
@@ -6505,9 +6557,11 @@ function newLife(persona, previousLife) {
     if (typeof VH !== 'undefined') { VH.sel = { carro: 'gt', moto: 'superbike', bike: 'ebike' }; }
     G.tel = 4; G.carta = true;
     G.stats.fama = Math.max(G.stats.fama, 20);
-    addLog('👑 <b>És o Criador do Próxima Encarnação!</b> A cidade recebe-te de braços abertos: vivenda mobilada em Talatona, todos os 18 veículos do catálogo, Lumi 17 Pro Max e 5 quatrilhões de kwanzas — kumbu infinito. Vês as denúncias no painel (Menu → 🛡️), viajas instantaneamente e nada te toca.', 'gold');
+    addLog('👑 <b>És o Criador do Próxima Encarnação!</b> Tens uma vivenda mobilada em Talatona como activo, todos os 18 veículos do catálogo, Lumi 17 Pro Max e 5 quatrilhões de kwanzas — kumbu infinito. Começas sem residência activa, em Welcome · Centro da Comunidade. Vês as denúncias no painel (Menu → 🛡️), viajas instantaneamente e nada te toca.', 'gold');
   }
   if (previousLife && !applyRebirthCarryover(previousLife, persona, G)) throw new Error('Não foi possível recuperar o percurso da vida anterior.');
+  const startChange = normalizeStartingState(true);
+  if (previousLife && (startChange.homeChanged || startChange.propertyChanged)) addLog('🏠 A nova vida começa sem residência activa; os imóveis continuam no teu património.', 'gold');
   save();
   return { prov, cls, tal, pai, mae, irmaos, inf, rua, fundo, reborn: !!previousLife, novaPersonagem: !!(persona && persona.nova) };
 }
@@ -7099,6 +7153,7 @@ function viajarHoras(prov, meio) { const km = ANG_KM[prov] || 500; return Math.m
 function viajarPara(prov, meio) {
   if (G.visitando) return toast('🧳 Já estás de viagem! Volta primeiro a casa (mapa → a tua província).');
   const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
+  if (!isProvincePlayable(P)) return toast('🚧 Só Luanda está aberta nesta fase. As outras províncias estão em desenvolvimento.');
   if (G.criador) {   // 👑 viagem instantânea: o Criador pisca e aparece
     G.visitando = { prov: G.cidade.prov, mun: G.cidade.mun };
     G.cidade = { prov: P.n, mun: pick(P.m) };
@@ -7129,6 +7184,7 @@ function moveCity(prov) {
   if (G.criador) {   // 👑 o Criador move-se instantaneamente
     if (G.visitando) return toast('🏠 Volta primeiro a casa para tratares da mudança.');
     const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
+    if (!isProvincePlayable(P)) return toast('🚧 Só Luanda está aberta nesta fase. As outras províncias estão em desenvolvimento.');
     G.cidade = { prov: P.n, mun: pick(P.m) };
     if (typeof provSync === 'function') provSync('aeroporto');
     after(`👑 <b>Teleporte do Criador!</b> Mudaste-te instantaneamente para <b>${G.cidade.mun}, ${P.n}</b>.`, 'gold', 'cheer');
@@ -7137,6 +7193,7 @@ function moveCity(prov) {
   if (!adulto()) return toast('Só podes mudar de província aos 18.');
   if (G.visitando) return toast('🏠 Volta primeiro a casa para tratares da mudança.');
   const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
+  if (!isProvincePlayable(P)) return toast('🚧 Só Luanda está aberta nesta fase. As outras províncias estão em desenvolvimento.');
   doAct(150000, () => {
     G.cidade = { prov: P.n, mun: pick(P.m) };
     setTimeout(() => { if (typeof provSync === 'function') provSync('aeroporto'); }, 700);
@@ -9231,8 +9288,8 @@ let HITS = [], autoGo = null;
 function buildHits() {
   HITS = []; const m = new T.MeshBasicMaterial();
   const add = (id, x, z, w, d, h) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, h / 2, z); b.updateMatrixWorld(true); b.userData.loc = id; HITS.push(b); };
-  Object.entries(HIT_BOXES).forEach(([id, a]) => add(id, ...a));
-  Object.entries(LOC_POS).forEach(([id, L]) => add(id, L.x, L.z, 3.6, 3.6, 6.5));
+  Object.entries(HIT_BOXES).forEach(([id, a]) => { if (typeof locationAvailable === 'function' && !locationAvailable(id)) return; add(id, ...a); });
+  Object.entries(LOC_POS).forEach(([id, L]) => { if (typeof locationAvailable === 'function' && !locationAvailable(id)) return; add(id, L.x, L.z, 3.6, 3.6, 6.5); });
 }
 const _ray = new T.Raycaster(), _ndc = new T.Vector2();
 function pickLoc(cx, cy) {
@@ -9249,14 +9306,18 @@ function tapRipple(x, y, ok) {
 }
 function tapEnter(id) {
   if (!G || mode !== 'game' || uiBlocked || dying || busy) return;
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   if (G.preso > 0 && id !== 'cela') return toast('🔒 Estás preso(a)! Não podes sair da cela.');
-  if (G.idade < 4 && !['casa', 'praia', 'igreja', 'clinica', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
+  if (G.idade < 4 && !['casa', 'abrigo', 'praia', 'igreja', 'clinica', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
   const L = LOC_POS[id], d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z);
   if (d < 3.4) return openLocation(id);
   autoGo = { id, t: 0, stuck: 0, hard: 0, path: typeof v2Route === 'function' ? v2Route(playerPos, id) : null };
   if (typeof v2WalkStart === 'function') v2WalkStart(id, d); else toast(`🚶 A caminho de ${L.n}…`);
 }
 function goTeleport(id) {
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   autoGo = null; const L = LOC_POS[id], f = $('#fade');
   f.innerHTML = `<div><small>🚶 A caminho de…</small><b style="font-size:34px">${L.ico} ${L.n}</b></div>`; f.classList.add('on'); uiBlocked = true;
   setTimeout(() => {
@@ -9628,7 +9689,7 @@ function updateWorld(dt) {
     camera.position.lerp(want, Math.min(1, dt * 8)); camera.lookAt(tgt);
     // local próximo
     let best = null, bd = 3.3;
-    if (mode === 'game' && !dying) Object.entries(LOC_POS).forEach(([id, L]) => { if (id === 'cela' && !(G && G.preso > 0)) return; const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z); if (d < bd) { bd = d; best = id; } });
+    if (mode === 'game' && !dying) Object.entries(LOC_POS).forEach(([id, L]) => { if ((id === 'cela' && !(G && G.preso > 0)) || (typeof locationAvailable === 'function' && !locationAvailable(id))) return; const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z); if (d < bd) { bd = d; best = id; } });
     if (best !== nearLoc) { nearLoc = best; showPrompt(best); }
   }
   if (++mmFrame % 3 === 0) drawMinimap();
@@ -9659,6 +9720,7 @@ const LOC_POS = {
   imobiliaria: { x: -90, z: 53.2, ico: '🏘️', n: 'Imobiliária', zona: 'Centro Habitacional' },
   obras:   { x: -90, z: 116.8, ico: '🏗️', n: 'Terrenos & Obras', zona: 'Viana' },
   casa:    { x: -30, z: 66.8,  ico: '🏠', n: 'A Minha Casa', zona: '' },
+  abrigo:  { x: -150, z: 66.8, ico: '⛪', n: 'Abrigo da Missão', zona: 'Musseque' },
   cadeia:  { x: 90,  z: 116.8, ico: '🔒', n: 'Cadeia de Viana', zona: 'Viana' },
   welcome: { x: 5, z: 53.2, ico: '👋', n: 'Welcome · Centro da Comunidade', zona: 'Centro' },
   praia:   { x: -100, z: -133, ico: '🏖️', n: 'Praia da Ilha', zona: 'Ilha' },
@@ -9668,6 +9730,12 @@ const LOC_POS = {
 /* onde fica a casa conforme o tipo de habitação */
 /* Centro Habitacional: todas as casas na mesma avenida (linha 4), do bairro pobre (oeste) ao bairro rico (este) */
 const CASA_SPOTS = { musseque: [-150, 66.8], zango: [-90, 66.8], bairro: [-30, 66.8], kilamba: [30, 66.8], talatona: [90, 66.8], miramar: [150, 66.8] };
+function hasActiveResidence() { return !!(G && G.casa && G.casa.tipo !== 'rua'); }
+function locationAvailable(id) {
+  if (id === 'casa') return hasActiveResidence();
+  if (id === 'abrigo') return !!G && !hasActiveResidence() && !(typeof PROV !== 'undefined' && PROV.at);
+  return true;
+}
 function casaZona() {
   if (!G) return 'bairro';
   const zOf = id => { const C = casaT(id); return C && C.z || 'bairro'; };
@@ -9678,16 +9746,32 @@ function casaZona() {
 }
 let casaZ = null;
 function placeCasa() {
-  const z = casaZona(); if (z === casaZ && markers.casa) return; casaZ = z;
-  const s = CASA_SPOTS[z] || CASA_SPOTS.bairro, Z = zonaCasa(z); LOC_POS.casa.x = s[0]; LOC_POS.casa.z = s[1]; LOC_POS.casa.zona = `${Z.t} · ${Z.nivel}`;
-  if (markers.casa) { markers.casa.g.position.set(s[0], 0, s[1]); }
-  HIT_BOXES.casa = [s[0], s[1] + 11, 14, 12, 7];
+  const temCasa = hasActiveResidence(), z = temCasa ? casaZona() : 'musseque';
+  const key = temCasa ? 'home:' + z : 'shelter';
+  const s = CASA_SPOTS[z] || CASA_SPOTS.bairro;
+  if (temCasa) {
+    const Z = zonaCasa(z);
+    LOC_POS.casa.x = s[0]; LOC_POS.casa.z = s[1]; LOC_POS.casa.zona = `${Z.t} · ${Z.nivel}`;
+    if (markers.casa) markers.casa.g.position.set(s[0], 0, s[1]);
+    HIT_BOXES.casa = [s[0], s[1] + 11, 14, 12, 7];
+  } else {
+    const homeSpot = CASA_SPOTS.bairro;
+    LOC_POS.casa.x = homeSpot[0]; LOC_POS.casa.z = homeSpot[1]; LOC_POS.casa.zona = '';
+    LOC_POS.abrigo.x = s[0]; LOC_POS.abrigo.z = s[1]; LOC_POS.abrigo.zona = 'Musseque · apoio comunitário';
+    if (markers.abrigo) markers.abrigo.g.position.set(s[0], 0, s[1]);
+    HIT_BOXES.casa = [homeSpot[0], homeSpot[1] + 11, 14, 12, 7];
+    HIT_BOXES.abrigo = [s[0], s[1] + 11, 14, 12, 7];
+  }
+  if (markers.casa) markers.casa.g.visible = temCasa;
+  if (markers.abrigo) markers.abrigo.g.visible = !!G && !temCasa;
+  if (key === casaZ && markers.casa) return;
+  casaZ = key;
   if (HITS.length) buildHits();
 }
 const HIT_BOXES = {
   empresa: [-30, -64, 22, 22, 70], banco: [30, -60, 26, 24, 20], emprego: [-30, -17, 30, 20, 16], escola: [30, -16, 36, 22, 12],
   clinica: [90, -17, 30, 20, 12], mercado: [-30, 34, 40, 30, 4], igreja: [30, 30, 16, 22, 20], ginasio: [90, 36, 40, 34, 10],
-  shopping: [150, 34, 40, 30, 10], obras: [-90, 130, 30, 22, 8], casa: [-30, 75, 14, 12, 7], cadeia: [90, 132, 34, 28, 8], welcome: [5, 45.5, 16, 12, 10],
+  shopping: [150, 34, 40, 30, 10], obras: [-90, 130, 30, 22, 8], casa: [-30, 75, 14, 12, 7], abrigo: [-150, 77.8, 14, 12, 7], cadeia: [90, 132, 34, 28, 8], welcome: [5, 45.5, 16, 12, 10],
   praia: [-100, -136, 50, 10, 2], farra: [-55, -128, 20, 10, 9], imobiliaria: [-90, 36, 28, 16, 16],
 };
 function locFace(id) { const L = LOC_POS[id], h = HIT_BOXES[id]; if (!h) return 0; return Math.atan2(h[0] - L.x, h[1] - L.z); }
@@ -10441,7 +10525,7 @@ function buildWorld() {
     const label = textSprite(`${L.ico} ${L.n}`, { scale: 3.4, size: 50, bg: 'rgba(10,10,12,.72)', border: 'rgba(255,203,0,.85)' }); label.position.y = 3.3; label.material.opacity = 0; g.add(label);
     const badge = textSprite(L.ico, { w: 128, h: 128, scale: 1.5 }); badge.position.y = 3.6; badge.material.opacity = .9; g.add(badge);
     markers[id] = { g, label, badge, decal, dm, L, t0: Math.random() * 7 };
-    if (id === 'cela') g.visible = false;
+    if (id === 'cela' || (typeof locationAvailable === 'function' && !locationAvailable(id))) g.visible = false;
   });
   buildHits();
 
@@ -10483,7 +10567,7 @@ function drawMinimap() {
   c.fillRect(sx(-178), sz(-88) - 4, 356 * S, 8); CITY_ZS.forEach(z => c.fillRect(sx(-178), sz(z) - 4, 356 * S, 8)); CITY_XS.forEach(x => c.fillRect(sx(x) - 4, sz(-88), 8, 236 * S)); c.fillRect(sx(-176), sz(-118) - 3, 162 * S, 6);
   c.fillStyle = 'rgba(30,30,40,.35)'; colliders.forEach(k => { if (k.x1 - k.x0 > 6 && k.z1 - k.z0 > 6) c.fillRect(sx(k.x0), sz(k.z0), (k.x1 - k.x0) * S, (k.z1 - k.z0) * S); });
   Object.entries(LOC_POS).forEach(([id, L]) => {
-    if (id === 'cela') return; let X = sx(L.x), Z = sz(L.z); const out = X < 9 || X > W - 9 || Z < 9 || Z > H - 9;
+    if (id === 'cela' || (typeof locationAvailable === 'function' && !locationAvailable(id))) return; let X = sx(L.x), Z = sz(L.z); const out = X < 9 || X > W - 9 || Z < 9 || Z > H - 9;
     X = Math.max(9, Math.min(W - 9, X)); Z = Math.max(9, Math.min(H - 9, Z));
     c.globalAlpha = out ? .55 : 1; c.fillStyle = id === 'casa' ? '#c8102e' : 'rgba(14,12,18,.88)'; c.beginPath(); c.arc(X, Z, 8, 0, Math.PI * 2); c.fill();
     drawIc(c, emoKey(L.ico), X, Z, 11, id === 'casa' ? '#fff' : '#ffcb00', 2.6); c.globalAlpha = 1;
@@ -10537,6 +10621,7 @@ function setSession(r) {
     G.semApelidos = 1;
   }
   if (G && clearCareerSocialSimulation(G) && G.vivo) save();
+  if (G && G.vivo && typeof migrateStartingState === 'function') migrateStartingState();
 }
 function goTitle() {
   mode = 'title'; curScene = showScene; layoutTitle(); showOv('ovTitle'); closePanel(); closePhone(); closeModal();
@@ -10832,12 +10917,20 @@ function pathModal() {
     <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Decidir depois</button></div>`, false);
 }
 function continueGame() { if (!G) return; if (!G.vivo) { showDeathChoiceScreen(); return; } enterWorld(false); }
+function entrySpawnLocation() {
+  if (G && G.preso > 0) return 'cela';
+  if (G && G.cidade && G.cidade.prov !== ACTIVE_PROVINCE && typeof isProvincePlayable === 'function' && isProvincePlayable(G.cidade.prov)) return 'casa';
+  return 'welcome';
+}
 function enterWorld(isNew, cb) {
   $('#loading').classList.remove('hidden');
   setTimeout(() => {
-    spawnPlayer(G.preso > 0 ? 'cela' : 'casa');
+    if (typeof migrateStartingState === 'function') migrateStartingState();
+    normalizePlayableProvince();
+    const spawnAt = entrySpawnLocation();
+    spawnPlayer(spawnAt);
     mode = 'game'; curScene = worldScene; uiBlocked = false; busy = false;
-    if (typeof provSync === 'function') provSync(G.preso > 0 ? 'cela' : 'casa');
+    if (typeof provSync === 'function') provSync(spawnAt);
     showOv('hud'); $('#joy').classList.toggle('hidden', !IS_MOBILE);
     $('#loading').classList.add('hidden');
     refresh();
@@ -10857,7 +10950,7 @@ function showHelp() {
   <p><b>🧭 O teu caminho</b><br>Aos 16 escolhes: <b>universidade</b> (exame de acesso na pública ou propinas na privada), <b>curso técnico</b> ou <b>ir trabalhar</b>. A média e a área do médio contam!</p>
   <p><b>💼 Profissões</b><br>Cada emprego tem requisitos reais: idade, escolaridade, curso, carta, cadastro limpo… Trabalha bem para seres promovido(a) — nas grandes empresas (Kitanda Super, DarkCell, Banco Palanca, Mulemba Petróleos) podes chegar a <b>CEO</b>.</p>
   <p><b>👑 Império</b><br>Na <b>Torre Empresarial</b> abres empresas, contratas funcionários, abres filiais e fundas o teu <b>Grupo Empresarial</b>. Em <b>Terrenos & Obras</b> compras terrenos, constróis prédios e vives das rendas.</p>
-  <p><b>🗺️ Angola inteira</b><br>Nasces numa província aleatória — cada uma das 21 tem a sua própria cidade com hospital, banco, mercado, universidade, esquadra e porto/aeroporto. Luanda é a maior de todas: Marginal, Baixa, Mutamba, Ilha, Kilamba, Talatona, musseques e Viana. Aos 18 podes mudar-te de província (mapa no telemóvel).</p>
+  <p><b>🗺️ O mapa de Luanda</b><br>Por agora, Luanda é a única província jogável: Marginal, Baixa, Mutamba, Ilha, Kilamba, Talatona, musseques e Viana. As outras províncias continuam visíveis no mapa informativo, mas os respetivos mapas 3D e viagens ficam em desenvolvimento.</p>
   <p><b>🏠 Vida adulta</b><br>Arrenda ou compra casa (crédito habitação), faz o alembamento, tem filhos, abre negócios, investe e cuida da saúde. Tudo tem consequências.</p>
   <p><b>☯️ Próxima encarnação</b><br>Quando a vida acaba, escolhes entre continuar como a mesma personagem ou criar uma nova. O património, os bens e negócios, os estudos, a carreira, as conquistas, as relações, o cônjuge e os filhos acompanham-te. Só numa personagem nova mudam a família de origem e os detalhes de identidade/aspeto que escolheres; o <b>karma</b> influencia o novo começo.</p>
   <p><b>🔞 Conteúdo +18</b><br>Toda a gente pode estudar, trabalhar e viver no jogo. A opção +18 só liga namoros, casino, apostas e bebidas.</p></div>
@@ -10922,7 +11015,7 @@ function showPrompt(id) {
 /* =========================================================
    COMPONENTES
    ========================================================= */
-const energyBar = () => `<div class="energy">⚡ Energia: ${Array.from({ length: maxAcoes() }, (_, i) => `<i class="${i < G.acoes ? '' : 'off'}"></i>`).join('')} <span>${G.acoes}/${maxAcoes()} · 💰 ${kzShort(G.dinheiro)}</span></div>`;
+const energyBar = () => `<div class="energy" title="Uma ação custa 10 pontos de energia corporal.">⚡ Ações disponíveis: ${Array.from({ length: maxAcoes() }, (_, i) => `<i class="${i < G.acoes ? '' : 'off'}"></i>`).join('')} <span>${G.acoes}/${maxAcoes()} · 💰 ${kzShort(G.dinheiro)}</span></div>`;
 const btnItem = (ico, t1, t2, pr, on, dis) => `<button class="item" onclick="${on}" ${dis ? 'disabled' : ''}><div class="ico">${ico}</div><div class="tx"><div class="t1">${t1}</div><div class="t2">${t2}</div></div>${pr ? `<div class="pr">${pr}</div>` : ''}</button>`;
 const infoItem = (ico, t1, t2, pr) => `<div class="item"><div class="ico">${ico}</div><div class="tx"><div class="t1">${t1}</div><div class="t2">${t2}</div></div>${pr ? `<div class="pr">${pr}</div>` : ''}</div>`;
 const relItem = (ico, nome, sub, r, btns) => `<div class="item col"><div class="row"><div class="ico">${ico}</div><div class="tx"><div class="t1">${nome}</div><div class="t2">${sub}</div>${r != null ? `<div class="bar rel"><i style="width:${r}%"></i></div>` : ''}</div></div>${btns ? `<div class="btns">${btns}</div>` : ''}</div>`;
@@ -11257,7 +11350,7 @@ const PANELS = {
   escola:  { ico: '🎓', t: 'Escola & Universidade', sub: 'Primária, secundário, universidade e cursos', tabs: [['est', '📚 Estudos', estudosUI], ['uni', '🏛️ Universidade', uniUI], ['tec', '🛠️ Técnicos & Carta', tecnicoUI]] },
   mercado: { ico: '🧺', t: 'Mercado do Roque', sub: 'Biscates, negócios e roupa', tabs: [['m', '🧺 Mercado', mercadoAtiv], ['neg', '🏪 Negócios', negociosUI], ['bout', '🛍️ Loja de Roupa', boutiqueUI]] },
   banco:   { ico: '🏦', t: 'Banco Palanca', sub: 'Conta, crédito e stand', tabs: [['c', '🏦 Conta', contaUI], ['loja', '🚗 Stand & Loja', lojaUI]] },
-  imobiliaria: { ico: '🏘️', t: 'Imobiliária', sub: 'Centro Habitacional · casas e as 21 províncias', tabs: [['casas', '🏘️ Casas', imobUI], ['moveis', '🪑 Móveis', moveisUI], ['cid', '🗺️ Províncias', cidadesUI]] },
+  imobiliaria: { ico: '🏘️', t: 'Imobiliária', sub: 'Centro Habitacional · Luanda disponível', tabs: [['casas', '🏘️ Casas', imobUI], ['moveis', '🪑 Móveis', moveisUI], ['cid', '🗺️ Províncias', cidadesUI]] },
   clinica: { ico: '🏥', t: 'Clínica Bem-Estar', sub: 'Saúde em primeiro lugar', body: clinicaUI },
   igreja:  { ico: '⛪', t: 'Igreja', sub: 'Fé, comunidade e boas ações', body: () => energyBar() + ativList(['igreja', 'voluntario']) + list([btnItem('🤝', 'Conhecer pessoas da paróquia', 'Fazer amigos', '', "makeFriend('na igreja')", G.idade < 5)]) },
   ginasio: { ico: '🏋️', t: 'Ginásio & Campo', sub: 'Corpo são, mente sã', body: () => energyBar() + noteBox(`🏀 Treinos acumulados: <b>${G.treinos}</b> (o desporto profissional pede 6+ e saúde 80+)`) + ativList(['ginasio', 'basquete', 'futebol', 'salao']) },
@@ -11267,12 +11360,16 @@ const PANELS = {
   cela:    { ico: '🔒', t: 'A Tua Cela', sub: 'Cadeia de Viana', body: prisonUI },
   diario:  { ico: '📜', t: 'Diário', sub: 'A história da tua vida', body: diarioUI },
 };
+PANELS.abrigo = { ico: '⛪', t: 'Abrigo da Missão', sub: 'Sopa, colchão e apoio comunitário', tabs: PANELS.casa.tabs };
 function openLocation(id) {
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   if (G.preso > 0 && id !== 'cela') return toast('🔒 Estás preso(a)! Não podes sair da cela.');
-  if (G.idade < 4 && !['casa', 'praia', 'igreja', 'clinica', 'diario', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
+  if (G.idade < 4 && !['casa', 'abrigo', 'praia', 'igreja', 'clinica', 'diario', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
   openPanel(id);
 }
 function openPanel(id, tab) {
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
   if (G.preso > 0 && !['cela', 'diario'].includes(id)) { toast('🔒 Estás preso(a)!'); id = 'cela'; }
   closePhone();
   panelId = id; if (tab) panelTab[id] = tab; uiBlocked = true; renderPanel(false);
@@ -11373,10 +11470,14 @@ function die(causa) {
   setTimeout(() => showDeathChoiceScreen(d, shot), 2600);
 }
 function gameMenu() {
+  const adminEntry = typeof USER !== 'undefined' && USER && USER.adm
+    ? '<button class="btn btn-ghost" onclick="closeModal();admAbrir()">🛡️ Administração 👑</button>'
+    : '';
   openModal(`<div class="mico">☰</div><h3>Menu</h3><div class="choices">
     <button class="btn btn-ghost" onclick="closeModal();showHelp()">❓ Como Jogar</button>
     <button class="btn btn-ghost" onclick="closeModal();showCredits()">★ Créditos</button>
-    <button class="btn btn-ghost" onclick="closeModal();admAbrir()">🛡️ Administração${typeof USER !== 'undefined' && USER && USER.adm ? ' 👑' : ''}</button>
+    <button class="btn btn-ghost" onclick="closeModal();openPanel('welcome','links')">🔗 Links oficiais do jogo</button>
+    ${adminEntry}
     <button class="btn btn-ghost" onclick="save();closeModal();goTitle()">🏠 Menu Principal (vida guardada)</button>
     <button class="btn btn-pri" onclick="if(confirm('Terminar esta vida agora?')){closeModal();die('decidiu partir para a próxima encarnação')}">☠ Terminar esta vida</button>
     <button class="btn btn-ghost" onclick="closeModal()">Voltar ao jogo</button></div>`);
@@ -12025,7 +12126,7 @@ const PHONE_VIEWS = {
 
   yango: () => {
     if (G.idade < 12) return apHead('Kandonga') + '<div class="apwarn">🧒 Menores de 12 anos não podem andar sozinhos de Kandonga.</div>';
-    const dests = Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id));
+    const dests = Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id) && (typeof locationAvailable !== 'function' || locationAvailable(id)));
     return apHead('Kandonga', 'Para onde vamos?') + `<div class="ymap">${dests.map(([id, L]) => `<span style="left:${50 + L.x / 1.6}%;top:${50 + L.z / 1.6}%">${L.ico}</span>`).join('')}<span class="me" style="left:${50 + playerPos.x / 1.6}%;top:${50 + playerPos.z / 1.6}%"></span></div>`
       + `<div class="clist">${dests.map(([id, L]) => { const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z), p = rideCost(d); return `<button class="crow" onclick="rideTo('${id}')"><div class="cav" style="background:#ffcc00;color:#111">${L.ico}</div><div class="cinfo"><b>${L.n}</b><span>${(d / 10).toFixed(1)} km · ${Math.max(2, Math.round(d / 9))} min</span></div><b style="color:#ffcc00">${kzShort(p)}</b></button>`; }).join('')}</div>`;
   },
@@ -12034,7 +12135,7 @@ const PHONE_VIEWS = {
 
   loja: () => apHead('Kitanda Online', 'Entrega grátis em Luanda') + lojaUI() + '<div class="apsec">Moda</div>' + boutiqueUI(),
   imoveis: () => apHead('Casa Já', 'App da Imobiliária · Centro Habitacional') + imobUI(),
-  mapa: () => apHead('Angola', 'Explora as 21 províncias e viaja de autocarro ou avião') + angolaApp(),
+  mapa: () => apHead('Angola', 'Luanda jogável · restantes províncias em desenvolvimento') + angolaApp(),
 
   aulas: () => apHead('Aula Online', 'Aprende onde quiseres') + energyBar()
     + (G.estudo ? `<div class="apok">📚 A estudar ${esc(G.estudo.t)}: as aulas online contam para a nota do ano!</div>` : '')
@@ -13646,7 +13747,7 @@ function ivBuild(id, key) {
 /* =========================================================
    ENTRAR / SAIR / ATUALIZAR
    ========================================================= */
-const IV_IDS = ['casa', 'empresa', 'banco', 'emprego', 'escola', 'clinica', 'igreja', 'ginasio', 'shopping', 'farra', 'obras', 'imobiliaria', 'cela'];
+const IV_IDS = ['casa', 'abrigo', 'empresa', 'banco', 'emprego', 'escola', 'clinica', 'igreja', 'ginasio', 'shopping', 'farra', 'obras', 'imobiliaria', 'cela'];
 function ivBase(D) { return D.dist * (camera.aspect < .8 ? 1.5 : 1); }
 function ivNight() { return Math.sin(dayT * Math.PI * 2 - Math.PI / 2) < -.05; }
 function ivCasaKey() {
@@ -13656,15 +13757,18 @@ function ivCasaKey() {
   return 'casa:pais:' + ivCasaTier();
 }
 function ivEnter(id) {
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   const L = LOC_POS[id]; if (!L || !player) return openPanel(id);
+  const sceneId = id === 'abrigo' ? 'casa' : id, isCasaInterior = sceneId === 'casa';
   // Cancela a pose de banco exterior antes de mudar a cena para um interior.
   if (player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
-  const key = id === 'casa' ? ivCasaKey() : id;
+  const key = isCasaInterior ? ivCasaKey() : id;
   const f = $('#fade'); f.innerHTML = `<div><small>A entrar em…</small><b style="font-size:34px">${L.ico} ${L.n}</b></div>`; f.classList.add('on'); uiBlocked = true; autoGo = null;
   closePanel(); if (typeof closePhone === 'function') closePhone();
   setTimeout(() => {
     let D = IV_CACHE[key];
-    if (!D) { try { D = IV_CACHE[key] = ivBuild(id, key); } catch (e) { console.error('interior', id, e); f.classList.remove('on'); uiBlocked = false; return openPanel(id); } }
+    if (!D) { try { D = IV_CACHE[key] = ivBuild(sceneId, key); } catch (e) { console.error('interior', id, e); f.classList.remove('on'); uiBlocked = false; return openPanel(id); } }
     ivSaved = { camYaw, camPitch, camDist };
     inInt = D; D.loc = id;
     worldScene.remove(player.g); D.sc.add(player.g); if (player.s0) player.g.scale.setScalar(player.s0);
@@ -13677,7 +13781,7 @@ function ivEnter(id) {
     ivCamSnap();
     f.classList.remove('on'); uiBlocked = false;
     const st = D.stations[0]; ivGo = { path: [D.hall, st], st, t: 0, stuck: 0 };
-    toast(id === 'casa' ? (G.casa && G.casa.tipo === 'rua' ? '🏚️ Abrigo da Missão: sopa, banho e uma cama. Trabalha para sair da rua!' : G.casa.tipo === 'pais' ? '👨‍👩‍👧 Casa dos teus pais — aqui tens tudo, mas a independência é lá fora.' : !(G.moveis || []).length ? '🏠 A tua casa está VAZIA! Vai à Imobiliária → 🪑 Móveis para mobilar (colchão, fogão, TV…).' : '🏠 Estás em casa. Toca nos móveis para descansar, ver TV ou falar com a família.') : `${L.ico} Bem-vindo(a) a ${L.n}! Toca nos balcões para falar com as pessoas.`);
+    toast(isCasaInterior ? (G.casa && G.casa.tipo === 'rua' ? '🏚️ Abrigo da Missão: sopa, banho e uma cama. Trabalha para sair da rua!' : G.casa.tipo === 'pais' ? '👨‍👩‍👧 Casa dos teus pais — aqui tens tudo, mas a independência é lá fora.' : !(G.moveis || []).length ? '🏠 A tua casa está VAZIA! Vai à Imobiliária → 🪑 Móveis para mobilar (colchão, fogão, TV…).' : '🏠 Estás em casa. Toca nos móveis para descansar, ver TV ou falar com a família.') : `${L.ico} Bem-vindo(a) a ${L.n}! Toca nos balcões para falar com as pessoas.`);
   }, 380);
 }
 function ivExit(instant) {
@@ -13883,36 +13987,38 @@ function angInst(P) {
   ];
 }
 function angSel(n) {
+  if (!isProvincePlayable(n)) return toast('🚧 Só Luanda está aberta nesta fase. As outras províncias estão em desenvolvimento.');
   angSelP = n;
   if (phoneApp && phoneApp !== 'home' && typeof renderPhone === 'function') renderPhone(true); else if (panelId) renderPanel(true);
 }
 function angGo(i) {
   const P = cid(), I = angInst(P)[i]; if (!I) return;
+  if (!isProvincePlayable(P)) return toast('🚧 Este mapa está em desenvolvimento.');
   if (!I.loc || !LOC_POS[I.loc]) return toast(I.info || I.d);
   if (typeof closePhone === 'function') closePhone(); closePanel();
   goTeleport(I.loc);
 }
 const fmtPop = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace('.', ',') + ' milhões' : Math.round(v / 1000) + ' mil';
 function angolaMapHTML() {
-  const cur = cid().n, sel = angSelP || cur, G0 = ANG_GEO;
+  const cur = cid().n, requested = PROVINCIAS.find(p => p.n === angSelP), sel = requested && isProvincePlayable(requested) ? requested.n : cur, G0 = ANG_GEO;
   const ord = PROVINCIAS.filter(p => G0.p[p.n]).sort((a, b) => (a.n === sel) - (b.n === sel));
   let s = `<svg class="angmap" viewBox="-6 -6 ${G0.w + 12} ${G0.h + 12}" xmlns="http://www.w3.org/2000/svg">`;
-  ord.forEach(P => { const g = G0.p[P.n]; s += `<path d="${g.d}" fill="${ANG_COR[nivelCidade(P)]}" class="${P.n === sel ? 'sel' : ''}${P.n === cur ? ' cur' : ''}" onclick="angSel('${P.n}')"><title>${P.n}</title></path>`; });
+  ord.forEach(P => { const g = G0.p[P.n], open = isProvincePlayable(P), action = open ? `onclick="angSel('${P.n}')"` : 'aria-disabled="true"'; const cls = `${P.n === sel ? 'sel' : ''}${P.n === cur ? ' cur' : ''}${open ? '' : ' dev'}`; s += `<path d="${g.d}" fill="${ANG_COR[nivelCidade(P)]}" class="${cls}" ${action}><title>${P.n}${open ? '' : ' · Em desenvolvimento'}</title></path>`; });
   s += `<text class="oceano" transform="translate(6,310) rotate(-90)" text-anchor="middle">O c e a n o&nbsp;&nbsp;A t l â n t i c o</text>`;
   ord.forEach(P => { const g = G0.p[P.n]; s += `<circle class="cap${P.n === sel ? ' sel' : ''}" cx="${g.x}" cy="${g.y - 4.6}" r="${P.n === sel ? 2.7 : 1.7}"/>`; });
   ord.forEach(P => { const g = G0.p[P.n]; let x = g.x, y = g.y, a = 'middle';
     if (P.n === 'Luanda') { x -= 8; a = 'end'; } if (P.n === 'Ícolo e Bengo') { y += 6; x += 4; } if (P.n === 'Cabinda') { x -= 4; a = 'end'; }
-    s += `<text x="${x}" y="${y}" text-anchor="${a}" class="${P.n === sel ? 'sel' : ''}">${ANG_CURTO[P.n] || P.n}</text>`; });
+    s += `<text x="${x}" y="${y}" text-anchor="${a}" class="${P.n === sel ? 'sel' : ''}${isProvincePlayable(P) ? '' : ' dev'}">${ANG_CURTO[P.n] || P.n}</text>`; });
   const home = (typeof G !== 'undefined' && G && G.visitando) ? G.visitando.prov : cur;
   const gc = G0.p[home]; if (gc) s += `<g class="pin" transform="translate(${gc.x},${gc.y - 16})"><path d="M0,12 C-9,0 -9,-12 0,-12 C9,-12 9,0 0,12Z"/><circle r="3.6" cy="-3"/></g>`;
   if (home !== cur) { const gv = G0.p[cur]; if (gv) s += `<g class="pin vis" transform="translate(${gv.x},${gv.y - 16})"><path d="M0,12 C-9,0 -9,-12 0,-12 C9,-12 9,0 0,12Z"/><circle r="3.6" cy="-3"/></g>`; }
   s += `<g class="compass" transform="translate(474,30)"><circle r="14"/><path d="M0,-10 L4.5,7 L0,3.6 L-4.5,7 Z"/><text y="-18.5" text-anchor="middle">N</text></g>`;
   s += '</svg>';
-  s += `<div class="angleg">${Object.entries(ANG_NIVEL).map(([k, t]) => `<span><i style="background:${ANG_COR[k]}"></i>${t.replace('Província ', '')}</span>`).join('')}<span><i class="me"></i>A tua casa</span>${home !== cur ? '<span><i class="aq"></i>Estás aqui (visita)</span>' : ''}</div>`;
+  s += `<div class="angleg">${Object.entries(ANG_NIVEL).map(([k, t]) => `<span><i style="background:${ANG_COR[k]}"></i>${t.replace('Província ', '')}</span>`).join('')}<span><i class="dev"></i>Em desenvolvimento</span><span><i class="me"></i>A tua casa</span>${home !== cur ? '<span><i class="aq"></i>Estás aqui (visita)</span>' : ''}</div>`;
   return s;
 }
 function angCardHTML() {
-  const cur = cid(), P = PROVINCIAS.find(p => p.n === (angSelP || cur.n)) || cur, mine = P.n === cur.n, D = ANG_DADOS[P.n] || [0, 0];
+  const cur = cid(), requested = PROVINCIAS.find(p => p.n === angSelP), P = requested && isProvincePlayable(requested) ? requested : cur, mine = P.n === cur.n, D = ANG_DADOS[P.n] || [0, 0];
   const tripApp = typeof phoneApp !== 'undefined' && phoneApp === 'mapa';
   let h = `<div class="zhead" style="--zc:${ANG_COR[nivelCidade(P)]}"><b>${P.mar ? '🌊' : '📍'} ${P.n}</b><span>${ANG_NIVEL[nivelCidade(P)]}</span></div>`;
   h += `<div class="angstats"><div><small>Capital</small><b>${P.cap}</b></div><div><small>População</small><b>${fmtPop(D[0])}</b></div><div><small>Área</small><b>${D[1].toLocaleString('pt-PT')} km²</b></div><div><small>Casas e vida</small><b>${Math.round(P.custo * 100)}%</b></div><div><small>Salários</small><b>${Math.round(P.sal * 100)}%</b></div><div><small>Economia</small><b>${P.eco}</b></div></div>`;
@@ -13945,13 +14051,13 @@ function angCardHTML() {
 /* separador "Províncias" da Imobiliária e app "Angola" do telemóvel */
 function angCidadesUI() {
   let h = energyBar();
-  h += noteBox(`🗺️ Toca numa província para a conheceres. Para a <b>visitares</b>, vai à <b>Estação</b> 🚌 ou ao <b>Aeroporto</b> ✈️ — ou <b>muda-te de vez</b> 📦. Nas províncias ricas tudo é mais caro mas ganha-se mais; nas pobres tudo é barato mas os salários são baixos.`);
+  h += noteBox(`🗺️ <b>Luanda é o único mapa jogável nesta fase.</b> As restantes províncias ficam visíveis como referência e estão em desenvolvimento; viagens e mudanças serão abertas quando os mapas estiverem prontos.`);
   h += angolaMapHTML() + angCardHTML();
   return h;
 }
 function angolaApp() {
-  const cur = cid().n, sel = angSelP || cur;
-  const picker = `<div aria-label="Escolhe uma província de destino" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${PROVINCIAS.map(p => `<button class="chip ${p.n === sel ? 'on' : ''}" onclick="angSel('${p.n}')">${p.n === cur ? '📍 ' : ''}${p.n}</button>`).join('')}</div>`;
+  const cur = cid().n, requested = PROVINCIAS.find(p => p.n === angSelP), sel = requested && isProvincePlayable(requested) ? requested.n : cur;
+  const picker = `<div aria-label="Províncias" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${PROVINCIAS.map(p => { const open = isProvincePlayable(p); return `<button class="chip ${p.n === sel ? 'on' : ''}${open ? '' : ' dev'}" ${open ? '' : 'disabled title="Em desenvolvimento"'} onclick="angSel('${p.n}')">${p.n === cur ? '📍 ' : ''}${p.n}${open ? '' : ' · 🚧'}</button>`; }).join('')}</div>`;
   return picker + angolaMapHTML() + angCardHTML();
 }
 </script>
@@ -14384,7 +14490,7 @@ PHONE_VIEWS.dapulop = () => {
 PHONE_VIEWS.yango = () => {
   if (G.idade < 12) return apHead('Kandonga') + '<div class="apwarn">🧒 Menores de 12 anos não podem andar sozinhos de Kandonga.</div>';
   const C = P2_RIDE.find(x => x.id === P2.rideCls) || P2_RIDE[1];
-  const dests = Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id));
+  const dests = Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id) && (typeof locationAvailable !== 'function' || locationAvailable(id)));
   const sx = x => 50 + x / 3.6, sz = z => 50 + z / 3.2;
   let h = apHead('Kandonga', 'Para onde vamos?');
   if (P2.lastRide) h += `<div class="rate"><b>Como foi a viagem com ${P2.lastRide.mot}?</b><span>${P2.lastRide.car}</span><div>${[1, 2, 3, 4, 5].map(n => `<button onclick="p2Rate(${n})">★</button>`).join('')}</div><small>5 estrelas = 500 Kz de gorjeta</small></div>`;
@@ -15674,7 +15780,9 @@ function mpAddLine(m) {
   if (!m.sys && m.uid !== MP.me && document.getElementById('mpBar').classList.contains('hidden')) { mpUnread++; mpBadge(); }
 }
 function mpSys(t) { mpAddLine({ sys: 1, txt: t }); }
-function mpRoomName(r) { const b = r.split('@')[0], pv = r.split('@')[1], suf = pv && pv !== 'Luanda' ? ' · ' + pv : ''; if (b === 'rua') return 'na rua' + suf; if (b.startsWith('casa#')) return 'em casa' + suf; const L = LOC_POS[b.replace('iv:', '')]; return (L ? L.n : '') + suf; }
+function mpRoomBase(r) { return String(r || 'rua').split('@', 1)[0]; }
+function mpIsStreet(r) { return mpRoomBase(r) === 'rua'; }
+function mpRoomName(r) { const raw = String(r || 'rua'), b = mpRoomBase(raw), pv = raw.split('@')[1], suf = pv && pv !== 'Luanda' ? ' · ' + pv : ''; if (b === 'rua') return 'na rua' + suf; if (b.startsWith('casa#')) return 'em casa' + suf; const L = LOC_POS[b.replace('iv:', '')]; return (L ? L.n : '') + suf; }
 
 /* ---------------- enviar ---------------- */
 async function mpSend(txt) {
@@ -15868,7 +15976,7 @@ async function mpTick() {
     if (MP.room === room) mpApply(d.players || []);
     if (typeof djUpdateOnline === 'function' && (phoneApp === 'dapulop' || (typeof V2 !== 'undefined' && V2.ride && V2.ride.social)) && Array.isArray(d.all)) djUpdateOnline(d.all);
     {   // salas: ao entrar num prédio diz quantas pessoas lá estão; avisa quando entra alguém
-      const nn = (d.players || []).length, iv = room.split('@')[0] !== 'rua' && !room.startsWith('casa#');
+      const nn = (d.players || []).length, baseRoom = mpRoomBase(room), iv = baseRoom !== 'rua' && !baseRoom.startsWith('casa#');
       if (MP.roomN === -1) { if (iv) toast(nn ? `👥 ${nn === 1 ? '1 pessoa está' : nn + ' pessoas estão'} aqui em ${mpRoomName(room)} — escrevam no chat.` : `🚪 ${mpRoomName(room)}: és o(a) único(a) aqui dentro por agora.`); }
       else if (iv && nn > MP.roomN) mpSys(nn - MP.roomN === 1 ? 'Alguém entrou na sala.' : `${nn - MP.roomN} pessoas entraram na sala.`);
       MP.roomN = nn;
@@ -15920,7 +16028,7 @@ function mpRenderPl(online) {
   const os = [...MP.others.entries()].map(([id, o]) => ({ id, o, d: o.d != null ? o.d : Math.hypot(o.x - playerPos.x, o.z - playerPos.z) })).sort((a, b) => a.d - b.d);
   const fora = Math.max(0, (online || 1) - 1 - os.length);
   const zona = d => d < MP_PERTO ? '<em class="z1">perto</em>' : d < 80 ? '<em class="z2">médio</em>' : '<em class="z3">longe</em>';
-  el.innerHTML = `<div class="plh">${MP.room.split('@')[0] === 'rua' ? 'Na rua contigo' : 'Aqui em ' + esc(mpRoomName(MP.room))}</div>` + (os.length ? os.map(({ id, o, d }) => `<button class="plr" onclick="mpOpen('@${esc(o.nick).replace(/'/g, '')} ')"><i style="background:${mpColor(o.nick)}"></i><b>${o.adm ? '👑 ' : ''}${esc(o.nick)}</b>${o.mu ? '<span class="plm">🎵</span>' : ''}${o.vh ? `<span class="plm">${o.vh.startsWith('plane') ? '✈️' : o.vh.startsWith('train') ? '🚆' : o.vh.startsWith('bike') ? '🚲' : o.vh.startsWith('moto') ? '🏍️' : '🚗'}</span>` : ''}${zona(d)}<small>${Math.round(d)} m</small></button>`).join('') : '<div class="ple">Ninguém por perto.</div>')
+  el.innerHTML = `<div class="plh">${mpIsStreet(MP.room) ? 'Na rua contigo' : 'Aqui em ' + esc(mpRoomName(MP.room))}</div>` + (os.length ? os.map(({ id, o, d }) => `<button class="plr" onclick="mpOpen('@${esc(o.nick).replace(/'/g, '')} ')"><i style="background:${mpColor(o.nick)}"></i><b>${o.adm ? '👑 ' : ''}${esc(o.nick)}</b>${o.mu ? '<span class="plm">🎵</span>' : ''}${o.vh ? `<span class="plm">${o.vh.startsWith('plane') ? '✈️' : o.vh.startsWith('train') ? '🚆' : o.vh.startsWith('bike') ? '🚲' : o.vh.startsWith('moto') ? '🏍️' : '🚗'}</span>` : ''}${zona(d)}<small>${Math.round(d)} m</small></button>`).join('') : '<div class="ple">Ninguém por perto.</div>')
     + (fora ? `<div class="plf">+${fora} noutros sítios da cidade</div>` : '') + `<div class="plf">📍 Perto = até ${MP_PERTO} m · 🎵 ouves a música a até ${MP_OUVIR} m</div>`;
 }
 /* minimapa: pontos dos outros jogadores */
@@ -15929,7 +16037,7 @@ if (typeof drawMinimap === 'function') {
   drawMinimap = function () {
     _dm.apply(this, arguments);
     try {
-      if (MP.room !== 'rua' || !MP.others.size || !minimapCtx) return;
+      if (!mpIsStreet(MP.room) || !MP.others.size || !minimapCtx) return;
       const c = minimapCtx, W = c.canvas.width, H = c.canvas.height, S = 1.05;
       for (const o of MP.others.values()) {
         let X = W / 2 + (o.x - playerPos.x) * S, Z = H / 2 + (o.z - playerPos.z) * S; const out = X < 5 || X > W - 5 || Z < 5 || Z > H - 5;
@@ -18144,7 +18252,9 @@ function vhInterUI(meio) {
     return h + noteBox(`🧳 Estás de <b>visita</b> — a tua casa fica em ${G.visitando.mun} (${G.visitando.prov}).`)
       + `<div class="btns" style="margin:8px 0">${chip(`🏠 Voltar para casa · ${G.visitando.prov}`, 'voltarParaCasa()', false)}</div>`;
   }
-  h += sec(bus ? '🚌 Autocarros (30 Kz/km)' : '✈️ Voos (preço por distância)') + list(PROVINCIAS.filter(p => p.n !== G.cidade.prov).map(P => {
+  const destinos = PROVINCIAS.filter(p => p.n !== G.cidade.prov && isProvincePlayable(p));
+  if (!destinos.length) return h + noteBox('🚧 Nesta fase, só Luanda está aberta. Os outros mapas e as viagens para as restantes províncias estão em desenvolvimento.');
+  h += sec(bus ? '🚌 Autocarros (30 Kz/km)' : '✈️ Voos (preço por distância)') + list(destinos.map(P => {
     const km = ANG_KM[P.n] || 500, p = viajarPreco(P.n, meio);
     return btnItem(bus ? '🚌' : '✈️', `${P.n}`, `${P.cap} · ${km} km · ~${viajarHoras(P.n, meio)} h · ${P.eco}`, kzShort(p), `viajarPara('${P.n}','${meio}')`, G.dinheiro < p);
   }));
@@ -18710,15 +18820,14 @@ if (typeof LIVE !== 'undefined' && LIVE.mpBody) { const _mb = LIVE.mpBody.bind(L
 })();
 </script>
 <script>/* =========================================================
-   PRÓXIMA ENCARNAÇÃO — Cidades das outras províncias
-   Nascer é aleatório: podes nascer em qualquer uma das 21
-   províncias — e cada uma tem agora a SUA própria cidade
-   compacta (gerada por semente: sempre igual em todos os
-   jogadores): hospital, banco, mercado, universidade,
-   esquadra, porto/aeroporto… Luanda mantém a cidade grande.
+   PRÓXIMA ENCARNAÇÃO — Mapas em desenvolvimento das províncias
+   Os mapas 3D provinciais ficam preservados para desenvolvimento;
+   nesta fase, os jogadores normais permanecem no mapa de Luanda.
+   Cada mapa provincial continua gerado por semente, para ser estável
+   quando o Criador/dev o testar.
    Carregado depois de veiculos.js.
    ========================================================= */
-const PROV = { at: null, saved: null, built: {} };
+const PROV = { at: null, saved: null, built: {}, walkBase: WALK.length };
 const PROV_IDS = ['banco', 'clinica', 'escola', 'emprego', 'mercado', 'igreja', 'ginasio', 'imobiliaria', 'casa', 'aeroporto', 'cadeia', 'cela'];
 const PROV_SO_LUANDA = new Set(['shopping', 'farra', 'praia', 'empresa', 'obras', 'agencia', 'bikes', 'estacao', 'stand', 'motos', 'tv_marginal', 'tv_estadio', 'tv_ilha', 'tv_mercado']);
 /* paisagem por região: deserto no sul seco, mata no norte e nas Lundas/Moxico */
@@ -19099,8 +19208,7 @@ function provBuild(P) {
   /* marco da província (petróleo, diamantes, rio, montanha…) */
   provLandmark(P, PX, PZ);
   worldScene.add(mergeStatic(decor)); decor = null;
-  WALK.push({ x0: PX - 165, x1: PX + 165, z0: PZ - 125, z1: PZ + 125 });
-  const B = { PX, PZ, pos, hits };
+  const B = { PX, PZ, pos, hits, walk: { x0: PX - 165, x1: PX + 165, z0: PZ - 125, z1: PZ + 125 } };
   PROV.built[P.n] = B;
   return B;
 }
@@ -19118,6 +19226,8 @@ function provApply(P) {
   if (PROV.at === P.n || !worldScene) return;
   provRestore();
   const B = provBuild(P), N = provNomes(P);
+  WALK.splice(PROV.walkBase);
+  WALK.push(B.walk);
   PROV.saved = { pos: {}, hits: {}, txt: {} };
   PROV_IDS.forEach(id => {
     const old = LOC_POS[id]; if (!old) return;
@@ -19129,11 +19239,13 @@ function provApply(P) {
     if (M) { M.g.position.set(p.x, 0, p.z); M.L = LOC_POS[id]; provMark(id, `${old.ico} ${LOC_POS[id].n}`); M.g.rotation.y = locFace(id); }
   });
   PROV.at = P.n;
+  if (markers.abrigo) markers.abrigo.g.visible = false;
   buildHits();
 }
 function provRestore() {
   if (!PROV.at) return;
   const S = PROV.saved; PROV.at = null; PROV.saved = null;
+  WALK.splice(PROV.walkBase);
   PROV_IDS.forEach(id => {
     if (!S.pos[id]) return;
     LOC_POS[id] = S.pos[id];
@@ -19157,12 +19269,13 @@ function provTP(id) {
     f.classList.remove('on'); uiBlocked = false;
   }, 650);
 }
-/* sincroniza o mundo 3D com a província onde a personagem vive */
+/* sincroniza o mapa 3D; jogadores normais usam só Luanda, o Criador pode testar mapas em desenvolvimento */
 function provSync(tp) {
   if (!G || !worldScene || mode !== 'game') return;
-  const n = G.cidade.prov;
-  if (n === 'Luanda') { if (PROV.at) { provRestore(); if (tp) provTP(tp); } return; }
-  const P = PROVINCIAS.find(p => p.n === n); if (!P) return;
+  if (typeof normalizePlayableProvince === 'function') normalizePlayableProvince();
+  const n = G.cidade && G.cidade.prov;
+  if (n === ACTIVE_PROVINCE) { if (PROV.at) { provRestore(); if (tp) provTP(tp); } return; }
+  const P = PROVINCIAS.find(p => p.n === n); if (!P || !isProvincePlayable(P)) { if (PROV.at) provRestore(); return; }
   if (PROV.at !== n) { provApply(P); if (tp) provTP(tp); }
 }
 
@@ -19172,9 +19285,15 @@ const _placeCasaProv = placeCasa;
 placeCasa = function () {
   if (PROV.at && PROV.built[PROV.at]) {
     const B = PROV.built[PROV.at];
+    if (typeof hasActiveResidence === 'function' && !hasActiveResidence()) {
+      if (markers.casa) markers.casa.g.visible = false;
+      if (markers.abrigo) markers.abrigo.g.visible = false;
+      return;
+    }
     LOC_POS.casa.x = B.pos.casa.x; LOC_POS.casa.z = B.pos.casa.z;
     HIT_BOXES.casa = B.hits.casa;
-    if (markers.casa) markers.casa.g.position.set(B.pos.casa.x, 0, B.pos.casa.z);
+    if (markers.casa) { markers.casa.g.position.set(B.pos.casa.x, 0, B.pos.casa.z); markers.casa.g.visible = true; }
+    if (markers.abrigo) markers.abrigo.g.visible = false;
     return;
   }
   _placeCasaProv();
@@ -19629,7 +19748,7 @@ function vrHud() {
 function vrActBtn() {
   const a = document.getElementById('vrAct'); if (!a) return;
   let best = null;
-  if (mode === 'game' && G && !vrPreso() && typeof MP !== 'undefined' && MP.room === 'rua' && !(typeof inInt !== 'undefined' && inInt)) for (const [id, o] of MP.others) if (o.d != null && o.d < 4.5 && (!best || o.d < best.o.d)) best = { id, o };
+  if (mode === 'game' && G && !vrPreso() && typeof MP !== 'undefined' && mpIsStreet(MP.room) && !(typeof inInt !== 'undefined' && inInt)) for (const [id, o] of MP.others) if (o.d != null && o.d < 4.5 && (!best || o.d < best.o.d)) best = { id, o };
   const v = vrG();
   if (!best) { if (!a.classList.contains('hidden')) a.classList.add('hidden'); VR.near = null; return; }
   const arrest = v.servico && best.o.wl > 0 && best.o.d < 5;
@@ -19824,7 +19943,7 @@ PANELS.cidade = {
   drawMinimap = function () {
     _dm.apply(this, arguments);
     try {
-      const c = minimapCtx; if (!c || !G || MP.room !== 'rua') return;
+      const c = minimapCtx; if (!c || !G || !mpIsStreet(MP.room)) return;
       const W = c.canvas.width, H = c.canvas.height, S = 1.05, t = performance.now();
       const serv = G.vr && G.vr.servico;
       for (const o of MP.others.values()) {
@@ -19833,7 +19952,7 @@ PANELS.cidade = {
         c.strokeStyle = `rgba(255,40,40,${.5 + .5 * Math.sin(t / 150)})`; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Z, 8 + (serv ? 3 : 0), 0, 7); c.stroke();
       }
       if (serv) for (const a of VR.alertas) {
-        const age = (t - a.at) / 1000; if (age > 40 || a.room !== 'rua') continue;
+        const age = (t - a.at) / 1000; if (age > 40 || !mpIsStreet(a.room)) continue;
         let X = W / 2 + (a.x - playerPos.x) * S, Z = H / 2 + (a.z - playerPos.z) * S; X = Math.max(8, Math.min(W - 8, X)); Z = Math.max(8, Math.min(H - 8, Z));
         c.fillStyle = `rgba(255,30,30,${.25 * (1 - age / 40)})`; c.beginPath(); c.arc(X, Z, 12 + (t / 60 % 10), 0, 7); c.fill();
       }
@@ -20015,7 +20134,7 @@ function mxPontos() {
   CITY_ZS.forEach((z, j) => CITY_XS.forEach((x, i) => out.push({ x: x + 6.5, z: z + 6.5, n: 'Esquina do ' + MX_BAIRROS[j][i] })));
   return out;
 }
-function mxLocs() { return Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id)).map(([id, L]) => ({ x: L.x, z: L.z + (L.z > -100 ? 7 : 0), n: L.n })); }
+function mxLocs() { return Object.entries(LOC_POS).filter(([id]) => !['cela', 'cadeia'].includes(id) && (typeof locationAvailable !== 'function' || locationAvailable(id))).map(([id, L]) => ({ x: L.x, z: L.z + (L.z > -100 ? 7 : 0), n: L.n })); }
 const mxD = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function mxRota(g) {
   const me = { x: playerPos.x, z: playerPos.z }, P = g.rota === 'loc' ? mxLocs() : mxPontos(), out = [];
@@ -20653,13 +20772,13 @@ PANELS.banco.tabs = PANELS.banco.tabs.filter(t => t[0] !== 'loja');
 function v2ZonasUI() {
   let h = energyBar();
   const P = cid();
-  h += noteBox(`📍 Estás em <b>${P.n}</b>: os preços das casas aqui são ${Math.round(P.custo * 100)}% dos de Luanda. Para mudar de província vai à <b>Estação Ferroviária</b> ou ao <b>Aeroporto</b>.`);
+  h += noteBox(`📍 Estás em <b>${P.n}</b>: os preços das casas aqui são ${Math.round(P.custo * 100)}% dos de Luanda. Nesta fase, Luanda é o único mapa jogável; as restantes províncias e as viagens ficam em desenvolvimento.`);
   h += sec('Renda média por zona (por mês)') + list(ZONAS_CASA.map(Z => {
     const cs = CASAS.filter(C => C.z === Z.id); if (!cs.length) return '';
     const r = cs.reduce((s, C) => s + C.renda * P.custo, 0) / cs.length / 12, pr = cs.filter(C => C.preco).map(C => precoCasa(C));
     return infoItem(Z.ico, `${Z.nivel} · ${Z.t}`, `${cs.length} tipos de casa${pr.length ? ` · comprar desde ${kzShort(Math.min(...pr))}` : ' · só arrendar'}`, kzShort(r));
   }));
-  h += list([btnItem('🚆', 'Estação Ferroviária', 'Comboios para outras províncias', '', "v2Go('estacao')"), btnItem('✈️', 'Aeroporto de Luanda', 'Voos nacionais e mudança de província', '', "v2Go('aeroporto')")]);
+  h += list([btnItem('🚆', 'Estação Ferroviária', 'Viagens interprovinciais em desenvolvimento', '', "v2Go('estacao')"), btnItem('✈️', 'Aeroporto de Luanda', 'Voos interprovinciais em desenvolvimento', '', "v2Go('aeroporto')")]);
   return h;
 }
 PANELS.imobiliaria.sub = 'Centro Habitacional · casas do bairro pobre ao rico';
@@ -20943,6 +21062,8 @@ function v2TaxiEntryPose(h, p) {
 }
 function v2Taxi(id, clsId, socialOpts) {
   if (!G || !LOC_POS[id] || mode !== 'game') return;
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   if (G.preso > 0) return toast('🔒 Estás preso(a)!');
   if (V2.ride) return toast('🚕 Já estás numa viagem.');
   if (typeof inInt !== 'undefined' && inInt) ivExit(true);
@@ -21933,7 +22054,7 @@ function v3RotasUI() {
   let h = noteBox('🚐 O candongueiro (azul e branco) é o transporte mais barato da cidade, mas vais apertado(a) e cansas mais.');
   h += `<div class="v3card"><b>Quanto cansa cada transporte</b>${[['🚐 Candongueiro', 7], ['🏍 Kupapata', 6], ['🚕 Económico', 4.5], ['🚐 Kandonga XL', 4], ['🚗 Conforto', 2.5]].map(([t, n]) => `<div class="v3nd"><span>${t}</span><div class="v2bar"><i style="width:${n * 12}%;background:#ff6b6b"></i></div><b>−${n}</b></div>`).join('')}<div class="v3muted">Energia gasta numa viagem média. Viagens longas cansam um pouco mais.</div></div>`;
   if (!perto) return h + noteBox(`📍 Tens de estar no Ponto de Candongueiros. ${btnInline('Ir a pé', "v2Go('candongueiros')")}`);
-  const dests = Object.entries(LOC_POS).filter(([id, L]) => !['cela', 'cadeia', 'candongueiros'].includes(id) && !id.startsWith('tv_') && !L.tv);
+  const dests = Object.entries(LOC_POS).filter(([id, L]) => !['cela', 'cadeia', 'candongueiros'].includes(id) && !id.startsWith('tv_') && !L.tv && (typeof locationAvailable !== 'function' || locationAvailable(id)));
   h += sec('Para onde vais?') + list(dests.map(([id, L]) => { const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z), p = v3ColPreco(d); return btnItem(L.ico, L.n, `${(d / 10).toFixed(1)} km · ${L.zona || ''}`, kzShort(p), `closePanel();v2Taxi('${id}','col')`, G.dinheiro < p); }));
   return h;
 }
@@ -22646,10 +22767,7 @@ function v4RuaUI() {
 }
 function v4Sopa() { doAct(0, () => { const v = vrG(); v.fome = Math.min(100, (v.fome || 0) + 35); return 'Comeste uma sopa quente na Missão. ' + fx({ saude: 2, felicidade: 2 }); }, 'think'); }
 function v4Biscate() { doAct(0, () => { const g = R(3, 9) * 1000; G.dinheiro += g; return `🚗 Lavaste carros no parque do mercado e ganhaste ${kzShort(g)}. ` + fx({ saude: -1 }); }, 'train'); }
-(function () {
-  if (typeof placeCasa !== 'function') return;
-  const _pc = placeCasa; placeCasa = function () { const r = _pc.apply(this, arguments); try { if (G && G.casa.tipo === 'rua') LOC_POS.casa.zona = 'Abrigo da Missão · sem casa'; } catch (e) { } return r; };
-})();
+
 
 /* ---------------- amigos: só online ---------------- */
 function v4AmigosFam() {
@@ -28596,7 +28714,7 @@ function welcomeTeleportAll() {
 }
 function welcomeInfoUI() {
   let h = sec('Um ponto de encontro para toda a cidade');
-  h += noteBox('Bem-vindo(a)! Este edifício é o espaço da comunidade. Quem cria conta ou volta a entrar recebe um convite para vir cá — a visita é opcional.');
+  h += noteBox('Bem-vindo(a)! Este é o ponto comum de entrada em Luanda. Quem cria conta ou volta a entrar começa aqui, junto do Centro da Comunidade.');
   h += list([btnItem('🧭', 'Explorar a comunidade', 'Ver os grupos oficiais de WhatsApp, Facebook e outras plataformas', '', "setTab('links')")]);
   if (USER && USER.adm) h += sec('Ferramentas da administração') + list([btnItem('📣', 'Reunir todos no Welcome', 'Teletransporta os jogadores online para a entrada. Todos podem sair e continuar a jogar.', '', 'welcomeTeleportAll()')]);
   return h;
@@ -28613,7 +28731,7 @@ function welcomeMaybeInvite() {
   if (WELCOME_PENDING === null) WELCOME_PENDING = !!(Acc && Acc.online && Acc.token);
   if (!WELCOME_PENDING || WELCOME_INVITE_SENT || !G || !player || mode !== 'game' || modalOpen || panelId || phoneApp || dying) return;
   WELCOME_PENDING = false; WELCOME_INVITE_SENT = true;
-  if (typeof p2Banner === 'function') p2Banner('👋', 'Welcome · Centro da Comunidade', 'Boas-vindas! Toca para conhecer os grupos e os jogadores da cidade.', () => v2Go('welcome'));
+  if (typeof p2Banner === 'function') p2Banner('👋', 'Welcome · Centro da Comunidade', 'Estás no ponto comum de encontro de Luanda. Toca para conhecer a comunidade.', () => v2Go('welcome'));
 }
 function welcomeHandleTeleport(e) {
   if (!G || !player || mode !== 'game') return;
@@ -28641,7 +28759,7 @@ vrEvent = function (e) {
    ========================================================= */
 const LM = { selected: '', kind: 'todos', q: '' };
 const LM_KIND = {
-  casa: 'casa', imobiliaria: 'casa', banco: 'servicos', clinica: 'servicos', hospital: 'servicos', siac: 'servicos',
+  casa: 'casa', abrigo: 'casa', imobiliaria: 'casa', banco: 'servicos', clinica: 'servicos', hospital: 'servicos', siac: 'servicos',
   emprego: 'servicos', escola: 'servicos', uan: 'servicos', ukianda: 'servicos', ispm: 'servicos', igreja: 'lazer',
   praia: 'lazer', farra: 'lazer', ginasio: 'lazer', restaurante: 'lazer', cantina: 'lazer', salao: 'lazer',
   mercado: 'compras', shopping: 'compras', stand: 'transportes', motos: 'transportes', bikes: 'transportes',
@@ -28655,6 +28773,7 @@ function lmEntries() {
     // buildHits() also gives every LOC_POS entry a small 3.6 m fallback target;
     // some valid interiors (for example the cell) intentionally have no large footprint.
     if (!L || !PANELS[id]) return false;
+    if (typeof locationAvailable === 'function' && !locationAvailable(id)) return false;
     if (id === 'cela' && !(G && G.preso > 0)) return false;
     if (G && G.cidade && G.cidade.prov !== 'Luanda' && luandaOnly.has(id)) return false;
     return true;

@@ -42,6 +42,7 @@ function setSession(r) {
     G.semApelidos = 1;
   }
   if (G && clearCareerSocialSimulation(G) && G.vivo) save();
+  if (G && G.vivo && typeof migrateStartingState === 'function') migrateStartingState();
 }
 function goTitle() {
   mode = 'title'; curScene = showScene; layoutTitle(); showOv('ovTitle'); closePanel(); closePhone(); closeModal();
@@ -337,12 +338,20 @@ function pathModal() {
     <div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Decidir depois</button></div>`, false);
 }
 function continueGame() { if (!G) return; if (!G.vivo) { showDeathChoiceScreen(); return; } enterWorld(false); }
+function entrySpawnLocation() {
+  if (G && G.preso > 0) return 'cela';
+  if (G && G.cidade && G.cidade.prov !== ACTIVE_PROVINCE && typeof isProvincePlayable === 'function' && isProvincePlayable(G.cidade.prov)) return 'casa';
+  return 'welcome';
+}
 function enterWorld(isNew, cb) {
   $('#loading').classList.remove('hidden');
   setTimeout(() => {
-    spawnPlayer(G.preso > 0 ? 'cela' : 'casa');
+    if (typeof migrateStartingState === 'function') migrateStartingState();
+    normalizePlayableProvince();
+    const spawnAt = entrySpawnLocation();
+    spawnPlayer(spawnAt);
     mode = 'game'; curScene = worldScene; uiBlocked = false; busy = false;
-    if (typeof provSync === 'function') provSync(G.preso > 0 ? 'cela' : 'casa');
+    if (typeof provSync === 'function') provSync(spawnAt);
     showOv('hud'); $('#joy').classList.toggle('hidden', !IS_MOBILE);
     $('#loading').classList.add('hidden');
     refresh();
@@ -362,7 +371,7 @@ function showHelp() {
   <p><b>🧭 O teu caminho</b><br>Aos 16 escolhes: <b>universidade</b> (exame de acesso na pública ou propinas na privada), <b>curso técnico</b> ou <b>ir trabalhar</b>. A média e a área do médio contam!</p>
   <p><b>💼 Profissões</b><br>Cada emprego tem requisitos reais: idade, escolaridade, curso, carta, cadastro limpo… Trabalha bem para seres promovido(a) — nas grandes empresas (Kitanda Super, DarkCell, Banco Palanca, Mulemba Petróleos) podes chegar a <b>CEO</b>.</p>
   <p><b>👑 Império</b><br>Na <b>Torre Empresarial</b> abres empresas, contratas funcionários, abres filiais e fundas o teu <b>Grupo Empresarial</b>. Em <b>Terrenos & Obras</b> compras terrenos, constróis prédios e vives das rendas.</p>
-  <p><b>🗺️ Angola inteira</b><br>Nasces numa província aleatória — cada uma das 21 tem a sua própria cidade com hospital, banco, mercado, universidade, esquadra e porto/aeroporto. Luanda é a maior de todas: Marginal, Baixa, Mutamba, Ilha, Kilamba, Talatona, musseques e Viana. Aos 18 podes mudar-te de província (mapa no telemóvel).</p>
+  <p><b>🗺️ O mapa de Luanda</b><br>Por agora, Luanda é a única província jogável: Marginal, Baixa, Mutamba, Ilha, Kilamba, Talatona, musseques e Viana. As outras províncias continuam visíveis no mapa informativo, mas os respetivos mapas 3D e viagens ficam em desenvolvimento.</p>
   <p><b>🏠 Vida adulta</b><br>Arrenda ou compra casa (crédito habitação), faz o alembamento, tem filhos, abre negócios, investe e cuida da saúde. Tudo tem consequências.</p>
   <p><b>☯️ Próxima encarnação</b><br>Quando a vida acaba, escolhes entre continuar como a mesma personagem ou criar uma nova. O património, os bens e negócios, os estudos, a carreira, as conquistas, as relações, o cônjuge e os filhos acompanham-te. Só numa personagem nova mudam a família de origem e os detalhes de identidade/aspeto que escolheres; o <b>karma</b> influencia o novo começo.</p>
   <p><b>🔞 Conteúdo +18</b><br>Toda a gente pode estudar, trabalhar e viver no jogo. A opção +18 só liga namoros, casino, apostas e bebidas.</p></div>
@@ -427,7 +436,7 @@ function showPrompt(id) {
 /* =========================================================
    COMPONENTES
    ========================================================= */
-const energyBar = () => `<div class="energy">⚡ Energia: ${Array.from({ length: maxAcoes() }, (_, i) => `<i class="${i < G.acoes ? '' : 'off'}"></i>`).join('')} <span>${G.acoes}/${maxAcoes()} · 💰 ${kzShort(G.dinheiro)}</span></div>`;
+const energyBar = () => `<div class="energy" title="Uma ação custa 10 pontos de energia corporal.">⚡ Ações disponíveis: ${Array.from({ length: maxAcoes() }, (_, i) => `<i class="${i < G.acoes ? '' : 'off'}"></i>`).join('')} <span>${G.acoes}/${maxAcoes()} · 💰 ${kzShort(G.dinheiro)}</span></div>`;
 const btnItem = (ico, t1, t2, pr, on, dis) => `<button class="item" onclick="${on}" ${dis ? 'disabled' : ''}><div class="ico">${ico}</div><div class="tx"><div class="t1">${t1}</div><div class="t2">${t2}</div></div>${pr ? `<div class="pr">${pr}</div>` : ''}</button>`;
 const infoItem = (ico, t1, t2, pr) => `<div class="item"><div class="ico">${ico}</div><div class="tx"><div class="t1">${t1}</div><div class="t2">${t2}</div></div>${pr ? `<div class="pr">${pr}</div>` : ''}</div>`;
 const relItem = (ico, nome, sub, r, btns) => `<div class="item col"><div class="row"><div class="ico">${ico}</div><div class="tx"><div class="t1">${nome}</div><div class="t2">${sub}</div>${r != null ? `<div class="bar rel"><i style="width:${r}%"></i></div>` : ''}</div></div>${btns ? `<div class="btns">${btns}</div>` : ''}</div>`;
@@ -762,7 +771,7 @@ const PANELS = {
   escola:  { ico: '🎓', t: 'Escola & Universidade', sub: 'Primária, secundário, universidade e cursos', tabs: [['est', '📚 Estudos', estudosUI], ['uni', '🏛️ Universidade', uniUI], ['tec', '🛠️ Técnicos & Carta', tecnicoUI]] },
   mercado: { ico: '🧺', t: 'Mercado do Roque', sub: 'Biscates, negócios e roupa', tabs: [['m', '🧺 Mercado', mercadoAtiv], ['neg', '🏪 Negócios', negociosUI], ['bout', '🛍️ Loja de Roupa', boutiqueUI]] },
   banco:   { ico: '🏦', t: 'Banco Palanca', sub: 'Conta, crédito e stand', tabs: [['c', '🏦 Conta', contaUI], ['loja', '🚗 Stand & Loja', lojaUI]] },
-  imobiliaria: { ico: '🏘️', t: 'Imobiliária', sub: 'Centro Habitacional · casas e as 21 províncias', tabs: [['casas', '🏘️ Casas', imobUI], ['moveis', '🪑 Móveis', moveisUI], ['cid', '🗺️ Províncias', cidadesUI]] },
+  imobiliaria: { ico: '🏘️', t: 'Imobiliária', sub: 'Centro Habitacional · Luanda disponível', tabs: [['casas', '🏘️ Casas', imobUI], ['moveis', '🪑 Móveis', moveisUI], ['cid', '🗺️ Províncias', cidadesUI]] },
   clinica: { ico: '🏥', t: 'Clínica Bem-Estar', sub: 'Saúde em primeiro lugar', body: clinicaUI },
   igreja:  { ico: '⛪', t: 'Igreja', sub: 'Fé, comunidade e boas ações', body: () => energyBar() + ativList(['igreja', 'voluntario']) + list([btnItem('🤝', 'Conhecer pessoas da paróquia', 'Fazer amigos', '', "makeFriend('na igreja')", G.idade < 5)]) },
   ginasio: { ico: '🏋️', t: 'Ginásio & Campo', sub: 'Corpo são, mente sã', body: () => energyBar() + noteBox(`🏀 Treinos acumulados: <b>${G.treinos}</b> (o desporto profissional pede 6+ e saúde 80+)`) + ativList(['ginasio', 'basquete', 'futebol', 'salao']) },
@@ -772,12 +781,16 @@ const PANELS = {
   cela:    { ico: '🔒', t: 'A Tua Cela', sub: 'Cadeia de Viana', body: prisonUI },
   diario:  { ico: '📜', t: 'Diário', sub: 'A história da tua vida', body: diarioUI },
 };
+PANELS.abrigo = { ico: '⛪', t: 'Abrigo da Missão', sub: 'Sopa, colchão e apoio comunitário', tabs: PANELS.casa.tabs };
 function openLocation(id) {
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   if (G.preso > 0 && id !== 'cela') return toast('🔒 Estás preso(a)! Não podes sair da cela.');
-  if (G.idade < 4 && !['casa', 'praia', 'igreja', 'clinica', 'diario', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
+  if (G.idade < 4 && !['casa', 'abrigo', 'praia', 'igreja', 'clinica', 'diario', 'welcome'].includes(id)) return toast('👶 És muito pequenino(a)! Os teus pais não te deixam ir aí sozinho(a).');
   openPanel(id);
 }
 function openPanel(id, tab) {
+  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
   if (G.preso > 0 && !['cela', 'diario'].includes(id)) { toast('🔒 Estás preso(a)!'); id = 'cela'; }
   closePhone();
   panelId = id; if (tab) panelTab[id] = tab; uiBlocked = true; renderPanel(false);
@@ -878,10 +891,14 @@ function die(causa) {
   setTimeout(() => showDeathChoiceScreen(d, shot), 2600);
 }
 function gameMenu() {
+  const adminEntry = typeof USER !== 'undefined' && USER && USER.adm
+    ? '<button class="btn btn-ghost" onclick="closeModal();admAbrir()">🛡️ Administração 👑</button>'
+    : '';
   openModal(`<div class="mico">☰</div><h3>Menu</h3><div class="choices">
     <button class="btn btn-ghost" onclick="closeModal();showHelp()">❓ Como Jogar</button>
     <button class="btn btn-ghost" onclick="closeModal();showCredits()">★ Créditos</button>
-    <button class="btn btn-ghost" onclick="closeModal();admAbrir()">🛡️ Administração${typeof USER !== 'undefined' && USER && USER.adm ? ' 👑' : ''}</button>
+    <button class="btn btn-ghost" onclick="closeModal();openPanel('welcome','links')">🔗 Links oficiais do jogo</button>
+    ${adminEntry}
     <button class="btn btn-ghost" onclick="save();closeModal();goTitle()">🏠 Menu Principal (vida guardada)</button>
     <button class="btn btn-pri" onclick="if(confirm('Terminar esta vida agora?')){closeModal();die('decidiu partir para a próxima encarnação')}">☠ Terminar esta vida</button>
     <button class="btn btn-ghost" onclick="closeModal()">Voltar ao jogo</button></div>`);

@@ -82,7 +82,7 @@ function welcomeTeleportAll() {
 }
 function welcomeInfoUI() {
   let h = sec('Um ponto de encontro para toda a cidade');
-  h += noteBox('Bem-vindo(a)! Este edifício é o espaço da comunidade. Quem cria conta ou volta a entrar recebe um convite para vir cá — a visita é opcional.');
+  h += noteBox('Bem-vindo(a)! Este é o ponto comum de entrada em Luanda. Quem cria conta ou volta a entrar começa aqui, junto do Centro da Comunidade.');
   h += list([btnItem('🧭', 'Explorar a comunidade', 'Ver os grupos oficiais de WhatsApp, Facebook e outras plataformas', '', "setTab('links')")]);
   if (USER && USER.adm) h += sec('Ferramentas da administração') + list([btnItem('📣', 'Reunir todos no Welcome', 'Teletransporta os jogadores online para a entrada. Todos podem sair e continuar a jogar.', '', 'welcomeTeleportAll()')]);
   return h;
@@ -99,7 +99,7 @@ function welcomeMaybeInvite() {
   if (WELCOME_PENDING === null) WELCOME_PENDING = !!(Acc && Acc.online && Acc.token);
   if (!WELCOME_PENDING || WELCOME_INVITE_SENT || !G || !player || mode !== 'game' || modalOpen || panelId || phoneApp || dying) return;
   WELCOME_PENDING = false; WELCOME_INVITE_SENT = true;
-  if (typeof p2Banner === 'function') p2Banner('👋', 'Welcome · Centro da Comunidade', 'Boas-vindas! Toca para conhecer os grupos e os jogadores da cidade.', () => v2Go('welcome'));
+  if (typeof p2Banner === 'function') p2Banner('👋', 'Welcome · Centro da Comunidade', 'Estás no ponto comum de encontro de Luanda. Toca para conhecer a comunidade.', () => v2Go('welcome'));
 }
 function welcomeHandleTeleport(e) {
   if (!G || !player || mode !== 'game') return;

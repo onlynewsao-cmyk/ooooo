@@ -115,7 +115,9 @@ function mpAddLine(m) {
   if (!m.sys && m.uid !== MP.me && document.getElementById('mpBar').classList.contains('hidden')) { mpUnread++; mpBadge(); }
 }
 function mpSys(t) { mpAddLine({ sys: 1, txt: t }); }
-function mpRoomName(r) { const b = r.split('@')[0], pv = r.split('@')[1], suf = pv && pv !== 'Luanda' ? ' · ' + pv : ''; if (b === 'rua') return 'na rua' + suf; if (b.startsWith('casa#')) return 'em casa' + suf; const L = LOC_POS[b.replace('iv:', '')]; return (L ? L.n : '') + suf; }
+function mpRoomBase(r) { return String(r || 'rua').split('@', 1)[0]; }
+function mpIsStreet(r) { return mpRoomBase(r) === 'rua'; }
+function mpRoomName(r) { const raw = String(r || 'rua'), b = mpRoomBase(raw), pv = raw.split('@')[1], suf = pv && pv !== 'Luanda' ? ' · ' + pv : ''; if (b === 'rua') return 'na rua' + suf; if (b.startsWith('casa#')) return 'em casa' + suf; const L = LOC_POS[b.replace('iv:', '')]; return (L ? L.n : '') + suf; }
 
 /* ---------------- enviar ---------------- */
 async function mpSend(txt) {
@@ -309,7 +311,7 @@ async function mpTick() {
     if (MP.room === room) mpApply(d.players || []);
     if (typeof djUpdateOnline === 'function' && (phoneApp === 'dapulop' || (typeof V2 !== 'undefined' && V2.ride && V2.ride.social)) && Array.isArray(d.all)) djUpdateOnline(d.all);
     {   // salas: ao entrar num prédio diz quantas pessoas lá estão; avisa quando entra alguém
-      const nn = (d.players || []).length, iv = room.split('@')[0] !== 'rua' && !room.startsWith('casa#');
+      const nn = (d.players || []).length, baseRoom = mpRoomBase(room), iv = baseRoom !== 'rua' && !baseRoom.startsWith('casa#');
       if (MP.roomN === -1) { if (iv) toast(nn ? `👥 ${nn === 1 ? '1 pessoa está' : nn + ' pessoas estão'} aqui em ${mpRoomName(room)} — escrevam no chat.` : `🚪 ${mpRoomName(room)}: és o(a) único(a) aqui dentro por agora.`); }
       else if (iv && nn > MP.roomN) mpSys(nn - MP.roomN === 1 ? 'Alguém entrou na sala.' : `${nn - MP.roomN} pessoas entraram na sala.`);
       MP.roomN = nn;
@@ -361,7 +363,7 @@ function mpRenderPl(online) {
   const os = [...MP.others.entries()].map(([id, o]) => ({ id, o, d: o.d != null ? o.d : Math.hypot(o.x - playerPos.x, o.z - playerPos.z) })).sort((a, b) => a.d - b.d);
   const fora = Math.max(0, (online || 1) - 1 - os.length);
   const zona = d => d < MP_PERTO ? '<em class="z1">perto</em>' : d < 80 ? '<em class="z2">médio</em>' : '<em class="z3">longe</em>';
-  el.innerHTML = `<div class="plh">${MP.room.split('@')[0] === 'rua' ? 'Na rua contigo' : 'Aqui em ' + esc(mpRoomName(MP.room))}</div>` + (os.length ? os.map(({ id, o, d }) => `<button class="plr" onclick="mpOpen('@${esc(o.nick).replace(/'/g, '')} ')"><i style="background:${mpColor(o.nick)}"></i><b>${o.adm ? '👑 ' : ''}${esc(o.nick)}</b>${o.mu ? '<span class="plm">🎵</span>' : ''}${o.vh ? `<span class="plm">${o.vh.startsWith('plane') ? '✈️' : o.vh.startsWith('train') ? '🚆' : o.vh.startsWith('bike') ? '🚲' : o.vh.startsWith('moto') ? '🏍️' : '🚗'}</span>` : ''}${zona(d)}<small>${Math.round(d)} m</small></button>`).join('') : '<div class="ple">Ninguém por perto.</div>')
+  el.innerHTML = `<div class="plh">${mpIsStreet(MP.room) ? 'Na rua contigo' : 'Aqui em ' + esc(mpRoomName(MP.room))}</div>` + (os.length ? os.map(({ id, o, d }) => `<button class="plr" onclick="mpOpen('@${esc(o.nick).replace(/'/g, '')} ')"><i style="background:${mpColor(o.nick)}"></i><b>${o.adm ? '👑 ' : ''}${esc(o.nick)}</b>${o.mu ? '<span class="plm">🎵</span>' : ''}${o.vh ? `<span class="plm">${o.vh.startsWith('plane') ? '✈️' : o.vh.startsWith('train') ? '🚆' : o.vh.startsWith('bike') ? '🚲' : o.vh.startsWith('moto') ? '🏍️' : '🚗'}</span>` : ''}${zona(d)}<small>${Math.round(d)} m</small></button>`).join('') : '<div class="ple">Ninguém por perto.</div>')
     + (fora ? `<div class="plf">+${fora} noutros sítios da cidade</div>` : '') + `<div class="plf">📍 Perto = até ${MP_PERTO} m · 🎵 ouves a música a até ${MP_OUVIR} m</div>`;
 }
 /* minimapa: pontos dos outros jogadores */
@@ -370,7 +372,7 @@ if (typeof drawMinimap === 'function') {
   drawMinimap = function () {
     _dm.apply(this, arguments);
     try {
-      if (MP.room !== 'rua' || !MP.others.size || !minimapCtx) return;
+      if (!mpIsStreet(MP.room) || !MP.others.size || !minimapCtx) return;
       const c = minimapCtx, W = c.canvas.width, H = c.canvas.height, S = 1.05;
       for (const o of MP.others.values()) {
         let X = W / 2 + (o.x - playerPos.x) * S, Z = H / 2 + (o.z - playerPos.z) * S; const out = X < 5 || X > W - 5 || Z < 5 || Z > H - 5;

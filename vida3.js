@@ -421,7 +421,7 @@ function v3RotasUI() {
   let h = noteBox('🚐 O candongueiro (azul e branco) é o transporte mais barato da cidade, mas vais apertado(a) e cansas mais.');
   h += `<div class="v3card"><b>Quanto cansa cada transporte</b>${[['🚐 Candongueiro', 7], ['🏍 Kupapata', 6], ['🚕 Económico', 4.5], ['🚐 Kandonga XL', 4], ['🚗 Conforto', 2.5]].map(([t, n]) => `<div class="v3nd"><span>${t}</span><div class="v2bar"><i style="width:${n * 12}%;background:#ff6b6b"></i></div><b>−${n}</b></div>`).join('')}<div class="v3muted">Energia gasta numa viagem média. Viagens longas cansam um pouco mais.</div></div>`;
   if (!perto) return h + noteBox(`📍 Tens de estar no Ponto de Candongueiros. ${btnInline('Ir a pé', "v2Go('candongueiros')")}`);
-  const dests = Object.entries(LOC_POS).filter(([id, L]) => !['cela', 'cadeia', 'candongueiros'].includes(id) && !id.startsWith('tv_') && !L.tv);
+  const dests = Object.entries(LOC_POS).filter(([id, L]) => !['cela', 'cadeia', 'candongueiros'].includes(id) && !id.startsWith('tv_') && !L.tv && (typeof locationAvailable !== 'function' || locationAvailable(id)));
   h += sec('Para onde vais?') + list(dests.map(([id, L]) => { const d = Math.hypot(L.x - playerPos.x, L.z - playerPos.z), p = v3ColPreco(d); return btnItem(L.ico, L.n, `${(d / 10).toFixed(1)} km · ${L.zona || ''}`, kzShort(p), `closePanel();v2Taxi('${id}','col')`, G.dinheiro < p); }));
   return h;
 }

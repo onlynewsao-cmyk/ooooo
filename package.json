@@ -5,7 +5,12 @@
   "description": "Ferramentas de build do cliente 3D da Próxima Encarnação.",
   "scripts": {
     "build:three": "esbuild tools/three-global.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline --outfile=three.global.min.js && node tools/clean_three_bundle.js",
-    "test:taxi": "node tools/test_taxi_routes.js"
+    "test:taxi": "node tools/test_taxi_routes.js",
+    "test:admin-menu": "node tools/test_admin_menu.js",
+    "test:map-lock": "node tools/test_map_lock.js",
+    "test:spawn-housing": "node tools/test_spawn_housing.js",
+    "test:map-server": "python3 tools/test_map_server.py",
+    "test": "npm run test:taxi && npm run test:admin-menu && npm run test:map-lock && npm run test:spawn-housing && npm run test:map-server"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

@@ -3,7 +3,7 @@
    ========================================================= */
 const LM = { selected: '', kind: 'todos', q: '' };
 const LM_KIND = {
-  casa: 'casa', imobiliaria: 'casa', banco: 'servicos', clinica: 'servicos', hospital: 'servicos', siac: 'servicos',
+  casa: 'casa', abrigo: 'casa', imobiliaria: 'casa', banco: 'servicos', clinica: 'servicos', hospital: 'servicos', siac: 'servicos',
   emprego: 'servicos', escola: 'servicos', uan: 'servicos', ukianda: 'servicos', ispm: 'servicos', igreja: 'lazer',
   praia: 'lazer', farra: 'lazer', ginasio: 'lazer', restaurante: 'lazer', cantina: 'lazer', salao: 'lazer',
   mercado: 'compras', shopping: 'compras', stand: 'transportes', motos: 'transportes', bikes: 'transportes',
@@ -17,6 +17,7 @@ function lmEntries() {
     // buildHits() also gives every LOC_POS entry a small 3.6 m fallback target;
     // some valid interiors (for example the cell) intentionally have no large footprint.
     if (!L || !PANELS[id]) return false;
+    if (typeof locationAvailable === 'function' && !locationAvailable(id)) return false;
     if (id === 'cela' && !(G && G.preso > 0)) return false;
     if (G && G.cidade && G.cidade.prov !== 'Luanda' && luandaOnly.has(id)) return false;
     return true;

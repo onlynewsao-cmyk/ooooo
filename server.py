@@ -119,7 +119,59 @@ def _sys(txt, sh=None):
     CHAT.append({'id': SEQ[0], 'uid': 0, 'nick': '', 'txt': txt, 'room': '*', 't': time.time(), 'sys': 1, '_sh': sh})
 
 
-# ----- escala: cidades paralelas (shards), cache agregada por segundo -----
+MP_ACTIVE_PROVINCE = 'Luanda'
+
+
+def _mp_room_base(room):
+    return str(room or 'rua').split('@', 1)[0]
+
+
+def _mp_room(room, is_admin=False):
+    """Keep regular accounts in Luanda; admins may still inspect development provinces."""
+    room = str(room or 'rua')[:40]
+    if is_admin:
+        if '@' not in room:
+            return room[:33] + '@' + MP_ACTIVE_PROVINCE
+        return room
+    base = _mp_room_base(room) or 'rua'
+    return base[:33] + '@' + MP_ACTIVE_PROVINCE
+
+
+def _mp_is_street(room):
+    return _mp_room_base(room) == 'rua'
+
+
+MP_LUANDA_WALK = ((-178.0, 178.0, -100.0, 148.0), (-154.0, -146.0, -116.0, -99.0), (-172.0, -18.0, -141.0, -114.0))
+
+
+def _mp_is_luanda(room):
+    parts = str(room or '').rsplit('@', 1)
+    return len(parts) == 2 and parts[1].casefold() == MP_ACTIVE_PROVINCE.casefold()
+
+
+def _mp_position(room, x, z):
+    """Bound local interior coordinates and keep public Luanda presence inside walkable land."""
+    if not _mp_is_street(room):
+        return round(_num(x, -30, 30), 2), round(_num(z, -30, 30), 2)
+    if _mp_is_luanda(room):
+        x = _num(x, -400, 400)
+        z = _num(z, -400, 400)
+        for x0, x1, z0, z1 in MP_LUANDA_WALK:
+            if x0 <= x <= x1 and z0 <= z <= z1:
+                return round(x, 2), round(z, 2)
+        nearest = []
+        for x0, x1, z0, z1 in MP_LUANDA_WALK:
+            px = max(x0, min(x, x1))
+            pz = max(z0, min(z, z1))
+            nearest.append(((px - x) ** 2 + (pz - z) ** 2, px, pz))
+        _, x, z = min(nearest)
+    else:  # Only admins can retain a development-province room; their map centres reach z≈2,500.
+        x = _num(x, -1200, 1200)
+        z = _num(z, -400, 3000)
+    return round(x, 2), round(z, 2)
+
+
+# ----- escala: development-map shards, aggregate cache per second -----
 SHARD_CAP = int(os.environ.get('SHARD_CAP', 250))
 SAVE_S = max(10, int(os.environ.get('SAVE_S', 15)))        # o cliente grava no servidor no máximo 1 vez a cada SAVE_S s
 ANO_GAP = 20*60   # intervalo mínimo entre anos antes da idade adulta
@@ -959,6 +1011,8 @@ class H(SimpleHTTPRequestHandler):
                         ok_c, _ = validar_nome(nome_conta)
                         NICKC[uid] = (raw, limpar_nome(nome_conta) if ok_c else f'Jogador{uid}')
                 nick = NICKC[uid][1]
+                is_admin = bool(ADMC.get(uid))
+                room = _mp_room(d.get('room'), is_admin)
                 st = PLAYERS.get(uid)
                 if not st:
                     s0 = _shard(int(_num(d.get('sh'), 0, 99)))
@@ -985,8 +1039,9 @@ class H(SimpleHTTPRequestHandler):
                 if 'kz' in d:
                     _batota(uid, nick, d.get('kz'), now)
                     st['kz'] = max(0, KZH[uid][1])
-                st.update({'nick': nick, 'room': str(d.get('room') or 'rua')[:40],
-                           'x': round(_num(d.get('x'), -400, 400), 2), 'z': round(_num(d.get('z'), -400, 400), 2),
+                x, z = _mp_position(room, d.get('x'), d.get('z'))
+                st.update({'nick': nick, 'room': room,
+                           'x': x, 'z': z,
                            'yaw': round(_num(d.get('yaw'), -100, 100), 3), 'mv': int(_num(d.get('mv'), 0, 2)),
                            'em': (str(d.get('em'))[:12] if d.get('em') else None), 't': now})
                 # identidade anti-multiconta: aparelho + hash do IP (grava só quando muda)
@@ -1024,6 +1079,7 @@ class H(SimpleHTTPRequestHandler):
                 _cartao(st)
                 since = int(_num(d.get('since'), 0, 1e12))
                 room, sh = st['room'], st['sh']
+                is_street = _mp_is_street(room)
                 need = set(int(_num(i, 0, 1e12)) for i in (d.get('need') or [])[:10]) if isinstance(d.get('need'), list) else set()
                 full = not d.get('cv')   # clientes antigos recebem sempre a aparência completa
                 v2 = VIEW * VIEW
@@ -1034,7 +1090,7 @@ class H(SimpleHTTPRequestHandler):
                     if o.get('inv') and not ADMC.get(uid):   # o Criador invisível não aparece para os outros
                         continue
                     dd = (o['x'] - st['x']) ** 2 + (o['z'] - st['z']) ** 2
-                    if room == 'rua' and dd > v2:
+                    if is_street and dd > v2:
                         continue
                     near.append((dd, o))
                 near.sort(key=lambda t: t[0])
@@ -1050,7 +1106,7 @@ class H(SimpleHTTPRequestHandler):
                     if m.get('sc') == 'grupo':
                         return bool(gt) and m.get('_g') == gt[1]
                     if m.get('sc') == 'sala':   # mensagens de sala: mesma sala (interior) ou perto, na rua
-                        return m['uid'] == uid or (m['room'] == room and (room != 'rua' or (m['_x'] - st['x']) ** 2 + (m['_z'] - st['z']) ** 2 <= PERTO ** 2))
+                        return m['uid'] == uid or (m['room'] == room and (not is_street or (m['_x'] - st['x']) ** 2 + (m['_z'] - st['z']) ** 2 <= PERTO ** 2))
                     if m.get('sc') != 'perto' or m['uid'] == uid:
                         return True
                     return m['room'] == room and (m['_x'] - st['x']) ** 2 + (m['_z'] - st['z']) ** 2 <= PERTO ** 2
@@ -2677,7 +2733,7 @@ class H(SimpleHTTPRequestHandler):
                 pal = PLAYERS.get(friend_id)
                 if not me or not pal or me.get('room') != pal.get('room') or me.get('sh') != pal.get('sh'):
                     return self.send_json(400, {'ok': False, 'erro': 'O teu kamba precisa de estar na mesma zona da cidade.'})
-                if str(me.get('room') or '').startswith('rua') and (me.get('x', 0) - pal.get('x', 0)) ** 2 + (me.get('z', 0) - pal.get('z', 0)) ** 2 > 35 ** 2:
+                if _mp_is_street(me.get('room')) and (me.get('x', 0) - pal.get('x', 0)) ** 2 + (me.get('z', 0) - pal.get('z', 0)) ** 2 > 35 ** 2:
                     return self.send_json(400, {'ok': False, 'erro': 'Aproxima-te a menos de 35 m do teu kamba para fazerem o desafio.'})
                 friend = c.execute('SELECT nome FROM users WHERE id=?', (friend_id,)).fetchone()
                 if not friend:

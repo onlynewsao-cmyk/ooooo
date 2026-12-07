@@ -235,10 +235,11 @@ function avatarCfg(av, outfit, age, opt = {}) {
 }
 
 /* ---------------- NASCIMENTO ---------------- */
-/* As 21 províncias de Angola (divisão em vigor desde 2025).
+/* Dados económicos e culturais das 21 províncias (divisão em vigor desde 2025).
+   Apenas Luanda tem mapa jogável nesta fase; as restantes províncias ficam em desenvolvimento.
    custo = preço das casas e da vida · sal = salários · ricas >= 0.9, médias >= 0.75, pobres < 0.75 */
 const PROVINCIAS = [
-  { n: 'Luanda', cap: 'Luanda', m: ['Ingombota', 'Maianga', 'Rangel', 'Sambizanga', 'Cazenga', 'Kilamba Kiaxi', 'Talatona', 'Viana', 'Belas', 'Cacuaco', 'Camama'], w: 32, custo: 1, sal: 1, mar: true, eco: 'Capital, petróleo, bancos e serviços' },
+  { n: 'Luanda', cap: 'Luanda', m: ['Luanda', 'Ingombota', 'Maianga', 'Rangel', 'Sambizanga', 'Cazenga', 'Kilamba Kiaxi', 'Talatona', 'Viana', 'Belas', 'Cacuaco', 'Camama'], w: 32, custo: 1, sal: 1, mar: true, eco: 'Capital, petróleo, bancos e serviços' },
   { n: 'Cabinda', cap: 'Cabinda', m: ['Cabinda', 'Cacongo', 'Belize', 'Buco-Zau'], w: 3, custo: .95, sal: 1, mar: true, eco: 'Petróleo offshore' },
   { n: 'Zaire', cap: 'Mbanza Kongo', m: ['Mbanza Kongo', 'Soyo', 'Nzeto'], w: 3, custo: .9, sal: .95, mar: true, eco: 'Petróleo e gás no Soyo' },
   { n: 'Benguela', cap: 'Benguela', m: ['Benguela', 'Lobito', 'Catumbela', 'Baía Farta'], w: 10, custo: .86, sal: .88, mar: true, eco: 'Porto do Lobito, pesca e comércio' },
@@ -260,6 +261,38 @@ const PROVINCIAS = [
   { n: 'Moxico Leste', cap: 'Cazombo', m: ['Cazombo', 'Luau', 'Luacano'], w: 2, custo: .58, sal: .64, eco: 'Fronteira e caminho de ferro' },
   { n: 'Cuando', cap: 'Mavinga', m: ['Mavinga', 'Rivungo'], w: 1, custo: .55, sal: .6, eco: 'Parques naturais e fauna' },
 ];
+const ACTIVE_PROVINCE = 'Luanda';
+const START_MUNICIPALITY = 'Luanda';
+const START_STATE_VERSION = 1;
+function normalizeStartingState(force = false) {
+  if (!G || (!force && (+G.startStateVersion || 0) >= START_STATE_VERSION))
+    return { changed: false, locationChanged: false, homeChanged: false, propertyChanged: false };
+  let locationChanged = false, homeChanged = false, propertyChanged = false;
+  const city = G.cidade && typeof G.cidade === 'object' ? G.cidade : {};
+  if (city.prov !== ACTIVE_PROVINCE || city.mun !== START_MUNICIPALITY || G.visitando) locationChanged = true;
+  G.cidade = Object.assign({}, city, { prov: ACTIVE_PROVINCE, mun: START_MUNICIPALITY });
+  if (G.visitando != null) G.visitando = null;
+  if (!G.casa || G.casa.tipo !== 'rua' || Object.keys(G.casa).some(k => k !== 'tipo')) {
+    G.casa = { tipo: 'rua' };
+    homeChanged = true;
+  }
+  if (Array.isArray(G.imoveis)) G.imoveis.forEach(im => {
+    if (im && im.mora) { im.mora = false; propertyChanged = true; }
+  });
+  const versionChanged = (+G.startStateVersion || 0) !== START_STATE_VERSION;
+  G.startStateVersion = START_STATE_VERSION;
+  return { changed: locationChanged || homeChanged || propertyChanged || versionChanged, locationChanged, homeChanged, propertyChanged };
+}
+function migrateStartingState() {
+  const r = normalizeStartingState(false);
+  if (!r.changed) return false;
+  if (G && G.vivo && Array.isArray(G.log)) {
+    if (r.locationChanged) addLog('📍 A tua personagem começa agora em Luanda, município de Luanda, junto do Centro da Comunidade.', 'gold');
+    if (r.homeChanged || r.propertyChanged) addLog('🏠 A residência activa foi removida nesta actualização. Os imóveis, bens e o restante percurso continuam preservados.', 'gold');
+  }
+  if (G && G.vivo) save();
+  return true;
+}
 const CLASSES = [
   { id: 'pobre', t: 'Família muito pobre', ico: '🏚️', w: 30, casa: 'Casa de chapa no musseque', mesada: [0, 15000], heranca: [0, 300000], profs: ['Zungueira', 'Desempregado', 'Lavador de carros', 'Camponês', 'Pedreiro'], stat: { saude: -6, aparencia: -4 } },
   { id: 'humilde', t: 'Família humilde', ico: '🏠', w: 38, casa: 'Casa de blocos no bairro', mesada: [10000, 40000], heranca: [200000, 1500000], profs: ['Taxista', 'Segurança', 'Vendedora no mercado', 'Mecânico', 'Cabeleireira'], stat: {} },
@@ -579,6 +612,28 @@ function applyRebirthCarryover(previous, identity, freshState) {
 const saveMeta = () => { if (G && G.vivo) clearCareerSocialSimulation(G); Acc.persist(G && G.vivo ? G : null, meta); };
 const save = () => { if (G && G.vivo) { clearCareerSocialSimulation(G); Acc.persist(G, meta); } };
 const cid = () => PROVINCIAS.find(p => p.n === G.cidade.prov) || PROVINCIAS[0];
+function hasCreatorMapAccess() { return !!(USER && USER.adm); }
+function isProvincePlayable(province) {
+  const name = typeof province === 'string' ? province : province && province.n;
+  return name === ACTIVE_PROVINCE || hasCreatorMapAccess();
+}
+function normalizePlayableProvince() {
+  if (!G || hasCreatorMapAccess()) return false;
+  const active = PROVINCIAS.find(p => p.n === ACTIVE_PROVINCE);
+  if (!active) return false;
+  const cityProv = G.cidade && G.cidade.prov;
+  const visiting = G.visitando || null;
+  const invalidCity = cityProv !== ACTIVE_PROVINCE;
+  const invalidVisit = !!visiting && visiting.prov !== ACTIVE_PROVINCE;
+  if (!invalidCity && !invalidVisit) return false;
+  const oldProv = invalidCity ? (cityProv || 'outra província') : visiting.prov;
+  const homeMun = visiting && visiting.prov === ACTIVE_PROVINCE ? visiting.mun : null;
+  G.cidade = { prov: ACTIVE_PROVINCE, mun: invalidCity ? (homeMun || active.m[0]) : (G.cidade.mun || active.m[0]) };
+  G.visitando = null;
+  if (G.vivo && Array.isArray(G.log)) addLog(`🗺️ ${oldProv} está em desenvolvimento nesta versão. A tua personagem continua em ${G.cidade.mun}, Luanda.`, 'gold');
+  save();
+  return true;
+}
 const adulto = () => G.idade >= 18;
 const maxAcoes = () => G.idade >= 70 ? 7 : 10; // energia do corpo ÷ 10 (ver ano9.js)
 const plus18 = () => !!(USER && USER.adulto);
@@ -590,7 +645,7 @@ const PROF_FEM8 = new Set(['Zungueira', 'Vendedora no mercado', 'Cabeleireira', 
 function profGen(p, g) { const fem = PROF_FEM8.has(p); if ((g === 'F') === fem || !PROF_GEN[p]) return p; return PROF_GEN[p]; }
 function newLife(persona, previousLife) {
   const kb = meta.karmaBonus || 0, av = persona && persona.avatar ? persona.avatar : USER.avatar;
-  const prov = wpick(PROVINCIAS, p => p.w);
+  const prov = PROVINCIAS.find(p => p.n === ACTIVE_PROVINCE) || PROVINCIAS[0];
   const cls = wpick(CLASSES, c => c.w * Math.pow(1.13, kb * (CLASSES.indexOf(c) - 1.4)));
   const ci = CLASSES.indexOf(cls);
   const nome = String(persona && persona.nome || USER.nome || '').trim().replace(/\s+/g, ' ').slice(0, 24) || 'Kamba'; // nome da personagem; a conta mantém o seu nickname próprio
@@ -611,7 +666,7 @@ function newLife(persona, previousLife) {
   if (fundo) fundo.resto = fundo.total;
   G = {
     v: 2, nome, genero: av.genero, avatar: Object.assign({}, av), idade: 16, ano: new Date().getFullYear(),
-    cidade: { prov: prov.n, mun: pick(prov.m) }, classe: cls.id, talento: tal.id,
+    cidade: { prov: prov.n, mun: START_MUNICIPALITY }, classe: cls.id, talento: tal.id,
     stats, dinheiro: 0, poupanca: 0, emprestimo: null,
     edu: 0, estudo: null, area: null, curso: null, cursosFeitos: [], tecnicos: [], mestrado: false, notaMedia: 0, notas: [],
     carta: false, cadastro: false, treinos: 0,
@@ -662,9 +717,11 @@ function newLife(persona, previousLife) {
     if (typeof VH !== 'undefined') { VH.sel = { carro: 'gt', moto: 'superbike', bike: 'ebike' }; }
     G.tel = 4; G.carta = true;
     G.stats.fama = Math.max(G.stats.fama, 20);
-    addLog('👑 <b>És o Criador do Próxima Encarnação!</b> A cidade recebe-te de braços abertos: vivenda mobilada em Talatona, todos os 18 veículos do catálogo, Lumi 17 Pro Max e 5 quatrilhões de kwanzas — kumbu infinito. Vês as denúncias no painel (Menu → 🛡️), viajas instantaneamente e nada te toca.', 'gold');
+    addLog('👑 <b>És o Criador do Próxima Encarnação!</b> Tens uma vivenda mobilada em Talatona como activo, todos os 18 veículos do catálogo, Lumi 17 Pro Max e 5 quatrilhões de kwanzas — kumbu infinito. Começas sem residência activa, em Welcome · Centro da Comunidade. Vês as denúncias no painel (Menu → 🛡️), viajas instantaneamente e nada te toca.', 'gold');
   }
   if (previousLife && !applyRebirthCarryover(previousLife, persona, G)) throw new Error('Não foi possível recuperar o percurso da vida anterior.');
+  const startChange = normalizeStartingState(true);
+  if (previousLife && (startChange.homeChanged || startChange.propertyChanged)) addLog('🏠 A nova vida começa sem residência activa; os imóveis continuam no teu património.', 'gold');
   save();
   return { prov, cls, tal, pai, mae, irmaos, inf, rua, fundo, reborn: !!previousLife, novaPersonagem: !!(persona && persona.nova) };
 }
@@ -1256,6 +1313,7 @@ function viajarHoras(prov, meio) { const km = ANG_KM[prov] || 500; return Math.m
 function viajarPara(prov, meio) {
   if (G.visitando) return toast('🧳 Já estás de viagem! Volta primeiro a casa (mapa → a tua província).');
   const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
+  if (!isProvincePlayable(P)) return toast('🚧 Só Luanda está aberta nesta fase. As outras províncias estão em desenvolvimento.');
   if (G.criador) {   // 👑 viagem instantânea: o Criador pisca e aparece
     G.visitando = { prov: G.cidade.prov, mun: G.cidade.mun };
     G.cidade = { prov: P.n, mun: pick(P.m) };
@@ -1286,6 +1344,7 @@ function moveCity(prov) {
   if (G.criador) {   // 👑 o Criador move-se instantaneamente
     if (G.visitando) return toast('🏠 Volta primeiro a casa para tratares da mudança.');
     const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
+    if (!isProvincePlayable(P)) return toast('🚧 Só Luanda está aberta nesta fase. As outras províncias estão em desenvolvimento.');
     G.cidade = { prov: P.n, mun: pick(P.m) };
     if (typeof provSync === 'function') provSync('aeroporto');
     after(`👑 <b>Teleporte do Criador!</b> Mudaste-te instantaneamente para <b>${G.cidade.mun}, ${P.n}</b>.`, 'gold', 'cheer');
@@ -1294,6 +1353,7 @@ function moveCity(prov) {
   if (!adulto()) return toast('Só podes mudar de província aos 18.');
   if (G.visitando) return toast('🏠 Volta primeiro a casa para tratares da mudança.');
   const P = PROVINCIAS.find(p => p.n === prov); if (!P || P.n === G.cidade.prov) return;
+  if (!isProvincePlayable(P)) return toast('🚧 Só Luanda está aberta nesta fase. As outras províncias estão em desenvolvimento.');
   doAct(150000, () => {
     G.cidade = { prov: P.n, mun: pick(P.m) };
     setTimeout(() => { if (typeof provSync === 'function') provSync('aeroporto'); }, 700);

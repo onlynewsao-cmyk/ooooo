@@ -1055,7 +1055,9 @@ function vhInterUI(meio) {
     return h + noteBox(`🧳 Estás de <b>visita</b> — a tua casa fica em ${G.visitando.mun} (${G.visitando.prov}).`)
       + `<div class="btns" style="margin:8px 0">${chip(`🏠 Voltar para casa · ${G.visitando.prov}`, 'voltarParaCasa()', false)}</div>`;
   }
-  h += sec(bus ? '🚌 Autocarros (30 Kz/km)' : '✈️ Voos (preço por distância)') + list(PROVINCIAS.filter(p => p.n !== G.cidade.prov).map(P => {
+  const destinos = PROVINCIAS.filter(p => p.n !== G.cidade.prov && isProvincePlayable(p));
+  if (!destinos.length) return h + noteBox('🚧 Nesta fase, só Luanda está aberta. Os outros mapas e as viagens para as restantes províncias estão em desenvolvimento.');
+  h += sec(bus ? '🚌 Autocarros (30 Kz/km)' : '✈️ Voos (preço por distância)') + list(destinos.map(P => {
     const km = ANG_KM[P.n] || 500, p = viajarPreco(P.n, meio);
     return btnItem(bus ? '🚌' : '✈️', `${P.n}`, `${P.cap} · ${km} km · ~${viajarHoras(P.n, meio)} h · ${P.eco}`, kzShort(p), `viajarPara('${P.n}','${meio}')`, G.dinheiro < p);
   }));

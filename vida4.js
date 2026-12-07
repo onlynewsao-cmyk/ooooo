@@ -498,10 +498,7 @@ function v4RuaUI() {
 }
 function v4Sopa() { doAct(0, () => { const v = vrG(); v.fome = Math.min(100, (v.fome || 0) + 35); return 'Comeste uma sopa quente na Missão. ' + fx({ saude: 2, felicidade: 2 }); }, 'think'); }
 function v4Biscate() { doAct(0, () => { const g = R(3, 9) * 1000; G.dinheiro += g; return `🚗 Lavaste carros no parque do mercado e ganhaste ${kzShort(g)}. ` + fx({ saude: -1 }); }, 'train'); }
-(function () {
-  if (typeof placeCasa !== 'function') return;
-  const _pc = placeCasa; placeCasa = function () { const r = _pc.apply(this, arguments); try { if (G && G.casa.tipo === 'rua') LOC_POS.casa.zona = 'Abrigo da Missão · sem casa'; } catch (e) { } return r; };
-})();
+
 
 /* ---------------- amigos: só online ---------------- */
 function v4AmigosFam() {

@@ -22,6 +22,7 @@ const LOC_POS = {
   imobiliaria: { x: -90, z: 53.2, ico: '🏘️', n: 'Imobiliária', zona: 'Centro Habitacional' },
   obras:   { x: -90, z: 116.8, ico: '🏗️', n: 'Terrenos & Obras', zona: 'Viana' },
   casa:    { x: -30, z: 66.8,  ico: '🏠', n: 'A Minha Casa', zona: '' },
+  abrigo:  { x: -150, z: 66.8, ico: '⛪', n: 'Abrigo da Missão', zona: 'Musseque' },
   cadeia:  { x: 90,  z: 116.8, ico: '🔒', n: 'Cadeia de Viana', zona: 'Viana' },
   welcome: { x: 5, z: 53.2, ico: '👋', n: 'Welcome · Centro da Comunidade', zona: 'Centro' },
   praia:   { x: -100, z: -133, ico: '🏖️', n: 'Praia da Ilha', zona: 'Ilha' },
@@ -31,6 +32,12 @@ const LOC_POS = {
 /* onde fica a casa conforme o tipo de habitação */
 /* Centro Habitacional: todas as casas na mesma avenida (linha 4), do bairro pobre (oeste) ao bairro rico (este) */
 const CASA_SPOTS = { musseque: [-150, 66.8], zango: [-90, 66.8], bairro: [-30, 66.8], kilamba: [30, 66.8], talatona: [90, 66.8], miramar: [150, 66.8] };
+function hasActiveResidence() { return !!(G && G.casa && G.casa.tipo !== 'rua'); }
+function locationAvailable(id) {
+  if (id === 'casa') return hasActiveResidence();
+  if (id === 'abrigo') return !!G && !hasActiveResidence() && !(typeof PROV !== 'undefined' && PROV.at);
+  return true;
+}
 function casaZona() {
   if (!G) return 'bairro';
   const zOf = id => { const C = casaT(id); return C && C.z || 'bairro'; };
@@ -41,16 +48,32 @@ function casaZona() {
 }
 let casaZ = null;
 function placeCasa() {
-  const z = casaZona(); if (z === casaZ && markers.casa) return; casaZ = z;
-  const s = CASA_SPOTS[z] || CASA_SPOTS.bairro, Z = zonaCasa(z); LOC_POS.casa.x = s[0]; LOC_POS.casa.z = s[1]; LOC_POS.casa.zona = `${Z.t} · ${Z.nivel}`;
-  if (markers.casa) { markers.casa.g.position.set(s[0], 0, s[1]); }
-  HIT_BOXES.casa = [s[0], s[1] + 11, 14, 12, 7];
+  const temCasa = hasActiveResidence(), z = temCasa ? casaZona() : 'musseque';
+  const key = temCasa ? 'home:' + z : 'shelter';
+  const s = CASA_SPOTS[z] || CASA_SPOTS.bairro;
+  if (temCasa) {
+    const Z = zonaCasa(z);
+    LOC_POS.casa.x = s[0]; LOC_POS.casa.z = s[1]; LOC_POS.casa.zona = `${Z.t} · ${Z.nivel}`;
+    if (markers.casa) markers.casa.g.position.set(s[0], 0, s[1]);
+    HIT_BOXES.casa = [s[0], s[1] + 11, 14, 12, 7];
+  } else {
+    const homeSpot = CASA_SPOTS.bairro;
+    LOC_POS.casa.x = homeSpot[0]; LOC_POS.casa.z = homeSpot[1]; LOC_POS.casa.zona = '';
+    LOC_POS.abrigo.x = s[0]; LOC_POS.abrigo.z = s[1]; LOC_POS.abrigo.zona = 'Musseque · apoio comunitário';
+    if (markers.abrigo) markers.abrigo.g.position.set(s[0], 0, s[1]);
+    HIT_BOXES.casa = [homeSpot[0], homeSpot[1] + 11, 14, 12, 7];
+    HIT_BOXES.abrigo = [s[0], s[1] + 11, 14, 12, 7];
+  }
+  if (markers.casa) markers.casa.g.visible = temCasa;
+  if (markers.abrigo) markers.abrigo.g.visible = !!G && !temCasa;
+  if (key === casaZ && markers.casa) return;
+  casaZ = key;
   if (HITS.length) buildHits();
 }
 const HIT_BOXES = {
   empresa: [-30, -64, 22, 22, 70], banco: [30, -60, 26, 24, 20], emprego: [-30, -17, 30, 20, 16], escola: [30, -16, 36, 22, 12],
   clinica: [90, -17, 30, 20, 12], mercado: [-30, 34, 40, 30, 4], igreja: [30, 30, 16, 22, 20], ginasio: [90, 36, 40, 34, 10],
-  shopping: [150, 34, 40, 30, 10], obras: [-90, 130, 30, 22, 8], casa: [-30, 75, 14, 12, 7], cadeia: [90, 132, 34, 28, 8], welcome: [5, 45.5, 16, 12, 10],
+  shopping: [150, 34, 40, 30, 10], obras: [-90, 130, 30, 22, 8], casa: [-30, 75, 14, 12, 7], abrigo: [-150, 77.8, 14, 12, 7], cadeia: [90, 132, 34, 28, 8], welcome: [5, 45.5, 16, 12, 10],
   praia: [-100, -136, 50, 10, 2], farra: [-55, -128, 20, 10, 9], imobiliaria: [-90, 36, 28, 16, 16],
 };
 function locFace(id) { const L = LOC_POS[id], h = HIT_BOXES[id]; if (!h) return 0; return Math.atan2(h[0] - L.x, h[1] - L.z); }
@@ -804,7 +827,7 @@ function buildWorld() {
     const label = textSprite(`${L.ico} ${L.n}`, { scale: 3.4, size: 50, bg: 'rgba(10,10,12,.72)', border: 'rgba(255,203,0,.85)' }); label.position.y = 3.3; label.material.opacity = 0; g.add(label);
     const badge = textSprite(L.ico, { w: 128, h: 128, scale: 1.5 }); badge.position.y = 3.6; badge.material.opacity = .9; g.add(badge);
     markers[id] = { g, label, badge, decal, dm, L, t0: Math.random() * 7 };
-    if (id === 'cela') g.visible = false;
+    if (id === 'cela' || (typeof locationAvailable === 'function' && !locationAvailable(id))) g.visible = false;
   });
   buildHits();
 
@@ -846,7 +869,7 @@ function drawMinimap() {
   c.fillRect(sx(-178), sz(-88) - 4, 356 * S, 8); CITY_ZS.forEach(z => c.fillRect(sx(-178), sz(z) - 4, 356 * S, 8)); CITY_XS.forEach(x => c.fillRect(sx(x) - 4, sz(-88), 8, 236 * S)); c.fillRect(sx(-176), sz(-118) - 3, 162 * S, 6);
   c.fillStyle = 'rgba(30,30,40,.35)'; colliders.forEach(k => { if (k.x1 - k.x0 > 6 && k.z1 - k.z0 > 6) c.fillRect(sx(k.x0), sz(k.z0), (k.x1 - k.x0) * S, (k.z1 - k.z0) * S); });
   Object.entries(LOC_POS).forEach(([id, L]) => {
-    if (id === 'cela') return; let X = sx(L.x), Z = sz(L.z); const out = X < 9 || X > W - 9 || Z < 9 || Z > H - 9;
+    if (id === 'cela' || (typeof locationAvailable === 'function' && !locationAvailable(id))) return; let X = sx(L.x), Z = sz(L.z); const out = X < 9 || X > W - 9 || Z < 9 || Z > H - 9;
     X = Math.max(9, Math.min(W - 9, X)); Z = Math.max(9, Math.min(H - 9, Z));
     c.globalAlpha = out ? .55 : 1; c.fillStyle = id === 'casa' ? '#c8102e' : 'rgba(14,12,18,.88)'; c.beginPath(); c.arc(X, Z, 8, 0, Math.PI * 2); c.fill();
     drawIc(c, emoKey(L.ico), X, Z, 11, id === 'casa' ? '#fff' : '#ffcb00', 2.6); c.globalAlpha = 1;

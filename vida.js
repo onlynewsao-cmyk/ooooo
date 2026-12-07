@@ -436,7 +436,7 @@ function vrHud() {
 function vrActBtn() {
   const a = document.getElementById('vrAct'); if (!a) return;
   let best = null;
-  if (mode === 'game' && G && !vrPreso() && typeof MP !== 'undefined' && MP.room === 'rua' && !(typeof inInt !== 'undefined' && inInt)) for (const [id, o] of MP.others) if (o.d != null && o.d < 4.5 && (!best || o.d < best.o.d)) best = { id, o };
+  if (mode === 'game' && G && !vrPreso() && typeof MP !== 'undefined' && mpIsStreet(MP.room) && !(typeof inInt !== 'undefined' && inInt)) for (const [id, o] of MP.others) if (o.d != null && o.d < 4.5 && (!best || o.d < best.o.d)) best = { id, o };
   const v = vrG();
   if (!best) { if (!a.classList.contains('hidden')) a.classList.add('hidden'); VR.near = null; return; }
   const arrest = v.servico && best.o.wl > 0 && best.o.d < 5;
@@ -631,7 +631,7 @@ PANELS.cidade = {
   drawMinimap = function () {
     _dm.apply(this, arguments);
     try {
-      const c = minimapCtx; if (!c || !G || MP.room !== 'rua') return;
+      const c = minimapCtx; if (!c || !G || !mpIsStreet(MP.room)) return;
       const W = c.canvas.width, H = c.canvas.height, S = 1.05, t = performance.now();
       const serv = G.vr && G.vr.servico;
       for (const o of MP.others.values()) {
@@ -640,7 +640,7 @@ PANELS.cidade = {
         c.strokeStyle = `rgba(255,40,40,${.5 + .5 * Math.sin(t / 150)})`; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Z, 8 + (serv ? 3 : 0), 0, 7); c.stroke();
       }
       if (serv) for (const a of VR.alertas) {
-        const age = (t - a.at) / 1000; if (age > 40 || a.room !== 'rua') continue;
+        const age = (t - a.at) / 1000; if (age > 40 || !mpIsStreet(a.room)) continue;
         let X = W / 2 + (a.x - playerPos.x) * S, Z = H / 2 + (a.z - playerPos.z) * S; X = Math.max(8, Math.min(W - 8, X)); Z = Math.max(8, Math.min(H - 8, Z));
         c.fillStyle = `rgba(255,30,30,${.25 * (1 - age / 40)})`; c.beginPath(); c.arc(X, Z, 12 + (t / 60 % 10), 0, 7); c.fill();
       }
