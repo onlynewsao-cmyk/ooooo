@@ -20896,11 +20896,12 @@ function v2TaxiSafeExitPoint(R, from) {
 }
 function v2TaxiWalkPath(from, target) {
   if (!from || !target) return null;
+  const directIsSafe = () => v2Clear(from.x, from.z, target.x, target.z, PLAYER_RADIUS + .1);
   const path = v2RouteTo(from, { x: target.x, z: target.z }, false, true);
-  if (!Array.isArray(path) || !path.length) return v2Clear(target.x, target.z, target.x, target.z, PLAYER_RADIUS + .1) ? [[target.x, target.z]] : null;
+  if (!Array.isArray(path) || !path.length) return directIsSafe() ? [[target.x, target.z]] : null;
   let prev = { x: from.x, z: from.z };
   for (const p of path) {
-    if (!Array.isArray(p) || !Number.isFinite(+p[0]) || !Number.isFinite(+p[1]) || !v2Clear(prev.x, prev.z, +p[0], +p[1], PLAYER_RADIUS + .1)) return v2Clear(target.x, target.z, target.x, target.z, PLAYER_RADIUS + .1) ? [[target.x, target.z]] : null;
+    if (!Array.isArray(p) || !Number.isFinite(+p[0]) || !Number.isFinite(+p[1]) || !v2Clear(prev.x, prev.z, +p[0], +p[1], PLAYER_RADIUS + .1)) return directIsSafe() ? [[target.x, target.z]] : null;
     prev = { x: +p[0], z: +p[1] };
   }
   return path;

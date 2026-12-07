@@ -4,7 +4,8 @@
   "private": true,
   "description": "Ferramentas de build do cliente 3D da Próxima Encarnação.",
   "scripts": {
-    "build:three": "esbuild tools/three-global.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline --outfile=three.global.min.js && node tools/clean_three_bundle.js"
+    "build:three": "esbuild tools/three-global.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline --outfile=three.global.min.js && node tools/clean_three_bundle.js",
+    "test:taxi": "node tools/test_taxi_routes.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
