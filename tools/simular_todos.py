@@ -66,6 +66,15 @@ def room_base(room):
     return str(room or 'rua').split('@', 1)[0]
 
 
+def captcha_answer(question):
+    """Solve the short math challenge served by /api/captcha; return None if malformed."""
+    m = re.fullmatch(r'Quanto é (\d+) ([+−]) (\d+)\?', str(question or '').strip())
+    if not m:
+        return None
+    a, op, b = m.groups()
+    return str(int(a) + (int(b) if op == '+' else -int(b)))
+
+
 def pers():
     r, a = random.uniform(0, sum(w for _, w in PERS)), 0
     for p, w in PERS:
@@ -81,12 +90,13 @@ def worker(k, n, q, bar, T0):
          'grupos': 0, 'votos': 0, 'amigos': 0, 'emotes': 0, 'perfis': 0, 'inside_vis': [], 'mute': 0, 'acts': Counter(), 'regs': 0}
     L = threading.Lock()
 
-    def call(c, path, body, tok=None, sh=None):
+    def call(c, path, body, tok=None, sh=None, method='POST'):
         h = {'Content-Type': 'application/json', 'Accept-Encoding': 'gzip'}
         if tok:
             h['Authorization'] = 'Bearer ' + tok
         ts = time.time()
-        c.request('POST', path + (f'?sh={sh}' if sh else ''), json.dumps(body), h)
+        payload = None if method == 'GET' else json.dumps(body)
+        c.request(method, path + (f'?sh={sh}' if sh else ''), payload, h)
         r = c.getresponse()
         raw = r.read()
         data = gzip.decompress(raw) if r.getheader('Content-Encoding') == 'gzip' else raw
@@ -108,7 +118,14 @@ def worker(k, n, q, bar, T0):
     for i in range(n):
         for _ in range(5):
             try:
-                st, d = call(c, '/api/register', {'nome': f'Robo{k}x{i}', 'email': f'robo{k}x{i}x{random.random()}@sim.ao', 'senha': 'abcdef', 'adulto': True})
+                cap_status, cap = call(c, '/api/captcha', None, method='GET')
+                answer = captcha_answer(cap.get('pergunta')) if cap_status == 200 else None
+                if answer is None or not cap.get('id'):
+                    time.sleep(0.3)
+                    continue
+                payload = {'nome': f'Robo{k}x{i}', 'email': f'robo{k}x{i}x{random.random()}@sim.ao', 'senha': 'abcdef',
+                           'adulto': True, 'cap_id': cap['id'], 'cap_res': answer}
+                st, d = call(c, '/api/register', payload)
                 if st == 200:
                     bots.append({'tok': d['token'], 'id': d['user']['id'], 'nick': random.choice(['Kiala', 'Nzinga', 'Mbuta', 'Lukeny', 'Djamila', 'Kianda', 'Tchissola', 'Mukenga', 'Ndombe', 'Wezo']) + f'{k}{i}', 'p': pers(), 'cfg': look()})
                     break
