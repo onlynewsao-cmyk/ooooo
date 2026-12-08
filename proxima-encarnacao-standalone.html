@@ -10214,7 +10214,8 @@ function streetProps() {
   banca(-52, 22, '#d2122e'); banca(-8, 22, '#2e8b57'); banca(-30, 33, '#e8b923');
   mupi(-h, -64, 'DarkCell', '#ffcb00', '#151515', Math.PI / 2); mupi(h, 36, 'Banco Palanca', '#c8102e', '#ffffff', -Math.PI / 2);
   mupi(-90, 10 - h, 'Kalemba TV', '#1f63c9', '#ffffff', 0); mupi(90, 10 + h, 'Txova', '#2e8b57', '#ffffff', Math.PI);
-  caixote(-52.6, -36); caixote(67.4, 12); caixote(-7.4, 70); caixote(28, -95.4); caixote(-112.6, 21.8);
+  // Nos cruzamentos, manter os caixotes na esquina do passeio, fora do asfalto.
+  caixote(-52.6, -32.6); caixote(67.4, 17.4); caixote(-7.4, 70); caixote(28, -95.4); caixote(-112.6, 21.8);
 }
 
 /* =========================================================
@@ -10306,7 +10307,7 @@ function buildWorld() {
   /* ===== BAIXA / MARGINAL (linha 1) ===== */
   // Miramar — mansões (elite)
   // Miradouro (as mansões do Miramar estão agora no Centro Habitacional)
-  palm(-136, -44, 1); palm(-166, -44, 1);
+  palm(-136, -47.4, 1); palm(-166, -47.4, 1);
   // Assembleia / prédios governamentais
   bldg(-90, -66, 30, 18, 18, { face: '#efe9dc', glass: '#3a4f66', base: '#cfc6b0' });
   mesh(new T.SphereGeometry(6, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat('#d9c9a0', { metalness: .3 }), -90, 18, -66, decor);
@@ -10514,7 +10515,7 @@ function buildWorld() {
   mesh(bx(9, 9, 9), mat('#9a9690'), -86, 4.5, 134, decor); addCol(-86, 134, 9, 9);
   for (let i = 0; i < 4; i++) mesh(bx(1.4, .6, 3), mat('#c96f4a'), -100 + i * 2, .3, 137, decor);
   // zona verde
-  baobab(-168, 152, 1.2); baobab(-136, 140, 1); baobab(-150, 142, .8); treeA(-120, 126); treeA(-170, 140);
+  baobab(-168, 152, 1.2); baobab(-136, 140, 1); baobab(-150, 142, .8); treeA(-127.4, 126); treeA(-170, 140);
   // zona industrial
   [[-30, 130], [30, 130]].forEach(([x, z], i) => { bldg(x, z, 30, 18, 9, { face: ['#b8b4aa', '#9aa3ad'][i], glass: '#3a4a5a', noTop: true, kind: 'office' }); mesh(cyl(1, 1.3, 18, 10), mat('#8a8580'), x + 10, 18, z + 4, decor); });
   sign('ZONA ECONÓMICA ESPECIAL', 14, '#1a3a5a', '#fff', 'FÁBRICAS · ARMAZÉNS', -30, 5, 120.8, Math.PI);
