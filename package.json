@@ -9,8 +9,9 @@
     "test:admin-menu": "node tools/test_admin_menu.js",
     "test:map-lock": "node tools/test_map_lock.js",
     "test:spawn-housing": "node tools/test_spawn_housing.js",
+    "test:traffic-demand": "node tools/test_traffic_demand.js",
     "test:map-server": "python3 tools/test_map_server.py",
-    "test": "npm run test:taxi && npm run test:admin-menu && npm run test:map-lock && npm run test:spawn-housing && npm run test:map-server"
+    "test": "npm run test:taxi && npm run test:admin-menu && npm run test:map-lock && npm run test:spawn-housing && npm run test:traffic-demand && npm run test:map-server"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

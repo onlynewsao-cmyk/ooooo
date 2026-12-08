@@ -274,6 +274,24 @@ function treeA(x, z, s = 1) { // acácia / árvore de rua
   [[0, 3.6, 0, 1.6], [.9, 3.2, .3, 1.1], [-.8, 3.3, -.4, 1.2], [.2, 4.2, -.6, 1]].forEach(([a, b, c, r]) => mesh(sph(r, 9, 7), lm, a, b, c, g).scale.y = .8);
   addCol(x, z, .5, .5);
 }
+function streetTreeSpotClear(x, z, s = .8) {
+  // Leave the full sidewalk apron clear at junctions, including the tree canopy.
+  const roadClearance = ROAD_W / 2 + 4 * s;
+  if (CITY_ZS.some(roadZ => Math.abs(z - roadZ) <= roadClearance)) return false;
+  const canopyClearance = 2.5 * s + 1;
+  if (Object.values(HIT_BOXES).some(h => h && Math.abs(x - h[0]) < h[2] / 2 + canopyClearance && Math.abs(z - h[1]) < h[3] / 2 + canopyClearance)) return false;
+  // Keep the landmark approaches open, especially the Welcome entrance.
+  for (const [id, L] of Object.entries(LOC_POS)) {
+    const radius = id === 'welcome' ? 18 : (id === 'casa' || id === 'abrigo') ? 10 : 12;
+    if (Math.hypot(x - L.x, z - L.z) < radius) return false;
+  }
+  return true;
+}
+function streetTree(x, z, s = .8) {
+  if (!streetTreeSpotClear(x, z, s)) return false;
+  treeA(x, z, s);
+  return true;
+}
 function carModel(col) {
   const g = new T.Group(); g.userData.wheels = [];
   const paintColor = col || pick(['#f2f2f2', '#303945', '#c8102e', '#1f63c9', '#9aa0a6', '#2e8b57', '#e8b923', '#ff7a1a', '#55a6d9']);
@@ -560,7 +578,7 @@ function buildWorld() {
   curbs(); CITY_XS.forEach(x => CITY_ZS.forEach(z => crosswalk(x, z)));
   const offRoad = x => !CITY_XS.some(a => Math.abs(a - x) < 9) && !Object.values(LOC_POS).some(L => Math.abs(L.x - x) < 6);
   CITY_ZS.forEach((z, i) => { for (let x = -170; x <= 170; x += 20) { if (i && offRoad(x)) lamp(x, z - ROAD_W / 2 - 1.2, 0); if (offRoad(x + 10)) lamp(x + 10, z + ROAD_W / 2 + 1.2, Math.PI); } });
-  CITY_XS.forEach(x => { for (let z = -76; z <= 144; z += 16) { if (CITY_ZS.some(a => Math.abs(a - z) < 8)) continue; treeA(x - ROAD_W / 2 - 1.8, z, .8); treeA(x + ROAD_W / 2 + 1.8, z + 8, .8); } });
+  CITY_XS.forEach(x => { for (let z = -76; z <= 144; z += 16) { if (CITY_ZS.some(a => Math.abs(a - z) < 8)) continue; streetTree(x - ROAD_W / 2 - 1.8, z, .8); streetTree(x + ROAD_W / 2 + 1.8, z + 8, .8); } });
   streetProps();
 
   /* ===== ILHA ===== */
@@ -831,25 +849,10 @@ function buildWorld() {
   });
   buildHits();
 
-  /* ----- trânsito: candongueiros e carros ----- */
-  const X = CITY_XS, Z = CITY_ZS;
-  const loops = [
-    [[X[0], Z[0]], [X[4], Z[0]], [X[4], Z[4]], [X[0], Z[4]]],
-    [[X[1], Z[1]], [X[3], Z[1]], [X[3], Z[3]], [X[1], Z[3]]],
-    [[X[2], Z[0]], [X[2], Z[4]], [X[4], Z[4]], [X[4], Z[2]], [X[0], Z[2]], [X[0], Z[0]]],
-    [[X[0], Z[1]], [X[4], Z[1]], [X[4], Z[3]], [X[0], Z[3]]],
-  ];
-  const nV = LITE ? 5 : GFX_HD ? (IS_MOBILE ? 10 : 18) : IS_MOBILE ? 8 : 12;
-  for (let i = 0; i < nV; i++) {
-    let path = loops[i % loops.length]; if (i % 2) path = path.slice().reverse();
-    path = trafficLanePath(path, 2); // faixas opostas separadas e trajectórias contínuas nas curvas
-    const segs = []; let total = 0;
-    for (let k = 0; k < path.length; k++) { const a = path[k], b = path[(k + 1) % path.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, L, s: total }); total += L; }
-    const isVan = i % 3 === 0, g = isVan ? vanModel() : carModel(); g.scale.multiplyScalar(BODY_S); worldScene.add(g);
-    const v = { g, segs, total, d: (i * .37 % 1) * total, speed: 10 + Math.random() * 5,
-      halfLength: (isVan ? 2.3 : 2.22) * BODY_S, halfWidth: (isVan ? 1.12 : 1.1) * BODY_S };
-    vans.push(v); trafficInit(v);
-  }
+  /* ----- trânsito -----
+     Sem carros ambientais vazios a circular. Os veículos em movimento são criados
+     apenas para uma utilização activa, como uma viagem de táxi (vida2.js).
+     Os veículos estacionados e de exposição continuam no cenário. ----- */
 
   /* ----- peões: cidade só de jogadores reais (sem NPCs falsos na rua) ----- */
 

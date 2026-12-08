@@ -336,18 +336,7 @@ function muBuild() {
     [['scooter', 20.5, '#ff2fa0'], ['moto', 24, '#c8102e'], ['trail', 36, '#ffcb00'], ['superbike', 39.5, '#111111']].forEach(([k, x, c]) => { const v = vehModel(VEIC[k].mod, c); v.position.set(x, 0, 170.2); v.rotation.y = Math.PI * .5 + .35; worldScene.add(v); addCol(x, 170.2, 1, 1.6); });
     [['bike', -158], ['bmx', -156], ['btt', -144], ['ebike', -142]].forEach(([k, x], i) => { const v = vehModel(VEIC[k].mod, ['#2e8b57', '#ff2fa0', '#ff7a1a', '#0077b6'][i]); v.position.set(x, 0, 170.7); v.rotation.y = Math.PI * .5; worldScene.add(v); });
   }
-  /* trânsito também na avenida nova */
-  try {
-    const path = [[X[0], 110], [X[4], 110], [X[4], Z], [X[0], Z]];
-    for (let i = 0; i < 2; i++) {
-      const p = i ? path.slice().reverse() : path, segs = []; let total = 0;
-      for (let k = 0; k < p.length; k++) { const a = p[k], b = p[(k + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, L, s: total }); total += L; }
-      const v = i ? vanModel() : carModel(); v.scale.multiplyScalar(BODY_S); worldScene.add(v);
-      const bounds = v.userData && v.userData.vehicleBounds || { length: 4.5, width: 2.18 }, scale = Math.abs(v.scale.x || 1);
-      const traffic = { g: v, segs, total, d: i * total * .5, speed: 11 + i * 2, wait: 0, halfLength: bounds.length * scale / 2, halfWidth: bounds.width * scale / 2 };
-      vans.push(traffic); trafficInit(traffic);
-    }
-  } catch (e) { console.error(e); }
+  // Sem tráfego autónomo nesta avenida: só circulam veículos associados a uma utilização activa.
 }
 (function () { const _b = buildWorld; buildWorld = function () { const r = _b.apply(this, arguments); try { muBuild(); } catch (e) { console.error('muBuild', e); } return r; }; })();
 

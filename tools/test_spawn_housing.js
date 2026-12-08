@@ -199,6 +199,29 @@ test('direct navigation from an obsolete casa target redirects homeless players 
   assert.match(mapa, /locationAvailable\(id\)/);
 });
 
+test('automatic street trees stay clear of road crossings and the Welcome entrance', () => {
+  const planted = [];
+  const sandbox = {
+    ROAD_W: 10, CITY_ZS: [-88, -40, 10, 60, 110],
+    HIT_BOXES: { welcome: [5, 45.5, 16, 12, 10] },
+    LOC_POS: { welcome: { x: 5, z: 53.2 } },
+    treeA: (x, z, scale) => planted.push([x, z, scale]),
+  };
+  vm.createContext(sandbox);
+  vm.runInContext([
+    extractFunction(city, 'streetTreeSpotClear'),
+    extractFunction(city, 'streetTree'),
+  ].join('\n'), sandbox);
+
+  assert.equal(sandbox.streetTree(6.8, 60, .8), false, 'tree should not land in the z=60 crossing');
+  assert.equal(sandbox.streetTree(-6.8, 52, .8), false, 'tree should not sit at the edge of that crossing');
+  assert.equal(sandbox.streetTree(6.8, 44, .8), false, 'tree should not obstruct the Welcome approach');
+  assert.equal(planted.length, 0, 'blocked locations must not create a tree');
+  assert.equal(sandbox.streetTree(-126.8, 36, .8), true, 'a clear sidewalk location should remain populated');
+  assert.deepEqual(planted, [[-126.8, 36, .8]]);
+  assert.match(city, /streetTree\(x - ROAD_W \/ 2 - 1\.8, z, \.8\); streetTree\(x \+ ROAD_W \/ 2 \+ 1\.8, z \+ 8, \.8\);/);
+});
+
 test('world entry uses Welcome normally, preserves admin dev-map spawn, and keeps jailed players in cells', () => {
   const sandbox = { G: { preso: 0, cidade: { prov: 'Luanda' } }, ACTIVE_PROVINCE: 'Luanda', isProvincePlayable: () => false };
   vm.createContext(sandbox);
