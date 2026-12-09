@@ -376,12 +376,18 @@ function torsoFrontZ(fem, B, mat01, y) {
   return r * .68;
 }
 /* perna torneada (coordenadas locais: anca y=0 até ao tornozelo y=-.86) */
-function legGeo(fem, B, mat01, ya, yb, grow = 0, baggy = false) {
-  const key = `l${fem ? 1 : 0}_${B.toFixed(3)}_${mat01.toFixed(2)}_${ya}_${yb}_${grow}_${baggy ? 1 : 0}`;
+function legGeo(fem, B, mat01, ya, yb, grow = 0, baggy = false, flare = false) {
+  const key = `l${fem ? 1 : 0}_${B.toFixed(3)}_${mat01.toFixed(2)}_${ya}_${yb}_${grow}_${baggy ? 1 : 0}_${flare ? 1 : 0}`;
   if (_lg[key]) return _lg[key];
   const F = [[.05, -.88], [.056, -.8], [.066, -.66], [.073, -.56], [.064, -.47], [.07, -.41], [.094, -.29], [.113, -.15], [.12, -.04], [.112, .05]];
   const M = [[.055, -.88], [.062, -.8], [.074, -.66], [.08, -.56], [.073, -.47], [.08, -.41], [.094, -.29], [.104, -.15], [.108, -.04], [.1, .05]];
-  const base = (fem ? F : M).map(([r, y], i) => { const rm = M[i][0]; let rr = rm + (r - rm) * mat01; rr *= 1 + (B - 1) * (y > -.45 ? (fem ? 1.25 : .9) : .55); if (baggy) rr = Math.max(rr, .112 * B); return [rr, y]; });
+  const base = (fem ? F : M).map(([r, y], i) => {
+    const rm = M[i][0]; let rr = rm + (r - rm) * mat01;
+    rr *= 1 + (B - 1) * (y > -.45 ? (fem ? 1.25 : .9) : .55);
+    if (baggy) rr = Math.max(rr, .112 * B);
+    if (flare) rr += .028 * Math.pow(Math.max(0, Math.min(1, (-y - .42) / .42)), 2);
+    return [rr, y];
+  });
   const full = profSample(base, .03);
   const rAt = y => { for (let i = 0; i < full.length - 1; i++) if (full[i + 1][1] >= y) { const t = (y - full[i][1]) / (full[i + 1][1] - full[i][1] || 1); return full[i][0] + (full[i + 1][0] - full[i][0]) * t; } return full[full.length - 1][0]; };
   const pts = [], n = Math.max(2, Math.round((yb - ya) / .03));
@@ -537,7 +543,7 @@ function makeHuman(cfg) {
   ['L', 'R'].forEach((s, i) => {
     const side = i ? 1 : -1;
     const leg = new T.Group(); leg.position.set(side * hipX, .92, 0); body.add(leg);
-    const LG = (a, b, grow = 0, bag = false) => legGeo(fem, B, M01, a, b, grow, bag);
+    const LG = (a, b, grow = 0, bag = false, flare = false) => legGeo(fem, B, M01, a, b, grow, bag, flare);
     if (cfg.skirt && !cfg.shorts) {
       mesh(LG(-.88, .05), skin, 0, 0, 0, leg);
     } else if (cfg.shorts) {
@@ -549,7 +555,7 @@ function makeHuman(cfg) {
       mesh(cyl(.092 * B, .092 * B, .07, 12), cmat(shade(cfg.pants, .8)), 0, -.57, 0, leg);
       mesh(LG(-.88, -.55), skin, 0, 0, 0, leg);
     } else {
-      mesh(LG(-.86, .05, .01, !!cfg.baggy), pantsM, 0, 0, 0, leg);
+      mesh(LG(-.86, .05, .01, !!cfg.baggy, !!cfg.flare), pantsM, 0, 0, 0, leg);
       mesh(LG(-.88, -.84), skin, 0, 0, 0, leg, false);
       if (cfg.baggy) mesh(cyl(.105 * B, .105 * B, .06, 12), cmat(shade(cfg.pants, .7)), 0, -.8, 0, leg);
     }

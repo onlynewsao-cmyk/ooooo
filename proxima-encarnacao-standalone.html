@@ -425,6 +425,18 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 /* home */
 .widgets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 4px 16px}
 .widget{background:rgba(255,255,255,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:22px;padding:12px 14px;font-size:12.5px;line-height:1.6;border:1px solid rgba(255,255,255,.08)}
+.phsearch{display:flex;align-items:center;gap:9px;min-height:44px;margin:0 4px 12px;padding:0 10px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(12,12,18,.58);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:border-color .15s,box-shadow .15s}
+.phsearch:focus-within{border-color:#8ab4ff;box-shadow:0 0 0 2px rgba(10,132,255,.2)}
+.phsearch-icon{font-size:24px;line-height:1;color:rgba(255,255,255,.78)}
+.phsearch input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:14px}
+.phsearch input::placeholder{color:rgba(255,255,255,.56)}
+.phsearch-clear{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:21px;line-height:1}
+.phsearch-clear:active{transform:scale(.9)}
+.phsearch-meta{margin:0 4px 8px;color:rgba(255,255,255,.72);font-size:11px;font-weight:700}
+.phsearch-empty{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px;text-align:center;color:rgba(255,255,255,.76)}
+.phsearch-empty>span{font-size:34px;line-height:1;color:#aab7d4}
+.phsearch-empty b{color:#fff;font-size:13px}
+.phsearch-empty small{font-size:11px;line-height:1.45;color:rgba(255,255,255,.62)}
 .wt{font-size:12px;font-weight:700;opacity:.9}.wbig{font-size:34px;font-weight:300;line-height:1.1}.ws{font-size:11px;opacity:.85}
 .phhome{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(76px,auto);gap:12px 6px;padding:0 2px}
 .phhome-pager{overflow:hidden;touch-action:pan-y;position:relative;margin:0 -2px}
@@ -5956,7 +5968,7 @@ const OUTFITS = {
   policia:   { t: 'Farda da Polícia Nacional', ico: '👮', how: 'Entra na Polícia ou nas FAA', spec: () => ({ shirt: '#22385f', shirtTex: 'policia', sleeveColor: '#22385f', sleeves: 'short', pants: '#1b2b48', shoes: '#0d0d0d', extras: ['watch'], policeCap: true }) },
 };
 const SHOP_OUTFITS = { y2k_denim: 65000, y2k_cargo: 78000, y2k_luanda: 92000, luanda: 25000, estudante: 60000, zungueira: 18000, candongueiro: 35000, pescador: 22000, atleta: 120000, kuduro: 180000, executivo: 450000 };
-/* Colecção cápsula Y2K: 12 cortes x 10 paletas = 120 looks completos e compráveis. */
+/* Colecção cápsula Y2K. Acrescenta cortes apenas no fim: os IDs já gravados nos saves são estáveis. */
 const Y2K_PALETTES = [
   ['Fuchsia', '#e84a98', '#29456b', '#ffcb00', '#f4f1ea', '#d8e2f2'],
   ['Azul Eléctrico', '#238bce', '#171c35', '#55d8d0', '#f2f2f2', '#dce7f0'],
@@ -5981,8 +5993,14 @@ const Y2K_CUTS = [
   { name: 'Old School Runner', ico: '🎧', sleeves: 'short', crop: false, cargo: false, stripe: true, shorts: true, skirt: false, platform: .04, extras: ['watch', 'pulseiras'] },
   { name: 'Street Racer', ico: '🏎️', sleeves: 'long', crop: false, cargo: true, stripe: false, skirt: false, platform: .08, extras: ['chainSilver', 'sunglasses', 'watchGold'] },
   { name: 'Luanda 2000', ico: '🇦🇴', sleeves: 'short', crop: true, cargo: true, stripe: false, skirt: false, platform: .07, extras: ['chain', 'sunglasses', 'pulseiras'] },
-  { name: 'Chrome Angel', ico: '🪽', sleeves: 'long', crop: true, cargo: false, stripe: true, skirt: true, platform: .1, extras: ['chainSilver', 'earrings', 'watch'] },
+  { name: 'Chrome Angel', ico: '🪽', sleeves: 'long', crop: true, cargo: false, stripe: true, skirt: true, skirtLong: true, platform: .1, extras: ['chainSilver', 'earrings', 'watch'] },
+  // Novos cortes Y2K: os 12 estilos acima mantêm os IDs y2k_001–y2k_120 existentes.
+  { name: 'Disco Flare', ico: '🪩', sleeves: 'long', crop: false, cargo: false, stripe: true, flare: true, skirt: false, platform: .1, extras: ['chainSilver', 'sunglasses', 'watch'] },
+  { name: 'Mini Denim', ico: '👖', sleeves: 'short', crop: true, cargo: false, stripe: false, skirt: true, shorts: true, platform: .1, extras: ['earrings', 'sunglasses', 'bolsa'] },
+  { name: 'Jersey Pop', ico: '🎧', sleeves: 'short', crop: true, cargo: false, stripe: true, skirt: false, shorts: true, socks: true, platform: .08, extras: ['watch', 'pulseiras', 'sunglasses'] },
+  { name: 'Bucket Hat Rave', ico: '🧢', sleeves: 'long', crop: false, cargo: true, stripe: false, skirt: false, platform: .09, extras: ['chapeu', 'sunglasses', 'chainSilver'] },
 ];
+const Y2K_CAPSULE_COUNT = Y2K_CUTS.length * Y2K_PALETTES.length;
 for (let si = 0; si < Y2K_CUTS.length; si++) for (let ci = 0; ci < Y2K_PALETTES.length; ci++) {
   const index = si * Y2K_PALETTES.length + ci + 1, id = `y2k_${String(index).padStart(3, '0')}`;
   const style = Y2K_CUTS[si], colors = Y2K_PALETTES[ci];
@@ -5996,7 +6014,9 @@ for (let si = 0; si < Y2K_CUTS.length; si++) for (let ci = 0; ci < Y2K_PALETTES.
         belt: colors[5], zipperColor: colors[5], extras: style.extras.slice() };
       if (style.stripe) o.pantsStripe = [colors[3], colors[5]];
       if (style.shorts) o.shorts = true;
-      if (fem && style.skirt) { o.skirt = [colors[2], colors[3], colors[1], '#151515']; o.skirtLong = si === 11; o.cargo = false; }
+      if (style.socks) o.socks = colors[3];
+      if (style.flare) o.flare = true;
+      if (fem && style.skirt) { o.skirt = [colors[2], colors[3], colors[1], '#151515']; o.skirtLong = !!style.skirtLong; o.cargo = false; }
       return o;
     },
   };
@@ -8238,12 +8258,18 @@ function torsoFrontZ(fem, B, mat01, y) {
   return r * .68;
 }
 /* perna torneada (coordenadas locais: anca y=0 até ao tornozelo y=-.86) */
-function legGeo(fem, B, mat01, ya, yb, grow = 0, baggy = false) {
-  const key = `l${fem ? 1 : 0}_${B.toFixed(3)}_${mat01.toFixed(2)}_${ya}_${yb}_${grow}_${baggy ? 1 : 0}`;
+function legGeo(fem, B, mat01, ya, yb, grow = 0, baggy = false, flare = false) {
+  const key = `l${fem ? 1 : 0}_${B.toFixed(3)}_${mat01.toFixed(2)}_${ya}_${yb}_${grow}_${baggy ? 1 : 0}_${flare ? 1 : 0}`;
   if (_lg[key]) return _lg[key];
   const F = [[.05, -.88], [.056, -.8], [.066, -.66], [.073, -.56], [.064, -.47], [.07, -.41], [.094, -.29], [.113, -.15], [.12, -.04], [.112, .05]];
   const M = [[.055, -.88], [.062, -.8], [.074, -.66], [.08, -.56], [.073, -.47], [.08, -.41], [.094, -.29], [.104, -.15], [.108, -.04], [.1, .05]];
-  const base = (fem ? F : M).map(([r, y], i) => { const rm = M[i][0]; let rr = rm + (r - rm) * mat01; rr *= 1 + (B - 1) * (y > -.45 ? (fem ? 1.25 : .9) : .55); if (baggy) rr = Math.max(rr, .112 * B); return [rr, y]; });
+  const base = (fem ? F : M).map(([r, y], i) => {
+    const rm = M[i][0]; let rr = rm + (r - rm) * mat01;
+    rr *= 1 + (B - 1) * (y > -.45 ? (fem ? 1.25 : .9) : .55);
+    if (baggy) rr = Math.max(rr, .112 * B);
+    if (flare) rr += .028 * Math.pow(Math.max(0, Math.min(1, (-y - .42) / .42)), 2);
+    return [rr, y];
+  });
   const full = profSample(base, .03);
   const rAt = y => { for (let i = 0; i < full.length - 1; i++) if (full[i + 1][1] >= y) { const t = (y - full[i][1]) / (full[i + 1][1] - full[i][1] || 1); return full[i][0] + (full[i + 1][0] - full[i][0]) * t; } return full[full.length - 1][0]; };
   const pts = [], n = Math.max(2, Math.round((yb - ya) / .03));
@@ -8399,7 +8425,7 @@ function makeHuman(cfg) {
   ['L', 'R'].forEach((s, i) => {
     const side = i ? 1 : -1;
     const leg = new T.Group(); leg.position.set(side * hipX, .92, 0); body.add(leg);
-    const LG = (a, b, grow = 0, bag = false) => legGeo(fem, B, M01, a, b, grow, bag);
+    const LG = (a, b, grow = 0, bag = false, flare = false) => legGeo(fem, B, M01, a, b, grow, bag, flare);
     if (cfg.skirt && !cfg.shorts) {
       mesh(LG(-.88, .05), skin, 0, 0, 0, leg);
     } else if (cfg.shorts) {
@@ -8411,7 +8437,7 @@ function makeHuman(cfg) {
       mesh(cyl(.092 * B, .092 * B, .07, 12), cmat(shade(cfg.pants, .8)), 0, -.57, 0, leg);
       mesh(LG(-.88, -.55), skin, 0, 0, 0, leg);
     } else {
-      mesh(LG(-.86, .05, .01, !!cfg.baggy), pantsM, 0, 0, 0, leg);
+      mesh(LG(-.86, .05, .01, !!cfg.baggy, !!cfg.flare), pantsM, 0, 0, 0, leg);
       mesh(LG(-.88, -.84), skin, 0, 0, 0, leg, false);
       if (cfg.baggy) mesh(cyl(.105 * B, .105 * B, .06, 12), cmat(shade(cfg.pants, .7)), 0, -.8, 0, leg);
     }
@@ -11103,13 +11129,13 @@ function roupaUI() {
   const cur = curOutfit(), owned = Object.entries(OUTFITS).filter(([id]) => id !== 'bebe' && G.roupas.includes(id));
   const locked = Object.entries(OUTFITS).filter(([id]) => id !== 'bebe' && !G.roupas.includes(id) && !/^y2k_\d+$/.test(id));
   const y2kOwned = owned.filter(([id]) => id.startsWith('y2k_')).length;
-  let h = noteBox(`👗 A vestir: <b>${OUTFITS[cur].ico} ${OUTFITS[cur].t}</b>. Tens <b>${owned.length}</b> peças no guarda-roupa. A cápsula Y2K tem 120 looks; <b>${y2kOwned}</b> são teus.`);
+  let h = noteBox(`👗 A vestir: <b>${OUTFITS[cur].ico} ${OUTFITS[cur].t}</b>. Tens <b>${owned.length}</b> peças no guarda-roupa. A cápsula Y2K tem ${Y2K_CAPSULE_COUNT} looks; <b>${y2kOwned}</b> são teus.`);
   h += sec('As tuas roupas') + (owned.length ? list(owned.map(([id, o]) => {
     const kidBlock = G.idade < 13 && !o.kid;
     return btnItem(o.ico, o.t + (cur === id ? ' <span class="tag">a vestir</span>' : ''), kidBlock ? 'Disponível aos 13 anos' : 'Toca para vestir', '', `wear('${id}')`, kidBlock || cur === id || G.idade < 3);
   })) : noteBox('Ainda não tens roupa desbloqueada. Vai à Loja de Roupa no Mercado ou vive novas experiências.'));
   if (locked.length) h += sec('Outros estilos desbloqueáveis') + list(locked.map(([id, o]) => `<div class="item lock"><div class="ico">🔒</div><div class="tx"><div class="t1">${o.ico} ${o.t}</div><div class="t2">${o.how || 'Bloqueada'}${SHOP_OUTFITS[id] ? ' · também à venda no Mercado' : ''}</div></div></div>`));
-  h += list([btnItem('🛍️', 'Visitar a Loja de Roupa', 'Mais de 100 looks Y2K e outros estilos', '', "goTeleport('mercado')")]);
+  h += list([btnItem('🛍️', 'Visitar a Loja de Roupa', `${Y2K_CAPSULE_COUNT} looks Y2K e outros estilos`, '', "goTeleport('mercado')")]);
   return h;
 }
 function diarioUI() {
@@ -11330,7 +11356,7 @@ function boutiqueUI() {
   const source = boutiqueCat === 'y2k' ? y2k : boutiqueCat === 'outros' ? others : all;
   const pages = Math.max(1, Math.ceil(source.length / PAGE_SIZE)); boutiquePage = Math.min(boutiquePage, pages - 1);
   const items = source.slice(boutiquePage * PAGE_SIZE, (boutiquePage + 1) * PAGE_SIZE);
-  let h = energyBar() + noteBox(`🛍️ <b>Loja de Roupa</b> · Estilos novos dão <b>aparência</b> e mudam o teu visual no mundo 3D. O que compras fica no guarda-roupa (Casa).<br>✨ A cápsula tem <b>120 looks Y2K</b> criados em 12 cortes e 10 paletas; inclui ainda ${y2k.length - 120} looks Y2K especiais.${lojaR ? '<br>📍 Estás no Mercado: <b>preço de loja</b>.' : `<br>🛵 A comprar à distância: <b>+10% de entrega</b> (mín. ${kzShort(DIST_MIN.bem)}). Vai à Loja de Roupa do Mercado do Roque para o preço de loja.`}`);
+  let h = energyBar() + noteBox(`🛍️ <b>Loja de Roupa</b> · Estilos novos dão <b>aparência</b> e mudam o teu visual no mundo 3D. O que compras fica no guarda-roupa (Casa).<br>✨ A cápsula tem <b>${Y2K_CAPSULE_COUNT} looks Y2K</b> criados em ${Y2K_CUTS.length} cortes e ${Y2K_PALETTES.length} paletas; inclui ainda ${y2k.length - Y2K_CAPSULE_COUNT} looks Y2K especiais.${lojaR ? '<br>📍 Estás no Mercado: <b>preço de loja</b>.' : `<br>🛵 A comprar à distância: <b>+10% de entrega</b> (mín. ${kzShort(DIST_MIN.bem)}). Vai à Loja de Roupa do Mercado do Roque para o preço de loja.`}`);
   h += `<div class="agchips" style="margin:10px 0 4px"><button class="chip ${boutiqueCat === 'y2k' ? 'on' : ''}" onclick="boutiqueSetCat('y2k')">🪩 Y2K (${y2k.length})</button><button class="chip ${boutiqueCat === 'outros' ? 'on' : ''}" onclick="boutiqueSetCat('outros')">✨ Outros (${others.length})</button><button class="chip ${boutiqueCat === 'todos' ? 'on' : ''}" onclick="boutiqueSetCat('todos')">Todas (${all.length})</button></div>`;
   h += `<div class="info" style="text-align:center;padding:7px">Página <b>${boutiquePage + 1}/${pages}</b> · ${source.length} modelos · ${G.roupas.filter(id => id.startsWith('y2k_')).length} Y2K no teu guarda-roupa</div>`;
   h += `<div class="looks">${items.map(([id, p]) => {
@@ -11871,7 +11897,7 @@ if (typeof PANELS !== 'undefined') PANELS.admin = {
    PRÓXIMA ENCARNAÇÃO — Telemóvel (smartphone moderno)
    ========================================================= */
 let chatKey = null, kambaProf = null, phoneHist = [];
-let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null;
+let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null, phoneSearchQuery = '';
 
 const WALLS = [
   { t: 'Luanda à noite', css: 'radial-gradient(120% 70% at 50% 0%,#5a1530 0%,#1a0b16 45%,#071425 100%)' },
@@ -11910,6 +11936,35 @@ const APPS = [
 ];
 // Atalhos usados com mais frequência aparecem primeiro; apps menos comuns ficam depois.
 const PHONE_APP_ORDER = ['yango', 'tupuca', 'banco', 'loja', 'mapa', 'musica', 'noticias', 'tempo', 'imoveis', 'emprego', 'investir', 'kuia', 'aulas', 'saude', 'jogos', 'galeria', 'kamba', 'ia', 'vida', 'diario', 'definicoes'];
+const PHONE_APP_SEARCH_TERMS = Object.freeze({
+  telefone: 'chamada chamadas contactos ligação ligar', mensagens: 'sms conversa conversas chat texto',
+  bwe: 'social rede publicações foto', camara: 'câmara camera selfie fotografia',
+  darkcell: 'rede dados internet mb pacote número', banco: 'saldo conta dinheiro transferência contas pagar',
+  investir: 'investimento bolsa bodiva ações cripto dólares', emprego: 'trabalho carreira vagas salário',
+  yango: 'táxi taxi transporte boleia viagem kandonga', tupuca: 'txova entrega comida pedido restaurante',
+  loja: 'compras supermercado kitanda mercado', imoveis: 'casa imóvel arrendar alugar comprar habitação',
+  mapa: 'luanda angola província localização', aulas: 'escola estudo curso universidade',
+  musica: 'música radio rádio kizomba', noticias: 'notícia jornal atualidade',
+  tempo: 'clima meteorologia previsão chuva sol', saude: 'saúde médico hospital água passos',
+  galeria: 'fotos imagens álbum', jogos: 'jogo jogar diversão',
+  calc: 'cálculo calculadora contas somar dividir multiplicar', relogio: 'hora cronómetro cronometro alarme temporizador',
+  notas: 'anotações lembretes lista escrever', lanterna: 'luz flash iluminação',
+  comunidade: 'grupos canais redes sociais', diaadia: 'documentos multas saúde serviços',
+  unis: 'universidade curso ensino superior', turnos: 'turno salário trabalho',
+  tv: 'televisão filmes séries canais', dapulop: 'visita amigos convidados',
+  definicoes: 'configurações som fundo ecrã parede'
+});
+function phoneNormalizeSearch(value) {
+  return String(value == null ? '' : value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function phoneFilterApps(query, apps = APPS) {
+  const tokens = phoneNormalizeSearch(query).split(/\s+/).filter(Boolean);
+  if (!tokens.length) return apps.slice();
+  return apps.filter(a => {
+    const text = phoneNormalizeSearch(`${a.t || ''} ${a.id || ''} ${PHONE_APP_SEARCH_TERMS[a.id] || ''}`);
+    return tokens.every(token => text.includes(token));
+  });
+}
 const appOk = a => G.tel >= a.tel && (!a.adult || (plus18() && adulto()));
 const phHash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
 const unread = () => (G && G.inbox ? G.inbox.filter(m => !m.lida).length : 0);
@@ -11928,7 +11983,7 @@ function openPhone() {
   if (!G || mode !== 'game' || busy) return;
   if (G.preso > 0) return toast('🔒 Os guardas confiscaram o teu telemóvel.');
   if (!G.tel && G.idade < 10) return toast(G.idade < 3 ? '👶 És um bebé! Ainda não tens telemóvel. (Usa o menu ☰ para as definições.)' : '🧒 Ainda és muito pequeno(a) para telemóvel. Os teus pais dão-te um aos 12 anos.');
-  closePanel(); uiBlocked = true; phoneHist = [];
+  closePanel(); uiBlocked = true; phoneHist = []; phoneSearchQuery = ''; phonePage = 0;
   phoneApp = G.tel === 0 ? 'semtel' : 'lock';
   $('#phone').classList.remove('hidden'); document.body.classList.add('phone-open');
   if (typeof updatePlayerProps === 'function') updatePlayerProps();
@@ -11938,7 +11993,7 @@ function closePhone() {
   if (!phoneApp) return;
   if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true);
   if (typeof v7ResetView === 'function') v7ResetView();
-  phoneApp = null; chatKey = null; $('#phone').classList.add('hidden');
+  phoneApp = null; chatKey = null; phoneSearchQuery = ''; phonePage = 0; $('#phone').classList.add('hidden');
   document.body.classList.remove('phone-open', 'phone-recording');
   if (typeof updatePlayerProps === 'function') updatePlayerProps();
   uiBlocked = modalOpen || !!panelId;
@@ -11957,7 +12012,7 @@ function phonePoseMode() {
   if (phoneApp === 'mensagens' && chatKey) return 'text';
   return 'phone';
 }
-function phoneHome() { if (!phoneApp) return; if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true); if (typeof v7ResetView === 'function') v7ResetView(); phoneNavDir = -1; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; renderPhone(); }
+function phoneHome() { if (!phoneApp) return; if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true); if (typeof v7ResetView === 'function') v7ResetView(); phoneNavDir = -1; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; phoneSearchQuery = ''; phonePage = 0; renderPhone(); }
 function phoneBack() { if (chatKey) { chatKey = null; phoneNavDir = -1; renderPhone(); return; } phoneHome(); }
 function unlockPhone() {
   const s = $('#phBody'); s.classList.add('unlocking');
@@ -12005,6 +12060,19 @@ function renderPhone(keep) {
   phoneLastApp = phoneApp; phoneNavDir = 1;
   updateBadge();
 }
+function phoneSearchInput(value) {
+  phoneSearchQuery = String(value == null ? '' : value).slice(0, 60); phonePage = 0;
+  const clear = $('#phoneSearchClear');
+  if (clear) clear.classList.toggle('hidden', !phoneSearchQuery);
+  const results = $('#phoneHomeResults');
+  if (results) results.innerHTML = phoneHomeResults();
+}
+function phoneClearSearch() {
+  const input = $('#phoneAppSearch');
+  if (input) input.value = '';
+  phoneSearchInput('');
+  if (input) input.focus();
+}
 function phoneSetPage(n) {
   const track = document.querySelector('#phBody .phpages');
   if (!track) return;
@@ -12046,6 +12114,17 @@ if (phoneBodyNode) {
 }
 const apHead = (t, sub, right) => `<div class="aphead"><button onclick="phoneBack()" aria-label="Voltar">‹</button><div style="flex:1;min-width:0"><h3>${t}</h3>${sub ? `<div class="apsub">${sub}</div>` : ''}</div>${right || ''}</div>`;
 const appIcon = a => `<button class="app ${appOk(a) ? '' : 'off'}" onclick="phoneOpen('${a.id}')"><i style="background:${a.bg}">${a.ico}${a.id === 'mensagens' && unread() ? `<span class="bd">${unread()}</span>` : ''}${!appOk(a) ? '<em>🔒</em>' : ''}</i><span>${a.t}</span></button>`;
+function phoneHomeResults() {
+  const searching = !!phoneNormalizeSearch(phoneSearchQuery);
+  const grid = searching ? phoneFilterApps(phoneSearchQuery) : APPS.filter(a => !a.dock).sort((a, b) => PHONE_APP_ORDER.indexOf(a.id) - PHONE_APP_ORDER.indexOf(b.id));
+  if (searching && !grid.length) return `<div class="phsearch-meta" aria-live="polite">0 apps encontrados</div><div class="phsearch-empty" role="status"><span aria-hidden="true">⌕</span><b>Nenhum app encontrado</b><small>Experimenta outro nome, serviço ou categoria.</small></div>`;
+  const size = 12, pages = [];
+  for (let i = 0; i < grid.length; i += size) pages.push(grid.slice(i, i + size));
+  const page = Math.max(0, Math.min(phonePage, pages.length - 1)); phonePage = page;
+  const pager = `<div class="phhome-pager"><div class="phpages" style="transform:translateX(-${page * 100}%)">${pages.map((items, i) => `<section class="phpage" aria-label="Página ${i + 1} de ${pages.length}"><div class="phhome">${items.map(appIcon).join('')}</div></section>`).join('')}</div></div>`;
+  const dots = pages.length > 1 ? `<div class="phdots" aria-label="Páginas de aplicações">${pages.map((_, i) => `<button class="phdot ${i === page ? 'on' : ''}" aria-label="Página ${i + 1}" aria-current="${i === page ? 'page' : 'false'}" onclick="phoneSetPage(${i})"></button>`).join('')}</div>` : '';
+  return `${searching ? `<div class="phsearch-meta" aria-live="polite">${grid.length} ${grid.length === 1 ? 'app encontrado' : 'apps encontrados'}</div>` : ''}${pager}${dots}${!searching ? `<div class="dock">${APPS.filter(a => a.dock).map(appIcon).join('')}</div>` : ''}`;
+}
 const PHONE_VIEWS = {
   semtel: () => `<div class="lockc" style="padding-top:70px"><div style="font-size:64px">📵</div><h3 style="margin:10px 0 6px">Não tens telemóvel</h3><p style="color:#bbb;font-size:13px;line-height:1.5">Compra um Tijolinho, um Faísca ou um Lumi no<br><b>Banco → Stand & Loja</b>.</p>
     <button class="pbtn" onclick="closePhone();openPanel('shopping','loja')">🛒 Ir à loja</button></div>
@@ -12061,14 +12140,10 @@ const PHONE_VIEWS = {
 
   home: () => {
     const w = weather(), inv = G.inv || { bodiva: 0, cripto: 0, dolar: 0 };
-    const grid = APPS.filter(a => !a.dock).sort((a, b) => PHONE_APP_ORDER.indexOf(a.id) - PHONE_APP_ORDER.indexOf(b.id)), size = 12;
-    const pages = [];
-    for (let i = 0; i < grid.length; i += size) pages.push(grid.slice(i, i + size));
-    const pager = `<div class="phhome-pager"><div class="phpages">${pages.map((items, i) => `<section class="phpage" aria-label="Página ${i + 1} de ${pages.length}"><div class="phhome">${items.map(appIcon).join('')}</div></section>`).join('')}</div><div class="phdots" aria-label="Páginas de aplicações">${pages.map((_, i) => `<button class="phdot ${i === phonePage ? 'on' : ''}" aria-label="Página ${i + 1}" onclick="phoneSetPage(${i})"></button>`).join('')}</div></div>`;
     return `<div class="widgets">
         <div class="widget"><div class="wt">${G.cidade.mun}</div><div class="wbig">${w.temp}°</div><div class="ws">${w.ico} ${w.t}</div></div>
         <div class="widget"><div class="wt">💳 Saldo</div><div class="wbig" style="font-size:20px;color:${G.dinheiro < 0 ? '#ff6b6b' : '#7ef0ad'}">${kzShort(G.dinheiro)}</div><div class="ws">🏦 ${kzShort(G.poupanca)}${inv.bodiva + inv.cripto + inv.dolar ? ' · 📈 ' + kzShort(inv.bodiva + inv.cripto + inv.dolar) : ''}</div></div>
-      </div>${pager}<div class="dock">${APPS.filter(a => a.dock).map(appIcon).join('')}</div>`;
+      </div><div class="phsearch" role="search" aria-label="Procurar aplicações"><span class="phsearch-icon" aria-hidden="true">⌕</span><input id="phoneAppSearch" type="search" inputmode="search" enterkeyhint="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Procurar apps" aria-label="Procurar aplicações" value="${esc(phoneSearchQuery)}" oninput="phoneSearchInput(this.value)" onkeydown="if(event.key==='Escape'&&this.value){event.preventDefault();phoneClearSearch()}"><button id="phoneSearchClear" class="phsearch-clear ${phoneSearchQuery ? '' : 'hidden'}" type="button" onclick="phoneClearSearch()" aria-label="Limpar pesquisa" title="Limpar pesquisa">×</button></div><div id="phoneHomeResults">${phoneHomeResults()}</div>`;
   },
 
   telefone: () => phoneContactsView(),

@@ -116,7 +116,7 @@ const OUTFITS = {
   policia:   { t: 'Farda da Polícia Nacional', ico: '👮', how: 'Entra na Polícia ou nas FAA', spec: () => ({ shirt: '#22385f', shirtTex: 'policia', sleeveColor: '#22385f', sleeves: 'short', pants: '#1b2b48', shoes: '#0d0d0d', extras: ['watch'], policeCap: true }) },
 };
 const SHOP_OUTFITS = { y2k_denim: 65000, y2k_cargo: 78000, y2k_luanda: 92000, luanda: 25000, estudante: 60000, zungueira: 18000, candongueiro: 35000, pescador: 22000, atleta: 120000, kuduro: 180000, executivo: 450000 };
-/* Colecção cápsula Y2K: 12 cortes x 10 paletas = 120 looks completos e compráveis. */
+/* Colecção cápsula Y2K. Acrescenta cortes apenas no fim: os IDs já gravados nos saves são estáveis. */
 const Y2K_PALETTES = [
   ['Fuchsia', '#e84a98', '#29456b', '#ffcb00', '#f4f1ea', '#d8e2f2'],
   ['Azul Eléctrico', '#238bce', '#171c35', '#55d8d0', '#f2f2f2', '#dce7f0'],
@@ -141,8 +141,14 @@ const Y2K_CUTS = [
   { name: 'Old School Runner', ico: '🎧', sleeves: 'short', crop: false, cargo: false, stripe: true, shorts: true, skirt: false, platform: .04, extras: ['watch', 'pulseiras'] },
   { name: 'Street Racer', ico: '🏎️', sleeves: 'long', crop: false, cargo: true, stripe: false, skirt: false, platform: .08, extras: ['chainSilver', 'sunglasses', 'watchGold'] },
   { name: 'Luanda 2000', ico: '🇦🇴', sleeves: 'short', crop: true, cargo: true, stripe: false, skirt: false, platform: .07, extras: ['chain', 'sunglasses', 'pulseiras'] },
-  { name: 'Chrome Angel', ico: '🪽', sleeves: 'long', crop: true, cargo: false, stripe: true, skirt: true, platform: .1, extras: ['chainSilver', 'earrings', 'watch'] },
+  { name: 'Chrome Angel', ico: '🪽', sleeves: 'long', crop: true, cargo: false, stripe: true, skirt: true, skirtLong: true, platform: .1, extras: ['chainSilver', 'earrings', 'watch'] },
+  // Novos cortes Y2K: os 12 estilos acima mantêm os IDs y2k_001–y2k_120 existentes.
+  { name: 'Disco Flare', ico: '🪩', sleeves: 'long', crop: false, cargo: false, stripe: true, flare: true, skirt: false, platform: .1, extras: ['chainSilver', 'sunglasses', 'watch'] },
+  { name: 'Mini Denim', ico: '👖', sleeves: 'short', crop: true, cargo: false, stripe: false, skirt: true, shorts: true, platform: .1, extras: ['earrings', 'sunglasses', 'bolsa'] },
+  { name: 'Jersey Pop', ico: '🎧', sleeves: 'short', crop: true, cargo: false, stripe: true, skirt: false, shorts: true, socks: true, platform: .08, extras: ['watch', 'pulseiras', 'sunglasses'] },
+  { name: 'Bucket Hat Rave', ico: '🧢', sleeves: 'long', crop: false, cargo: true, stripe: false, skirt: false, platform: .09, extras: ['chapeu', 'sunglasses', 'chainSilver'] },
 ];
+const Y2K_CAPSULE_COUNT = Y2K_CUTS.length * Y2K_PALETTES.length;
 for (let si = 0; si < Y2K_CUTS.length; si++) for (let ci = 0; ci < Y2K_PALETTES.length; ci++) {
   const index = si * Y2K_PALETTES.length + ci + 1, id = `y2k_${String(index).padStart(3, '0')}`;
   const style = Y2K_CUTS[si], colors = Y2K_PALETTES[ci];
@@ -156,7 +162,9 @@ for (let si = 0; si < Y2K_CUTS.length; si++) for (let ci = 0; ci < Y2K_PALETTES.
         belt: colors[5], zipperColor: colors[5], extras: style.extras.slice() };
       if (style.stripe) o.pantsStripe = [colors[3], colors[5]];
       if (style.shorts) o.shorts = true;
-      if (fem && style.skirt) { o.skirt = [colors[2], colors[3], colors[1], '#151515']; o.skirtLong = si === 11; o.cargo = false; }
+      if (style.socks) o.socks = colors[3];
+      if (style.flare) o.flare = true;
+      if (fem && style.skirt) { o.skirt = [colors[2], colors[3], colors[1], '#151515']; o.skirtLong = !!style.skirtLong; o.cargo = false; }
       return o;
     },
   };

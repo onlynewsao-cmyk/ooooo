@@ -2,7 +2,7 @@
    PRÓXIMA ENCARNAÇÃO — Telemóvel (smartphone moderno)
    ========================================================= */
 let chatKey = null, kambaProf = null, phoneHist = [];
-let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null;
+let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null, phoneSearchQuery = '';
 
 const WALLS = [
   { t: 'Luanda à noite', css: 'radial-gradient(120% 70% at 50% 0%,#5a1530 0%,#1a0b16 45%,#071425 100%)' },
@@ -41,6 +41,35 @@ const APPS = [
 ];
 // Atalhos usados com mais frequência aparecem primeiro; apps menos comuns ficam depois.
 const PHONE_APP_ORDER = ['yango', 'tupuca', 'banco', 'loja', 'mapa', 'musica', 'noticias', 'tempo', 'imoveis', 'emprego', 'investir', 'kuia', 'aulas', 'saude', 'jogos', 'galeria', 'kamba', 'ia', 'vida', 'diario', 'definicoes'];
+const PHONE_APP_SEARCH_TERMS = Object.freeze({
+  telefone: 'chamada chamadas contactos ligação ligar', mensagens: 'sms conversa conversas chat texto',
+  bwe: 'social rede publicações foto', camara: 'câmara camera selfie fotografia',
+  darkcell: 'rede dados internet mb pacote número', banco: 'saldo conta dinheiro transferência contas pagar',
+  investir: 'investimento bolsa bodiva ações cripto dólares', emprego: 'trabalho carreira vagas salário',
+  yango: 'táxi taxi transporte boleia viagem kandonga', tupuca: 'txova entrega comida pedido restaurante',
+  loja: 'compras supermercado kitanda mercado', imoveis: 'casa imóvel arrendar alugar comprar habitação',
+  mapa: 'luanda angola província localização', aulas: 'escola estudo curso universidade',
+  musica: 'música radio rádio kizomba', noticias: 'notícia jornal atualidade',
+  tempo: 'clima meteorologia previsão chuva sol', saude: 'saúde médico hospital água passos',
+  galeria: 'fotos imagens álbum', jogos: 'jogo jogar diversão',
+  calc: 'cálculo calculadora contas somar dividir multiplicar', relogio: 'hora cronómetro cronometro alarme temporizador',
+  notas: 'anotações lembretes lista escrever', lanterna: 'luz flash iluminação',
+  comunidade: 'grupos canais redes sociais', diaadia: 'documentos multas saúde serviços',
+  unis: 'universidade curso ensino superior', turnos: 'turno salário trabalho',
+  tv: 'televisão filmes séries canais', dapulop: 'visita amigos convidados',
+  definicoes: 'configurações som fundo ecrã parede'
+});
+function phoneNormalizeSearch(value) {
+  return String(value == null ? '' : value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function phoneFilterApps(query, apps = APPS) {
+  const tokens = phoneNormalizeSearch(query).split(/\s+/).filter(Boolean);
+  if (!tokens.length) return apps.slice();
+  return apps.filter(a => {
+    const text = phoneNormalizeSearch(`${a.t || ''} ${a.id || ''} ${PHONE_APP_SEARCH_TERMS[a.id] || ''}`);
+    return tokens.every(token => text.includes(token));
+  });
+}
 const appOk = a => G.tel >= a.tel && (!a.adult || (plus18() && adulto()));
 const phHash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
 const unread = () => (G && G.inbox ? G.inbox.filter(m => !m.lida).length : 0);
@@ -59,7 +88,7 @@ function openPhone() {
   if (!G || mode !== 'game' || busy) return;
   if (G.preso > 0) return toast('🔒 Os guardas confiscaram o teu telemóvel.');
   if (!G.tel && G.idade < 10) return toast(G.idade < 3 ? '👶 És um bebé! Ainda não tens telemóvel. (Usa o menu ☰ para as definições.)' : '🧒 Ainda és muito pequeno(a) para telemóvel. Os teus pais dão-te um aos 12 anos.');
-  closePanel(); uiBlocked = true; phoneHist = [];
+  closePanel(); uiBlocked = true; phoneHist = []; phoneSearchQuery = ''; phonePage = 0;
   phoneApp = G.tel === 0 ? 'semtel' : 'lock';
   $('#phone').classList.remove('hidden'); document.body.classList.add('phone-open');
   if (typeof updatePlayerProps === 'function') updatePlayerProps();
@@ -69,7 +98,7 @@ function closePhone() {
   if (!phoneApp) return;
   if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true);
   if (typeof v7ResetView === 'function') v7ResetView();
-  phoneApp = null; chatKey = null; $('#phone').classList.add('hidden');
+  phoneApp = null; chatKey = null; phoneSearchQuery = ''; phonePage = 0; $('#phone').classList.add('hidden');
   document.body.classList.remove('phone-open', 'phone-recording');
   if (typeof updatePlayerProps === 'function') updatePlayerProps();
   uiBlocked = modalOpen || !!panelId;
@@ -88,7 +117,7 @@ function phonePoseMode() {
   if (phoneApp === 'mensagens' && chatKey) return 'text';
   return 'phone';
 }
-function phoneHome() { if (!phoneApp) return; if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true); if (typeof v7ResetView === 'function') v7ResetView(); phoneNavDir = -1; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; renderPhone(); }
+function phoneHome() { if (!phoneApp) return; if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true); if (typeof v7ResetView === 'function') v7ResetView(); phoneNavDir = -1; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; phoneSearchQuery = ''; phonePage = 0; renderPhone(); }
 function phoneBack() { if (chatKey) { chatKey = null; phoneNavDir = -1; renderPhone(); return; } phoneHome(); }
 function unlockPhone() {
   const s = $('#phBody'); s.classList.add('unlocking');
@@ -136,6 +165,19 @@ function renderPhone(keep) {
   phoneLastApp = phoneApp; phoneNavDir = 1;
   updateBadge();
 }
+function phoneSearchInput(value) {
+  phoneSearchQuery = String(value == null ? '' : value).slice(0, 60); phonePage = 0;
+  const clear = $('#phoneSearchClear');
+  if (clear) clear.classList.toggle('hidden', !phoneSearchQuery);
+  const results = $('#phoneHomeResults');
+  if (results) results.innerHTML = phoneHomeResults();
+}
+function phoneClearSearch() {
+  const input = $('#phoneAppSearch');
+  if (input) input.value = '';
+  phoneSearchInput('');
+  if (input) input.focus();
+}
 function phoneSetPage(n) {
   const track = document.querySelector('#phBody .phpages');
   if (!track) return;
@@ -177,6 +219,17 @@ if (phoneBodyNode) {
 }
 const apHead = (t, sub, right) => `<div class="aphead"><button onclick="phoneBack()" aria-label="Voltar">‹</button><div style="flex:1;min-width:0"><h3>${t}</h3>${sub ? `<div class="apsub">${sub}</div>` : ''}</div>${right || ''}</div>`;
 const appIcon = a => `<button class="app ${appOk(a) ? '' : 'off'}" onclick="phoneOpen('${a.id}')"><i style="background:${a.bg}">${a.ico}${a.id === 'mensagens' && unread() ? `<span class="bd">${unread()}</span>` : ''}${!appOk(a) ? '<em>🔒</em>' : ''}</i><span>${a.t}</span></button>`;
+function phoneHomeResults() {
+  const searching = !!phoneNormalizeSearch(phoneSearchQuery);
+  const grid = searching ? phoneFilterApps(phoneSearchQuery) : APPS.filter(a => !a.dock).sort((a, b) => PHONE_APP_ORDER.indexOf(a.id) - PHONE_APP_ORDER.indexOf(b.id));
+  if (searching && !grid.length) return `<div class="phsearch-meta" aria-live="polite">0 apps encontrados</div><div class="phsearch-empty" role="status"><span aria-hidden="true">⌕</span><b>Nenhum app encontrado</b><small>Experimenta outro nome, serviço ou categoria.</small></div>`;
+  const size = 12, pages = [];
+  for (let i = 0; i < grid.length; i += size) pages.push(grid.slice(i, i + size));
+  const page = Math.max(0, Math.min(phonePage, pages.length - 1)); phonePage = page;
+  const pager = `<div class="phhome-pager"><div class="phpages" style="transform:translateX(-${page * 100}%)">${pages.map((items, i) => `<section class="phpage" aria-label="Página ${i + 1} de ${pages.length}"><div class="phhome">${items.map(appIcon).join('')}</div></section>`).join('')}</div></div>`;
+  const dots = pages.length > 1 ? `<div class="phdots" aria-label="Páginas de aplicações">${pages.map((_, i) => `<button class="phdot ${i === page ? 'on' : ''}" aria-label="Página ${i + 1}" aria-current="${i === page ? 'page' : 'false'}" onclick="phoneSetPage(${i})"></button>`).join('')}</div>` : '';
+  return `${searching ? `<div class="phsearch-meta" aria-live="polite">${grid.length} ${grid.length === 1 ? 'app encontrado' : 'apps encontrados'}</div>` : ''}${pager}${dots}${!searching ? `<div class="dock">${APPS.filter(a => a.dock).map(appIcon).join('')}</div>` : ''}`;
+}
 const PHONE_VIEWS = {
   semtel: () => `<div class="lockc" style="padding-top:70px"><div style="font-size:64px">📵</div><h3 style="margin:10px 0 6px">Não tens telemóvel</h3><p style="color:#bbb;font-size:13px;line-height:1.5">Compra um Tijolinho, um Faísca ou um Lumi no<br><b>Banco → Stand & Loja</b>.</p>
     <button class="pbtn" onclick="closePhone();openPanel('shopping','loja')">🛒 Ir à loja</button></div>
@@ -192,14 +245,10 @@ const PHONE_VIEWS = {
 
   home: () => {
     const w = weather(), inv = G.inv || { bodiva: 0, cripto: 0, dolar: 0 };
-    const grid = APPS.filter(a => !a.dock).sort((a, b) => PHONE_APP_ORDER.indexOf(a.id) - PHONE_APP_ORDER.indexOf(b.id)), size = 12;
-    const pages = [];
-    for (let i = 0; i < grid.length; i += size) pages.push(grid.slice(i, i + size));
-    const pager = `<div class="phhome-pager"><div class="phpages">${pages.map((items, i) => `<section class="phpage" aria-label="Página ${i + 1} de ${pages.length}"><div class="phhome">${items.map(appIcon).join('')}</div></section>`).join('')}</div><div class="phdots" aria-label="Páginas de aplicações">${pages.map((_, i) => `<button class="phdot ${i === phonePage ? 'on' : ''}" aria-label="Página ${i + 1}" onclick="phoneSetPage(${i})"></button>`).join('')}</div></div>`;
     return `<div class="widgets">
         <div class="widget"><div class="wt">${G.cidade.mun}</div><div class="wbig">${w.temp}°</div><div class="ws">${w.ico} ${w.t}</div></div>
         <div class="widget"><div class="wt">💳 Saldo</div><div class="wbig" style="font-size:20px;color:${G.dinheiro < 0 ? '#ff6b6b' : '#7ef0ad'}">${kzShort(G.dinheiro)}</div><div class="ws">🏦 ${kzShort(G.poupanca)}${inv.bodiva + inv.cripto + inv.dolar ? ' · 📈 ' + kzShort(inv.bodiva + inv.cripto + inv.dolar) : ''}</div></div>
-      </div>${pager}<div class="dock">${APPS.filter(a => a.dock).map(appIcon).join('')}</div>`;
+      </div><div class="phsearch" role="search" aria-label="Procurar aplicações"><span class="phsearch-icon" aria-hidden="true">⌕</span><input id="phoneAppSearch" type="search" inputmode="search" enterkeyhint="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Procurar apps" aria-label="Procurar aplicações" value="${esc(phoneSearchQuery)}" oninput="phoneSearchInput(this.value)" onkeydown="if(event.key==='Escape'&&this.value){event.preventDefault();phoneClearSearch()}"><button id="phoneSearchClear" class="phsearch-clear ${phoneSearchQuery ? '' : 'hidden'}" type="button" onclick="phoneClearSearch()" aria-label="Limpar pesquisa" title="Limpar pesquisa">×</button></div><div id="phoneHomeResults">${phoneHomeResults()}</div>`;
   },
 
   telefone: () => phoneContactsView(),
