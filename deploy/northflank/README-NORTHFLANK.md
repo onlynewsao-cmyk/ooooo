@@ -148,6 +148,20 @@ As contas, gravações, sessões, grupos, amigos, anúncios, SMS do DarkCell e o
 
 > Não definas `DATABASE_URL` e `MONGODB_URI` ao mesmo tempo: o PostgreSQL tem prioridade.
 
+### 3.5c Recuperação de senha por e-mail (SMTP)
+
+O ecrã `/recuperar.html` permite pedir um link de uso único, válido por 30 minutos. Só o hash do token é guardado na base de dados; a redefinição troca o hash da senha e termina as sessões activas. A resposta ao pedido não revela se o e-mail existe. O link é colocado no fragmento da URL para não ser enviado nos pedidos HTTP nem nos registos do servidor.
+
+No serviço combinado do jogo, configura estas variáveis no ambiente do Northflank:
+
+- `SMTP_HOST` — servidor SMTP do fornecedor;
+- `SMTP_PORT` — normalmente `587` com STARTTLS; usa `465` com `SMTP_USE_SSL=true` se o fornecedor exigir TLS implícito;
+- `SMTP_USER` e `SMTP_PASSWORD` — credenciais SMTP (guardar `SMTP_PASSWORD` como segredo, nunca no repositório);
+- `SMTP_FROM` — remetente verificado/autorizado pelo fornecedor;
+- `PUBLIC_BASE_URL` — URL HTTPS público do jogo, por exemplo `https://web--pe-game--f5dq7fptkmfj.code.run`.
+
+Sem `SMTP_HOST` e `SMTP_FROM` válidos, a rota responde `503` e não afirma que enviou o e-mail. A senha SMTP não deve ser colocada no Git nem enviada em texto no chat.
+
 ### 3.6 Trazer as contas que já existem (SQLite → PostgreSQL)
 
 ```bash

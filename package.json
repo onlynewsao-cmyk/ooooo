@@ -22,7 +22,8 @@
     "test:y2k-outfits": "node tools/test_y2k_outfits.js",
     "test:simulator": "python3 tools/test_simulator.py",
     "test:map-server": "python3 tools/test_map_server.py",
-    "test": "npm run test:taxi && npm run test:taxi-skips && npm run test:energy-separation && npm run test:lux-security && npm run test:home-security && npm run test:admin-menu && npm run test:map-lock && npm run test:spawn-housing && npm run test:traffic-demand && npm run test:city-layout && npm run test:road-objects && npm run test:phone-search && npm run test:phone-models && npm run test:darkcell-data && npm run test:y2k-outfits && npm run test:simulator && npm run test:map-server"
+    "test:password-recovery": "python3 tools/test_password_recovery.py",
+    "test": "npm run test:taxi && npm run test:taxi-skips && npm run test:energy-separation && npm run test:lux-security && npm run test:home-security && npm run test:admin-menu && npm run test:map-lock && npm run test:spawn-housing && npm run test:traffic-demand && npm run test:city-layout && npm run test:road-objects && npm run test:phone-search && npm run test:phone-models && npm run test:darkcell-data && npm run test:y2k-outfits && npm run test:simulator && npm run test:map-server && npm run test:password-recovery"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

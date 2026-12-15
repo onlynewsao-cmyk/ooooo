@@ -10,6 +10,8 @@ API (JSON):
   GET  /api/ping
   POST /api/register  {nome, email, senha, adulto, avatar, convite?}
   POST /api/login     {email, senha}
+  POST /api/password/forgot {email}  link único por e-mail, válido por 30 min
+  POST /api/password/reset {token, password}
   GET  /api/me                       (Authorization: Bearer <token>)
   POST /api/save      {save, meta}   (Authorization: Bearer <token>)
   POST /api/home      {op: status|door|list|visit|steal, ...}  casa aberta, visitas e transferência de mobília
@@ -28,7 +30,9 @@ API (JSON):
   POST /api/grupo     {op: lista|meu|criar|entrar|sair|expulsar, ...}   gangues, empresas, clubes, partidos, famílias
   POST /api/pol       {op: estado|candidatar|votar|desistir, ...}       eleições para Governador(a) de Luanda
 """
-import gzip, hashlib, hmac, json, math, os, random, re, secrets, signal, sqlite3, sys, threading, time
+import gzip, hashlib, hmac, json, math, os, random, re, secrets, signal, smtplib, sqlite3, ssl, sys, threading, time
+from email.message import EmailMessage
+from urllib.parse import quote, urlsplit
 import pedb
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
@@ -1327,6 +1331,190 @@ def _rl_ok(rota, ip, maxn, win):
     return True
 
 
+RESET_TOKEN_TTL = 30 * 60
+RESET_KV_PREFIX = 'password-reset:'
+RESET_GENERIC_MESSAGE = 'Se existir uma conta com este e-mail, receberás um link de recuperação. O link expira em 30 minutos.'
+DEFAULT_PUBLIC_BASE_URL = 'https://web--pe-game--f5dq7fptkmfj.code.run'
+
+
+def _smtp_settings():
+    """Configuração SMTP opcional; credenciais vêm apenas do ambiente do serviço."""
+    host = os.environ.get('SMTP_HOST', '').strip()
+    sender = os.environ.get('SMTP_FROM', '').strip()
+    user = (os.environ.get('SMTP_USER') or os.environ.get('SMTP_USERNAME') or '').strip()
+    password = os.environ.get('SMTP_PASSWORD') or os.environ.get('SMTP_PASS') or ''
+    try:
+        port = int(os.environ.get('SMTP_PORT', '587'))
+        timeout = max(3.0, min(30.0, float(os.environ.get('SMTP_TIMEOUT', '12'))))
+    except (TypeError, ValueError):
+        return None
+    if not (1 <= port <= 65535) or not host or not sender:
+        return None
+    if bool(user) != bool(password):
+        return None
+    if any('\r' in value or '\n' in value for value in (host, sender, user, password)):
+        return None
+    ssl_raw = os.environ.get('SMTP_USE_SSL')
+    use_ssl = (port == 465) if ssl_raw is None else ssl_raw.strip().lower() in ('1', 'true', 'yes', 'on')
+    base_url = (os.environ.get('PUBLIC_BASE_URL') or os.environ.get('APP_PUBLIC_URL') or DEFAULT_PUBLIC_BASE_URL).strip().rstrip('/')
+    try:
+        parsed = urlsplit(base_url)
+        valid_base = (parsed.scheme.lower() == 'https' and bool(parsed.netloc)
+                      and not parsed.username and not parsed.password
+                      and not parsed.query and not parsed.fragment)
+    except Exception:
+        valid_base = False
+    if not valid_base:
+        return None
+    return {'host': host, 'port': port, 'user': user, 'password': password,
+            'from': sender, 'use_ssl': use_ssl, 'timeout': timeout, 'base_url': base_url}
+
+
+def _send_password_reset_email(recipient, reset_url, cfg):
+    msg = EmailMessage()
+    msg['Subject'] = 'Recuperação da conta — Próxima Encarnação'
+    msg['From'] = cfg['from']
+    msg['To'] = recipient
+    msg['Auto-Submitted'] = 'auto-generated'
+    msg.set_content(
+        'Recebemos um pedido para redefinir a senha da tua conta da Próxima Encarnação.\n\n'
+        f'Abre este link para escolher uma nova senha (válido por 30 minutos):\n{reset_url}\n\n'
+        'Se não pediste esta alteração, ignora esta mensagem. A senha actual não será alterada.'
+    )
+    conn = None
+    try:
+        if cfg['use_ssl']:
+            conn = smtplib.SMTP_SSL(cfg['host'], cfg['port'], timeout=cfg['timeout'], context=ssl.create_default_context())
+        else:
+            conn = smtplib.SMTP(cfg['host'], cfg['port'], timeout=cfg['timeout'])
+            conn.ehlo()
+            conn.starttls(context=ssl.create_default_context())
+            conn.ehlo()
+        if cfg['user']:
+            conn.login(cfg['user'], cfg['password'])
+        conn.send_message(msg)
+    finally:
+        if conn is not None:
+            try:
+                conn.quit()
+            except Exception:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+
+def _password_reset_mail_worker(recipient, key, reset_url, cfg):
+    try:
+        _send_password_reset_email(recipient, reset_url, cfg)
+    except Exception as exc:
+        # Não manter um token utilizável quando o envio falhou; nunca registar e-mail, URL ou credenciais.
+        try:
+            with db() as c:
+                c.execute('DELETE FROM kv WHERE k=?', (key,))
+        except Exception:
+            pass
+        print(f'[email] envio de recuperação falhou ({type(exc).__name__})', flush=True)
+
+
+def _cleanup_password_reset_tokens(c, now):
+    try:
+        rows = c.execute("SELECT k, v FROM kv WHERE k LIKE 'password-reset:%'").fetchall()
+    except Exception:
+        return
+    for row in rows:
+        try:
+            key = str(row[0])
+            expires = float((json.loads(row[1] or '{}') or {}).get('exp') or 0)
+        except Exception:
+            key, expires = '', 0
+        if key and expires <= now:
+            c.execute('DELETE FROM kv WHERE k=?', (key,))
+
+
+def _password_forgot(handler, data):
+    cfg = _smtp_settings()
+    if not cfg:
+        return handler.send_json(503, {'erro': 'A recuperação por e-mail ainda não está configurada. Tenta mais tarde.'})
+    email = str(data.get('email') or '').strip().lower()[:120]
+    ip = str(handler.client_address[0] or 'unknown')
+    if not _rl_ok('password-forgot-ip', ip, 8, 900):
+        return handler.send_json(429, {'erro': 'Muitos pedidos seguidos. Aguarda alguns minutos e tenta novamente.'})
+    email_key = hashlib.sha256(email.encode('utf-8')).hexdigest()
+    if not _rl_ok('password-forgot-email', email_key, 3, 3600) or not EMAIL_RE.fullmatch(email):
+        return handler.send_json(200, {'ok': True, 'mensagem': RESET_GENERIC_MESSAGE})
+    job = None
+    try:
+        now = time.time()
+        with db() as c:
+            _cleanup_password_reset_tokens(c, now)
+            user = c.execute('SELECT id FROM users WHERE email=?', (email,)).fetchone()
+            if user:
+                uid = int(user[0])
+                token = secrets.token_urlsafe(32)
+                key = RESET_KV_PREFIX + hashlib.sha256(token.encode('ascii')).hexdigest()
+                record = json.dumps({'uid': uid, 'exp': now + RESET_TOKEN_TTL}, separators=(',', ':'))
+                c.execute('INSERT OR REPLACE INTO kv VALUES(?,?)', (key, record))
+                reset_url = cfg['base_url'] + '/recuperar.html#token=' + quote(token, safe='')
+                job = (email, key, reset_url, cfg)
+    except Exception as exc:
+        print(f'[auth] pedido de recuperação falhou ({type(exc).__name__})', flush=True)
+        return handler.send_json(503, {'erro': 'Não foi possível processar o pedido agora. Tenta mais tarde.'})
+    if job:
+        try:
+            threading.Thread(target=_password_reset_mail_worker, args=job, daemon=True,
+                             name='password-reset-email').start()
+        except Exception:
+            _password_reset_mail_worker(*job)
+    return handler.send_json(200, {'ok': True, 'mensagem': RESET_GENERIC_MESSAGE})
+
+
+def _password_reset(handler, data):
+    ip = str(handler.client_address[0] or 'unknown')
+    if not _rl_ok('password-reset-ip', ip, 12, 900):
+        return handler.send_json(429, {'erro': 'Muitas tentativas seguidas. Aguarda alguns minutos e pede um novo link.'})
+    token = data.get('token') if isinstance(data.get('token'), str) else ''
+    password = data.get('password', data.get('senha', ''))
+    password = password if isinstance(password, str) else ''
+    token = token.strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{40,64}', token):
+        return handler.send_json(400, {'erro': 'O link de recuperação é inválido ou expirou. Pede um novo link.'})
+    if len(password) < 8 or len(password) > 128 or not password.strip():
+        return handler.send_json(400, {'erro': 'A nova senha deve ter entre 8 e 128 caracteres.'})
+    key = RESET_KV_PREFIX + hashlib.sha256(token.encode('ascii')).hexdigest()
+    changed = False
+    try:
+        now = time.time()
+        with db() as c:
+            row = c.execute('SELECT v FROM kv WHERE k=?', (key,)).fetchone()
+            if row:
+                try:
+                    record = json.loads(row[0] or '{}')
+                    uid = int(record.get('uid') or 0)
+                    expires = float(record.get('exp') or 0)
+                except Exception:
+                    uid, expires = 0, 0
+                if expires > now and uid > 0:
+                    # A eliminação é atómica no MongoDB e o rowcount impede reutilização do mesmo link.
+                    if c.execute('DELETE FROM kv WHERE k=?', (key,)).rowcount == 1:
+                        user = c.execute('SELECT id FROM users WHERE id=?', (uid,)).fetchone()
+                        if user:
+                            salt = secrets.token_hex(16)
+                            result = c.execute('UPDATE users SET salt=?, hash=? WHERE id=?',
+                                               (salt, hash_pw(password, salt), uid))
+                            if result.rowcount:
+                                c.execute('DELETE FROM sessions WHERE user_id=?', (uid,))
+                                changed = True
+                else:
+                    c.execute('DELETE FROM kv WHERE k=?', (key,))
+    except Exception as exc:
+        print(f'[auth] redefinição de senha falhou ({type(exc).__name__})', flush=True)
+        return handler.send_json(503, {'erro': 'Não foi possível alterar a senha agora. Pede um novo link e tenta novamente.'})
+    if not changed:
+        return handler.send_json(400, {'erro': 'O link de recuperação é inválido ou expirou. Pede um novo link.'})
+    return handler.send_json(200, {'ok': True, 'mensagem': 'Senha alterada. Já podes iniciar sessão novamente.'})
+
+
 def _cap_nova(c):
     a, b = secrets.randbelow(8) + 2, secrets.randbelow(8) + 2
     if a < b:
@@ -1371,12 +1559,15 @@ class H(SimpleHTTPRequestHandler):
         pass
 
     def end_headers(self):
-        if self.path.startswith('/api/'):
+        path = self.path.split('?', 1)[0]
+        if self.path.startswith('/api/') or path == '/recuperar.html':
             self.send_header('Cache-Control', 'no-store')
         # cabeçalhos de segurança (anti-clickjacking, anti-sniffing, etc.)
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('X-Frame-Options', 'SAMEORIGIN')
-        self.send_header('Referrer-Policy', 'strict-origin-when-cross-origin')
+        self.send_header('Referrer-Policy', 'no-referrer' if path == '/recuperar.html' else 'strict-origin-when-cross-origin')
+        if path == '/recuperar.html':
+            self.send_header('X-Robots-Tag', 'noindex, nofollow')
         self.send_header('Permissions-Policy', 'microphone=(), camera=()')
         super().end_headers()
 
@@ -2564,7 +2755,7 @@ class H(SimpleHTTPRequestHandler):
             return
         root_script = low.count('/') == 1 and low.endswith('.js')
         public_dir = low.startswith(('/img/', '/audio/', '/media/'))
-        public_page = low in ('/', '', '/index.html', '/inicio.html', '/proxima-encarnacao-standalone.html', '/proxima-encarnacao.html', '/proxima-encarnacao-3d-standalone.html', '/favicon.ico', '/favicon.svg', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/anunciar.html')
+        public_page = low in ('/', '', '/index.html', '/inicio.html', '/proxima-encarnacao-standalone.html', '/proxima-encarnacao.html', '/proxima-encarnacao-3d-standalone.html', '/favicon.ico', '/favicon.svg', '/robots.txt', '/sitemap.xml', '/manifest.webmanifest', '/anunciar.html', '/recuperar.html')
         if not (public_page or root_script or public_dir) or '..' in low or '/.' in low:
             return self.send_json(404, {'erro': 'Não encontrado'})
         if raw_path in ('/', ''):
@@ -2594,6 +2785,10 @@ class H(SimpleHTTPRequestHandler):
             return self.send_json(400, {'erro': str(e) or 'JSON inválido'})
         p = self.path.split('?')[0]
         self.path = p
+        if p == '/api/password/forgot':
+            return _password_forgot(self, d)
+        if p == '/api/password/reset':
+            return _password_reset(self, d)
         if p == '/api/ads/view':   # 👁️ impressão de anúncio (placa/telemóvel/PC) — estatística para o anunciante
             aid = int(_num(d.get('id'), 0, 1e12))
             if not aid:

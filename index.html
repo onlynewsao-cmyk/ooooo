@@ -1375,6 +1375,7 @@ body.v5cine>*:not(#stage):not(#v5cin){visibility:hidden!important}
       <form id="fLogin" onsubmit="doLogin(event)">
         <div class="fld"><label for="lEmail">E-mail</label><div class="inp"><svg><use href="#icMail"/></svg><input id="lEmail" type="email" autocomplete="email" placeholder="o.teu@email.com" required></div></div>
         <div class="fld"><label for="lPass">Senha</label><div class="inp"><svg><use href="#icLock"/></svg><input id="lPass" type="password" autocomplete="current-password" placeholder="A tua senha" required><button type="button" class="eye" onclick="togglePass('lPass',this)" aria-label="Mostrar senha"><svg><use href="#icEye"/></svg></button></div></div>
+        <div class="aalt" style="margin:4px 0 10px"><a href="/recuperar.html">Esqueci-me da senha</a></div>
         <div class="fld hidden" id="lCapFld"><label for="lCap">Verificação anti-robô</label><div class="capbox"><span class="capq" id="lCapQ">🤖 A carregar…</span><button type="button" class="capref" onclick="loadCaptcha('l')" title="Outra pergunta" aria-label="Outra pergunta">↻</button></div><div class="inp"><svg><use href="#icLock"/></svg><input id="lCap" inputmode="numeric" autocomplete="off" placeholder="A tua resposta"></div></div>
         <div class="aerr" id="lErr"></div>
         <button class="btn btn-pri big abtn" type="submit"><svg><use href="#icPlay"/></svg>Entrar no jogo</button>
