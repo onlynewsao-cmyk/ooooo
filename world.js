@@ -1212,7 +1212,7 @@ function palm(x, z, s = 1) {
   const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); decor.add(g);
   const tm = mat('#8a6a48'); let y = 0, ox = 0; const lean = Math.random() * .3;
   for (let i = 0; i < 6; i++) { const seg = mesh(cyl(.17 - i * .015, .2 - i * .015, 1.2, 7), tm, ox, y + .6, 0, g); seg.rotation.z = -lean * .5; y += 1.15; ox += lean * .25; }
-  const lm = mat('#2f7a32', { side: T.DoubleSide });
+  const lm = mat('#3b7049', { side: T.DoubleSide });
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * Math.PI * 2; const l = new T.Mesh(new T.ConeGeometry(.35, 3.2, 4), lm);
     l.scale.set(1, 1, .2); l.position.set(ox + Math.cos(a) * 1.3, y - .2, Math.sin(a) * 1.3);
@@ -1235,9 +1235,12 @@ function baobab(x, z, s = 1) {
 let lampMat;
 function lamp(x, z, ry) {
   const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; decor.add(g);
-  mesh(cyl(.07, .1, 5.5, 6), mat('#555'), 0, 2.75, 0, g);
-  mesh(bx(.08, .08, 1.4), mat('#555'), 0, 5.45, .65, g);
-  mesh(bx(.35, .12, .5), lampMat, 0, 5.38, 1.3, g, false);
+  const metal = mat('#394246', { roughness: .42, metalness: .62 });
+  mesh(cyl(.13, .19, .34, 10), metal, 0, .17, 0, g);
+  mesh(cyl(.075, .11, 5.35, 8), metal, 0, 2.85, 0, g);
+  const arm = mesh(bx(.09, .09, 1.35), metal, 0, 5.36, .68, g); arm.rotation.x = -.08;
+  mesh(bx(.48, .16, .72), metal, 0, 5.29, 1.34, g, false);
+  mesh(bx(.38, .035, .58), lampMat, 0, 5.19, 1.34, g, false);
 }
 function vanModel() {
   const g = new T.Group(); g.userData.wheels = [];
@@ -1400,8 +1403,9 @@ function spawnPlayer(at) {
   if (G.idade >= 70) player.P.body.rotation.x = .12;
   worldScene.add(player.g);
   if (at) {
-    const L = LOC_POS[at];
-    if (at === 'cela') { playerPos.set(L.x, 0, L.z - 3); playerYaw = Math.PI; camYaw = 0; }
+    const L = LOC_POS[at], safe = typeof safeSpawnForLocation === 'function' ? safeSpawnForLocation(at) : null;
+    if (safe) { playerPos.set(safe.x, 0, safe.z); playerYaw = safe.yaw; camYaw = playerYaw + Math.PI + .3; }
+    else if (at === 'cela') { playerPos.set(L.x, 0, L.z - 3); playerYaw = Math.PI; camYaw = 0; }
     else { playerYaw = locFace(at); playerPos.set(L.x - Math.sin(playerYaw) * 2.2, 0, L.z - Math.cos(playerYaw) * 2.2); camYaw = playerYaw + Math.PI + .3; }
   }
   dying = 0; if (camera.view && camera.view.enabled) camera.clearViewOffset(); player.g.rotation.set(0, 0, 0);

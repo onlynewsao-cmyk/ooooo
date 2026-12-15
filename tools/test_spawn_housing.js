@@ -203,8 +203,8 @@ test('automatic street trees stay clear of road crossings and the Welcome entran
   const planted = [];
   const sandbox = {
     ROAD_W: 10, CITY_ZS: [-88, -40, 10, 60, 110],
-    HIT_BOXES: { welcome: [5, 45.5, 16, 12, 10] },
-    LOC_POS: { welcome: { x: 5, z: 53.2 } },
+    HIT_BOXES: { welcome: [15, 42, 13, 12, 10] },
+    LOC_POS: { welcome: { x: 15, z: 51.2 } },
     treeA: (x, z, scale) => planted.push([x, z, scale]),
   };
   vm.createContext(sandbox);
@@ -222,6 +222,32 @@ test('automatic street trees stay clear of road crossings and the Welcome entran
   assert.match(city, /streetTree\(x - ROAD_W \/ 2 - 1\.8, z, \.8\); streetTree\(x \+ ROAD_W \/ 2 \+ 1\.8, z \+ 8, \.8\);/);
 });
 
+test('Welcome building and spawn use a clear building parcel, not the carriageway', () => {
+  const sandbox = {
+    HIT_BOXES: { welcome: [15, 42, 13, 12, 10] },
+    LOC_POS: { welcome: { x: 15, z: 51.2 } },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(extractFunction(city, 'safeSpawnForLocation'), sandbox);
+  const p = sandbox.safeSpawnForLocation('welcome'), h = sandbox.HIT_BOXES.welcome;
+  assert.equal(p.x, 15);
+  assert.equal(p.z, 51.2);
+  assert.equal(p.yaw, Math.PI);
+  // The whole building footprint is between the x=0/60 and z=10/60 roads,
+  // outside their 3 m sidewalks as well as the asphalt.
+  assert.ok(h[0] - h[2] / 2 > 8 && h[0] + h[2] / 2 < 52, 'building footprint clears road and sidewalk in x');
+  assert.ok(h[1] - h[3] / 2 > 18 && h[1] + h[3] / 2 < 52, 'building footprint clears road and sidewalk in z');
+  assert.ok(p.x - .45 > 5 && p.x + .45 < 55, 'player radius clears both vertical carriageways');
+  assert.ok(p.z - .45 > h[1] + h[3] / 2, 'player radius clears the Welcome facade');
+  assert.ok(p.z + .45 < 60 - 10 / 2, 'player radius remains outside the z=60 carriageway');
+  assert.match(city, /const WELCOME_SITE = Object\.freeze\(\{ x: 15, z: 42, w: 13, d: 12, entranceZ: 51\.2 \}\)/);
+  assert.match(city, /welcome: \[WELCOME_SITE\.x, WELCOME_SITE\.z, WELCOME_SITE\.w, WELCOME_SITE\.d, 10\]/);
+  assert.match(city, /bldg\(WX, WZ, WW, WD, 10,/);
+  assert.match(city, /groundPatch\(WX - WW \/ 2, welcomeFront, WX \+ WW \/ 2, WELCOME_SITE\.entranceZ \+ \.8,/);
+  assert.equal(sandbox.safeSpawnForLocation('bank'), null);
+  assert.match(world, /safeSpawnForLocation\(at\)/);
+});
+
 test('world entry uses Welcome normally, preserves admin dev-map spawn, and keeps jailed players in cells', () => {
   const sandbox = { G: { preso: 0, cidade: { prov: 'Luanda' } }, ACTIVE_PROVINCE: 'Luanda', isProvincePlayable: () => false };
   vm.createContext(sandbox);
@@ -235,7 +261,7 @@ test('world entry uses Welcome normally, preserves admin dev-map spawn, and keep
   assert.equal(sandbox.entrySpawnLocation(), 'cela');
   assert.match(ui, /if \(G && G\.vivo && typeof migrateStartingState === 'function'\) migrateStartingState\(\)/);
   assert.match(ui, /const spawnAt = entrySpawnLocation\(\)/);
-  assert.match(city, /welcome: \{ x: 5, z: 53\.2, ico: '👋', n: 'Welcome · Centro da Comunidade'/);
+  assert.match(city, /welcome: \{ x: WELCOME_SITE\.x, z: WELCOME_SITE\.entranceZ, ico: '👋', n: 'Welcome · Centro da Comunidade'/);
   assert.match(ui, /PANELS\.abrigo = \{ ico: '⛪', t: 'Abrigo da Missão'/);
   assert.match(interiors, /sceneId = id === 'abrigo' \? 'casa' : id/);
   assert.match(interiors, /const IV_IDS = \['casa', 'abrigo'/);

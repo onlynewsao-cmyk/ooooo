@@ -1,7 +1,7 @@
 /* =========================================================
    PRÓXIMA ENCARNAÇÃO — Telemóvel (smartphone moderno)
    ========================================================= */
-let chatKey = null, kambaProf = null, phoneHist = [];
+let chatKey = null, kambaProf = null, phoneHist = [], phoneRecentViews = [];
 let phonePage = 0, phoneLastApp = null, phoneNavDir = 1, phoneGesture = null, phoneSearchQuery = '';
 
 const WALLS = [
@@ -41,6 +41,24 @@ const APPS = [
 ];
 // Atalhos usados com mais frequência aparecem primeiro; apps menos comuns ficam depois.
 const PHONE_APP_ORDER = ['yango', 'tupuca', 'banco', 'loja', 'mapa', 'musica', 'noticias', 'tempo', 'imoveis', 'emprego', 'investir', 'kuia', 'aulas', 'saude', 'jogos', 'galeria', 'kamba', 'ia', 'vida', 'diario', 'definicoes'];
+const PHONE_MODEL_INFO = Object.freeze({
+  0: { slug: 'sem-tel', name: 'Sem telemóvel', system: '—', family: 'none' },
+  1: { slug: 'tijolinho', name: 'Tijolinho 105', system: 'DarkCell 105', family: 'classic' },
+  2: { slug: 'faisca', name: 'Faísca 30', system: 'Faísca UI', family: 'android' },
+  3: { slug: 'nova-s25', name: 'Nova S25 Ultra', system: 'Nova One UI', family: 'premium' },
+  4: { slug: 'lumi-17', name: 'Lumi 17 Pro Max', system: 'Lumi OS', family: 'ios' },
+  5: { slug: 'nova-dobra', name: 'Nova Dobra 7', system: 'Dobra UI', family: 'fold' },
+});
+const PHONE_MODEL_APP_ORDER = Object.freeze({
+  2: PHONE_APP_ORDER,
+  3: ['banco', 'investir', 'emprego', 'mapa', 'noticias', 'tempo', 'yango', 'tupuca', 'loja', 'imoveis', 'aulas', 'bwe', 'camara', 'kuia', 'musica', 'saude', 'jogos', 'galeria', 'darkcell', 'calc', 'relogio', 'notas', 'lanterna', 'comunidade', 'diaadia', 'unis', 'turnos', 'tv', 'dapulop', 'kamba', 'ia', 'vida', 'diario', 'definicoes'],
+  4: ['aulas', 'banco', 'calc', 'darkcell', 'dapulop', 'definicoes', 'diaadia', 'emprego', 'galeria', 'imoveis', 'investir', 'jogos', 'kamba', 'kuia', 'lanterna', 'loja', 'mapa', 'musica', 'notas', 'noticias', 'relogio', 'saude', 'tempo', 'telefone', 'mensagens', 'bwe', 'camara', 'tupuca', 'yango', 'vida', 'diario', 'ia', 'comunidade', 'unis', 'turnos', 'tv'],
+  5: ['mapa', 'aulas', 'banco', 'investir', 'emprego', 'loja', 'imoveis', 'yango', 'tupuca', 'comunidade', 'diaadia', 'unis', 'turnos', 'tv', 'dapulop', 'noticias', 'tempo', 'saude', 'darkcell', 'calc', 'relogio', 'notas', 'lanterna', 'telefone', 'mensagens', 'bwe', 'camara', 'kuia', 'musica', 'jogos', 'galeria', 'kamba', 'ia', 'vida', 'diario', 'definicoes'],
+});
+function phoneModelInfo(level) {
+  const tel = Number.isInteger(level) ? level : (G && Number.isInteger(G.tel) ? G.tel : 2);
+  return PHONE_MODEL_INFO[tel] || PHONE_MODEL_INFO[2];
+}
 const PHONE_APP_SEARCH_TERMS = Object.freeze({
   telefone: 'chamada chamadas contactos ligação ligar', mensagens: 'sms conversa conversas chat texto',
   bwe: 'social rede publicações foto', camara: 'câmara camera selfie fotografia',
@@ -96,6 +114,7 @@ function openPhone() {
 }
 function closePhone() {
   if (!phoneApp) return;
+  if (typeof P2 !== 'undefined') P2.smsSearchAuthorized = false;
   if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true);
   if (typeof v7ResetView === 'function') v7ResetView();
   phoneApp = null; chatKey = null; phoneSearchQuery = ''; phonePage = 0; $('#phone').classList.add('hidden');
@@ -117,30 +136,51 @@ function phonePoseMode() {
   if (phoneApp === 'mensagens' && chatKey) return 'text';
   return 'phone';
 }
-function phoneHome() { if (!phoneApp) return; if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true); if (typeof v7ResetView === 'function') v7ResetView(); phoneNavDir = -1; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; phoneSearchQuery = ''; phonePage = 0; renderPhone(); }
-function phoneBack() { if (chatKey) { chatKey = null; phoneNavDir = -1; renderPhone(); return; } phoneHome(); }
+function phoneHome() { if (!phoneApp) return; if (typeof P2 !== 'undefined') P2.smsSearchAuthorized = false; if (typeof CAM7 !== 'undefined' && CAM7.recording && typeof cam7StopRecording === 'function') cam7StopRecording(true); if (typeof v7ResetView === 'function') v7ResetView(); phoneNavDir = -1; phoneApp = G.tel === 0 ? 'semtel' : 'home'; chatKey = null; phoneSearchQuery = ''; phonePage = 0; renderPhone(); }
+function phoneBack() { if (phoneApp === 'recents') { phoneHome(); return; } if (chatKey) { chatKey = null; phoneNavDir = -1; renderPhone(); return; } phoneHome(); }
+function phoneShowRecents() {
+  if (!phoneApp || !G || G.tel !== 2) return;
+  if (APPS.some(a => a.id === phoneApp)) phoneRecentViews = [phoneApp, ...phoneRecentViews.filter(id => id !== phoneApp)].slice(0, 5);
+  phoneNavDir = 1; phoneApp = 'recents'; chatKey = null; renderPhone();
+}
+function phoneClearRecents() { phoneRecentViews = []; phoneHome(); }
 function unlockPhone() {
   const s = $('#phBody'); s.classList.add('unlocking');
   setTimeout(() => { phoneApp = 'home'; renderPhone(); }, G.tel >= 4 ? 420 : 220);
 }
 function phoneOpen(id) {
   const A = APPS.find(a => a.id === id);
-  if (!A) return toast('📱 Esta aplicação ainda não está disponível.');
-  if (G.tel < A.tel) return toast(A.tel >= 3 ? '✨ O Kamba IA só funciona em telemóveis topo de gama (Nova S25 Ultra ou superior).' : '📱 Esta app precisa de um smartphone. Compra um no Banco → Stand & Loja ou na Kitanda Online.');
-  if (A.adult && !(plus18() && adulto())) return toast('🔞 A app Kamba é só para maiores de 18 com a opção +18 ativa.');
+  if (!A) { toast('📱 Esta aplicação ainda não está disponível.'); return false; }
+  if (G.tel < A.tel) { toast(A.tel >= 3 ? '✨ O Kamba IA só funciona em telemóveis topo de gama (Nova S25 Ultra ou superior).' : '📱 Esta app precisa de um smartphone. Compra um no Banco → Stand & Loja ou na Kitanda Online.'); return false; }
+  if (A.adult && !(plus18() && adulto())) { toast('🔞 A app Kamba é só para maiores de 18 com a opção +18 ativa.'); return false; }
+  // phone2.js applies the data-plan gate only after the normal device and age checks.
+  if (typeof p2BeforePhoneOpen === 'function' && p2BeforePhoneOpen(id) === false) return false;
+  if (phoneApp !== id && APPS.some(a => a.id === phoneApp)) phoneRecentViews = [phoneApp, ...phoneRecentViews.filter(x => x !== phoneApp)].slice(0, 5);
   if (typeof CAM7 !== 'undefined' && CAM7.recording && id !== 'camara' && typeof cam7StopRecording === 'function') cam7StopRecording(true);
   if (id !== 'galeria' && typeof v7ResetView === 'function') v7ResetView();
   phoneNavDir = 1; phoneApp = id; chatKey = null;
   if (id === 'noticias') readNews();
   renderPhone();
+  // Fetch live news only inside a data-gated news/radio/TV session, never as idle background traffic.
+  if (['noticias', 'tv', 'musica'].includes(id) && typeof newsRefresh === 'function') newsRefresh(true);
+  return true;
+}
+function phoneOpenViaLauncher(id, ck) {
+  if (!G) return false;
+  if (!phoneApp) openPhone();
+  const opened = phoneOpen(id);
+  if (opened === false) return false;
+  if (ck && phoneApp === id) { chatKey = ck; renderPhone(); }
+  return true;
 }
 
 /* ---------------- RENDER ---------------- */
 function renderPhone(keep) {
   if (!phoneApp || !G) return;
   const ph = $('#ph'), b = $('#phBody'), st = b.scrollTop, previous = phoneLastApp;
-  const m = G.tel;
-  ph.className = 'ph m' + (m || 2);
+  const m = G.tel, model = phoneModelInfo(m);
+  ph.className = `ph m${m || 2} os-${model.slug}`;
+  ph.dataset.model = model.name; ph.dataset.system = model.system;
   b.classList.remove('unlocking', 'phone-enter-left', 'phone-enter-right', 'phone-enter-active');
   const wall = WALLS[G.wall || 0] || WALLS[0];
   const appView = !['home', 'lock', 'semtel'].includes(phoneApp);
@@ -198,16 +238,23 @@ function phoneSwipeStart(e) {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
   const rect = phoneBodyNode.getBoundingClientRect();
-  phoneGesture = { x: e.clientX, y: e.clientY, localX: e.clientX - rect.left, t: Date.now() };
+  phoneGesture = { x: e.clientX, y: e.clientY, localX: e.clientX - rect.left, localY: e.clientY - rect.top, width: rect.width, height: rect.height, t: Date.now() };
 }
 function phoneSwipeEnd(e) {
   if (!phoneGesture) return;
   const g = phoneGesture; phoneGesture = null;
-  const dx = e.clientX - g.x, dy = e.clientY - g.y;
-  if (Date.now() - g.t > 900 || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y, model = G ? G.tel : 2;
+  if (Date.now() - g.t > 900) return;
+  const horizontal = Math.abs(dx) >= 48 && Math.abs(dx) >= Math.abs(dy) * 1.25;
+  const verticalHome = dy <= -48 && Math.abs(dy) >= Math.abs(dx) * 1.25 && g.localY >= g.height - 120;
+  if (horizontal) {
+    if (phoneApp === 'home') phoneSetPage(phonePage + (dx < 0 ? 1 : -1));
+    else if ((dx > 0 && g.localX < 54) || (model === 5 && dx < 0 && g.localX > g.width - 54)) phoneBack();
+    else return;
+  } else if (verticalHome && model === 2) phoneShowRecents();
+  else if (verticalHome && model >= 3) phoneHome();
+  else return;
   phoneSwiped = true; setTimeout(() => { phoneSwiped = false; }, 400);
-  if (phoneApp === 'home') phoneSetPage(phonePage + (dx < 0 ? 1 : -1));
-  else if (dx > 0 && g.localX < 54) phoneBack();
 }
 const phoneBodyNode = document.getElementById('phBody');
 if (phoneBodyNode) {
@@ -220,36 +267,58 @@ if (phoneBodyNode) {
 const apHead = (t, sub, right) => `<div class="aphead"><button onclick="phoneBack()" aria-label="Voltar">‹</button><div style="flex:1;min-width:0"><h3>${t}</h3>${sub ? `<div class="apsub">${sub}</div>` : ''}</div>${right || ''}</div>`;
 const appIcon = a => `<button class="app ${appOk(a) ? '' : 'off'}" onclick="phoneOpen('${a.id}')"><i style="background:${a.bg}">${a.ico}${a.id === 'mensagens' && unread() ? `<span class="bd">${unread()}</span>` : ''}${!appOk(a) ? '<em>🔒</em>' : ''}</i><span>${a.t}</span></button>`;
 function phoneHomeResults() {
-  const searching = !!phoneNormalizeSearch(phoneSearchQuery);
-  const grid = searching ? phoneFilterApps(phoneSearchQuery) : APPS.filter(a => !a.dock).sort((a, b) => PHONE_APP_ORDER.indexOf(a.id) - PHONE_APP_ORDER.indexOf(b.id));
+  const searching = !!phoneNormalizeSearch(phoneSearchQuery), model = G ? G.tel : 2;
+  const order = (typeof PHONE_MODEL_APP_ORDER !== 'undefined' && PHONE_MODEL_APP_ORDER[model]) || PHONE_APP_ORDER;
+  const sortForModel = apps => apps.slice().sort((a, b) => {
+    const ai = order.indexOf(a.id), bi = order.indexOf(b.id);
+    return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
+  });
+  const grid = sortForModel(searching ? phoneFilterApps(phoneSearchQuery) : APPS.filter(a => !a.dock));
   if (searching && !grid.length) return `<div class="phsearch-meta" aria-live="polite">0 apps encontrados</div><div class="phsearch-empty" role="status"><span aria-hidden="true">⌕</span><b>Nenhum app encontrado</b><small>Experimenta outro nome, serviço ou categoria.</small></div>`;
-  const size = 12, pages = [];
+  const size = model === 3 ? 15 : (model === 4 || model === 5 ? 16 : 12), pages = [];
   for (let i = 0; i < grid.length; i += size) pages.push(grid.slice(i, i + size));
   const page = Math.max(0, Math.min(phonePage, pages.length - 1)); phonePage = page;
   const pager = `<div class="phhome-pager"><div class="phpages" style="transform:translateX(-${page * 100}%)">${pages.map((items, i) => `<section class="phpage" aria-label="Página ${i + 1} de ${pages.length}"><div class="phhome">${items.map(appIcon).join('')}</div></section>`).join('')}</div></div>`;
   const dots = pages.length > 1 ? `<div class="phdots" aria-label="Páginas de aplicações">${pages.map((_, i) => `<button class="phdot ${i === page ? 'on' : ''}" aria-label="Página ${i + 1}" aria-current="${i === page ? 'page' : 'false'}" onclick="phoneSetPage(${i})"></button>`).join('')}</div>` : '';
   return `${searching ? `<div class="phsearch-meta" aria-live="polite">${grid.length} ${grid.length === 1 ? 'app encontrado' : 'apps encontrados'}</div>` : ''}${pager}${dots}${!searching ? `<div class="dock">${APPS.filter(a => a.dock).map(appIcon).join('')}</div>` : ''}`;
 }
+function phoneSearchMarkup(placeholder) {
+  return `<div class="phsearch" role="search" aria-label="Procurar aplicações"><span class="phsearch-icon" aria-hidden="true">⌕</span><input id="phoneAppSearch" type="search" inputmode="search" enterkeyhint="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="${placeholder}" aria-label="Procurar aplicações" value="${esc(phoneSearchQuery)}" oninput="phoneSearchInput(this.value)" onkeydown="if(event.key==='Escape'&&this.value){event.preventDefault();phoneClearSearch()}"><button id="phoneSearchClear" class="phsearch-clear ${phoneSearchQuery ? '' : 'hidden'}" type="button" onclick="phoneClearSearch()" aria-label="Limpar pesquisa" title="Limpar pesquisa">×</button></div>`;
+}
+function phoneLauncherAction(id, ico, label) {
+  return `<button class="launcher-action" onclick="phoneOpen('${id}')"><span>${ico}</span><small>${label}</small></button>`;
+}
+function phoneLauncherView() {
+  const model = G.tel, w = weather(), inv = G.inv || { bodiva: 0, cripto: 0, dolar: 0 };
+  const name = esc((G.nome || '').split(' ')[0]), city = esc(G.cidade.mun);
+  const search = phoneSearchMarkup(model === 4 ? 'Pesquisar' : model === 5 ? 'Apps, contactos e mais' : 'Procurar apps');
+  const results = `<div id="phoneHomeResults">${phoneHomeResults()}</div>`;
+  const widgets = `<div class="widgets"><div class="widget"><div class="wt">${city}</div><div class="wbig">${w.temp}°</div><div class="ws">${w.ico} ${w.t}</div></div><div class="widget"><div class="wt">💳 Saldo</div><div class="wbig" style="font-size:20px;color:${G.dinheiro < 0 ? '#ff6b6b' : '#7ef0ad'}">${kzShort(G.dinheiro)}</div><div class="ws">🏦 ${kzShort(G.poupanca)}${inv.bodiva + inv.cripto + inv.dolar ? ' · 📈 ' + kzShort(inv.bodiva + inv.cripto + inv.dolar) : ''}</div></div></div>`;
+  if (model === 3) return `<div class="launcher-shell launcher-nova"><div class="launcher-brand"><div><small>NOVA ONE UI · 5G</small><b>Olá, ${name}</b></div><span class="nova-weather">${w.ico} ${w.temp}°</span></div><div class="nova-brief"><div><small>SALDO DISPONÍVEL</small><b>${kzShort(G.dinheiro)}</b><span>🏦 ${kzShort(G.poupanca)} em poupanças</span></div><div class="nova-city"><small>AGORA EM</small><b>${city}</b><span>${w.ico} ${w.t}</span></div></div><div class="launcher-actions">${phoneLauncherAction('ia', '✨', 'Kamba IA')}${phoneLauncherAction('investir', '📈', 'Invest AO')}${phoneLauncherAction('mapa', '🗺️', 'Angola')}</div>${search}${results}</div>`;
+  if (model === 4) return `<div class="launcher-shell launcher-lumi"><div class="lumi-top"><div class="lumi-clock"><small>${DIAS[new Date().getDay()]}</small><b>${nowTxt()}</b><span>${city}</span></div><div class="lumi-weather"><span>${w.ico}</span><b>${w.temp}°</b><small>${w.t}</small></div></div>${widgets}${results}${search}</div>`;
+  if (model === 5) return `<div class="launcher-shell launcher-fold"><div class="fold-top"><div><small>NOVA DOBRA 7 · MULTITAREFA</small><b>Espaço de trabalho</b></div><span class="fold-state">◫ Aberto</span></div><div class="fold-widgets"><div class="fold-card"><small>LOCALIZAÇÃO</small><b>${city}</b><span>${w.ico} ${w.temp}° · ${w.t}</span></div><div class="fold-card"><small>CARTEIRA</small><b>${kzShort(G.dinheiro)}</b><span>🏦 ${kzShort(G.poupanca)} poupados</span></div></div><div class="launcher-actions fold-actions">${phoneLauncherAction('mapa', '🗺️', 'Mapa')}${phoneLauncherAction('banco', '🏦', 'Banco')}${phoneLauncherAction('aulas', '🎓', 'Estudo')}</div>${search}${results}</div>`;
+  return `<div class="launcher-shell launcher-faisca"><div class="launcher-brand"><span class="faisca-mark">✦</span><div><small>FAÍSCA UI · 4G</small><b>Olá, ${name}</b></div><span class="model-clock">${nowTxt()}</span></div>${widgets}<div class="launcher-actions">${phoneLauncherAction('banco', '🏦', 'Banco')}${phoneLauncherAction('yango', '🚕', 'Kandonga')}${phoneLauncherAction('mapa', '🗺️', 'Angola')}</div>${search}${results}</div>`;
+}
+
 const PHONE_VIEWS = {
-  semtel: () => `<div class="lockc" style="padding-top:70px"><div style="font-size:64px">📵</div><h3 style="margin:10px 0 6px">Não tens telemóvel</h3><p style="color:#bbb;font-size:13px;line-height:1.5">Compra um Tijolinho, um Faísca ou um Lumi no<br><b>Banco → Stand & Loja</b>.</p>
+  semtel: () => `<div class="lockc" style="padding-top:70px"><div style="font-size:64px">📵</div><h3 style="margin:10px 0 6px">Não tens telemóvel</h3><p style="color:#bbb;font-size:13px;line-height:1.5">Escolhe um Tijolinho, Faísca, Nova S25, Lumi ou Nova Dobra no<br><b>Banco → Stand & Loja</b>.</p>
     <button class="pbtn" onclick="closePhone();openPanel('shopping','loja')">🛒 Ir à loja</button></div>
     <div class="phhome" style="margin-top:20px">${APPS.filter(a => a.tel === 0).map(appIcon).join('')}</div>`,
 
   lock: () => {
     const w = weather(), ntf = (G.inbox || []).filter(x => !x.lida).slice(0, 3);
-    return `<div class="lockc"><div class="lkdate">${dateTxt()}</div><div class="lktime">${nowTxt()}</div>
+    return `<div class="lockc"><div class="lock-device">${phoneModelInfo(G.tel).name} · ${phoneModelInfo(G.tel).system}</div><div class="lkdate">${dateTxt()}</div><div class="lktime">${nowTxt()}</div>
       <div class="lkw">${w.ico} ${w.temp}° · ${G.cidade.mun}</div>
       <div class="ntfs">${ntf.map(n => `<div class="ntf"><div class="ni">${n.ico}</div><div style="min-width:0"><b>${esc(n.de)}</b><span>${esc(n.txt)}</span></div><small>agora</small></div>`).join('') || '<div class="ntf" style="justify-content:center;opacity:.7">Sem notificações novas</div>'}</div>
       <button class="unlock" onclick="unlockPhone()">${G.tel >= 4 ? '<span class="faceid">⌾</span> Face ID · toca para abrir' : '🔓 Toca para desbloquear'}</button></div>`;
   },
 
-  home: () => {
-    const w = weather(), inv = G.inv || { bodiva: 0, cripto: 0, dolar: 0 };
-    return `<div class="widgets">
-        <div class="widget"><div class="wt">${G.cidade.mun}</div><div class="wbig">${w.temp}°</div><div class="ws">${w.ico} ${w.t}</div></div>
-        <div class="widget"><div class="wt">💳 Saldo</div><div class="wbig" style="font-size:20px;color:${G.dinheiro < 0 ? '#ff6b6b' : '#7ef0ad'}">${kzShort(G.dinheiro)}</div><div class="ws">🏦 ${kzShort(G.poupanca)}${inv.bodiva + inv.cripto + inv.dolar ? ' · 📈 ' + kzShort(inv.bodiva + inv.cripto + inv.dolar) : ''}</div></div>
-      </div><div class="phsearch" role="search" aria-label="Procurar aplicações"><span class="phsearch-icon" aria-hidden="true">⌕</span><input id="phoneAppSearch" type="search" inputmode="search" enterkeyhint="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Procurar apps" aria-label="Procurar aplicações" value="${esc(phoneSearchQuery)}" oninput="phoneSearchInput(this.value)" onkeydown="if(event.key==='Escape'&&this.value){event.preventDefault();phoneClearSearch()}"><button id="phoneSearchClear" class="phsearch-clear ${phoneSearchQuery ? '' : 'hidden'}" type="button" onclick="phoneClearSearch()" aria-label="Limpar pesquisa" title="Limpar pesquisa">×</button></div><div id="phoneHomeResults">${phoneHomeResults()}</div>`;
+  recents: () => {
+    const recent = phoneRecentViews.map(id => APPS.find(a => a.id === id)).filter(Boolean);
+    return `<div class="recent-shell"><div class="recent-header"><div><small>FAÍSCA UI</small><h2>Aplicações recentes</h2></div><span>▢</span></div><div class="recent-list">${recent.map(a => `<button class="recent-card" onclick="phoneOpen('${a.id}')"><span class="recent-icon" style="background:${a.bg}">${a.ico}</span><span><b>${a.t}</b><small>Toca para retomar</small></span><i>›</i></button>`).join('') || '<div class="phsearch-empty" role="status"><b>Sem aplicações recentes</b><small>As apps que abrires vão aparecer aqui.</small></div>'}</div><button class="recent-clear" onclick="phoneClearRecents()">Limpar recentes</button></div>`;
   },
+
+  home: () => phoneLauncherView(),
 
   telefone: () => phoneContactsView(),
 
@@ -383,20 +452,20 @@ const PHONE_VIEWS = {
   },
   diario: () => apHead('Diário') + diarioUI(),
 
-  definicoes: () => apHead('Definições') + `<div class="widget">👤 <b>${esc(USER.nome)}</b><br>✉️ ${esc(USER.email)}<br>${Acc.online ? '🟢 Guardado no servidor' : '💾 Guardado neste navegador'}<br>📱 Modelo: <b>${TEL_NOME[G.tel]}</b><br>🔞 Conteúdo +18: <b>${plus18() ? 'Ativo' : 'Desativado'}</b></div>`
+  definicoes: () => apHead('Definições') + `<div class="widget">👤 <b>${esc(USER.nome)}</b><br>✉️ ${esc(USER.email)}<br>${Acc.online ? '🟢 Guardado no servidor' : '💾 Guardado neste navegador'}<br>📱 Modelo: <b>${TEL_NOME[G.tel]}</b><br>🧭 Sistema: <b>${phoneModelInfo(G.tel).system}</b><br>🔞 Conteúdo +18: <b>${plus18() ? 'Ativo' : 'Desativado'}</b></div>`
     + (G.tel >= 2 ? `<div class="apsec">Fundo de ecrã</div><div class="walls">${WALLS.map((w, i) => `<button class="${(G.wall || 0) === i ? 'on' : ''}" style="background:${w.css}" onclick="G.wall=${i};save();renderPhone(true)" title="${w.t}"></button>`).join('')}</div>` : '')
     + `<div class="list" style="margin-top:12px">${btnItem('🔞', plus18() ? 'Desativar conteúdo +18' : 'Ativar conteúdo +18', 'Confirmo que tenho 18 anos ou mais', '', 'toggle18()')}${btnItem('❓', 'Como jogar', '', '', 'closePhone();showHelp()')}${btnItem('★', 'Créditos', '', '', 'closePhone();showCredits()')}${btnItem('🚪', 'Terminar sessão', 'A vida fica guardada', '', 'closePhone();doLogout()')}</div>`,
 };
 
 /* ---------------- NOKIA (telemóvel básico) ---------------- */
 function nokiaScreen() {
-  const it = (t, f) => `<button class="nk" onclick="${f}">${t}</button>`;
+  const it = (t, f, n = '') => `<button class="nk" onclick="${f}"><span>${n ? `<small>${n}</small>` : ''}${t}</span><b>›</b></button>`;
   const hd = t => `<div class="nkh">${t}</div>`;
   if (phoneApp === 'lock') return `<div class="nkl"><div class="nkt">${nowTxt()}</div><div>DarkCell · ${G.cidade.mun}</div>${unread() ? `<div style="margin-top:14px">✉ ${unread()} mensagem(ns) nova(s)</div>` : ''}<div class="nkm">Toca em <b>Menu</b> para desbloquear</div></div>`;
-  if (phoneApp === 'home') return hd('Menu') + it('📇 Contactos', "phoneApp='telefone';renderPhone()") + it(`✉ Mensagens${unread() ? ' (' + unread() + ')' : ''}`, "phoneApp='mensagens';renderPhone()") + it('💰 DarkCell Money', "phoneApp='nkmoney';renderPhone()") + it('📻 Rádio FM', 'listenMusic()') + it('🐍 Cobrinha', "playGame('cobra')") + it('📊 A minha vida', "phoneApp='nkvida';renderPhone()") + it('⚙ Definições', "phoneApp='definicoes';renderPhone()");
+  if (phoneApp === 'home') return `<div class="nkbrand"><b>DARKCELL</b><span>105 · GSM</span></div>` + hd('Menu') + it('📇 Contactos', "phoneOpenViaLauncher('telefone')", '1') + it(`✉ Mensagens${unread() ? ' (' + unread() + ')' : ''}`, "phoneOpenViaLauncher('mensagens')", '2') + it('💰 DarkCell Money', "phoneApp='nkmoney';renderPhone()", '3') + it('📻 Rádio FM', 'listenMusic()', '4') + it('🐍 Cobrinha', "playGame('cobra')", '5') + it('📊 A minha vida', "phoneApp='nkvida';renderPhone()", '6') + it('⚙ Definições', "phoneOpenViaLauncher('definicoes')", '7');
   if (phoneApp === 'telefone') {
     const players = smsSavedContacts(), threads = smsThreads().filter(j => !smsContactSaved(j.num));
-    return hd('Contactos') + contacts().map(c => `<div class="nkr"><span>${esc(c.nome.split(' ')[0])}</span>${c.call ? `<button onclick="callPerson('${c.key}')" title="Conversa simulada por texto">Texto</button>` : ''}<button onclick="phoneApp='mensagens';chatKey='${c.key}';renderPhone()">Msg.</button></div>`).join('')
+    return hd('Contactos') + contacts().map(c => `<div class="nkr"><span>${esc(c.nome.split(' ')[0])}</span>${c.call ? `<button onclick="callPerson('${c.key}')" title="Conversa simulada por texto">Texto</button>` : ''}<button onclick="phoneOpenViaLauncher('mensagens','${c.key}')">Msg.</button></div>`).join('')
       + (players.length ? hd('Jogadores guardados') : '') + players.map(j => `<div class="nkr"><span>${esc(j.nome.split(' ')[0])}</span><button onclick="smsNovoPara('${j.num}')">SMS</button></div>`).join('')
       + (threads.length ? hd('Conversas') : '') + threads.map(j => `<div class="nkr"><span>${esc(j.nome.split(' ')[0])}</span><button onclick="smsSaveContact('${j.num}')">＋</button><button onclick="smsNovoPara('${j.num}')">SMS</button></div>`).join('')
       + it('＋ Adicionar jogador', 'smsNovo()');
@@ -420,14 +489,28 @@ function nokiaScreen() {
   if (phoneApp === 'nksms') {
     const num = window.SMS_PARA || '', nome = (G.telNomes || {})[num] || fmtTel(num);
     return hd('SMS para ' + esc(nome)) + `<div style="padding:8px"><input id="nkSmsIn" maxlength="140" placeholder="Escreve o SMS…" style="width:100%;padding:9px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;box-sizing:border-box"></div>`
-      + it('📤 Enviar SMS', 'smsSendNokia()') + it('‹ Voltar', "phoneApp='telefone';renderPhone()");
+      + it('📤 Enviar SMS', 'smsSendNokia()') + it('‹ Voltar', "phoneOpenViaLauncher('telefone')");
   }
   if (phoneApp === 'nkmoney') return hd('DarkCell Money') + `<div class="nkmsg">Saldo: <b>${kz(G.dinheiro)}</b></div>` + (G.mae.vivo ? it('Enviar dinheiro à mãe', "helpParent('mae')") : '') + (G.pai.vivo ? it('Enviar dinheiro ao pai', "helpParent('pai')") : '');
   if (phoneApp === 'nkvida') return hd(esc(G.nome)) + Object.keys(LABEL).map(k => `<div class="nkr"><span>${LABEL[k]}</span><b>${G.stats[k]}</b></div>`).join('');
-  if (phoneApp === 'definicoes') return hd('Definições') + it(plus18() ? '+18: Ligado' : '+18: Desligado', 'toggle18()') + it('Créditos', 'closePhone();showCredits()') + it('Terminar sessão', 'closePhone();doLogout()');
+  if (phoneApp === 'definicoes') return hd('Definições') + `<div class="nkmsg">📱 Tijolinho 105 · DarkCell 105</div>` + it(plus18() ? '+18: Ligado' : '+18: Desligado', 'toggle18()') + it('Créditos', 'closePhone();showCredits()') + it('Terminar sessão', 'closePhone();doLogout()');
   return hd('...');
 }
-function nokiaKey(k) { if (k === 'menu') { phoneApp = 'home'; renderPhone(); } else if (k === 'back') { if (phoneApp === 'home' || phoneApp === 'lock') closePhone(); else { phoneApp = 'home'; renderPhone(); } } }
+function nokiaKey(k) { if (k === 'menu') phoneHome(); else if (k === 'back') { if (phoneApp === 'home' || phoneApp === 'lock') closePhone(); else phoneHome(); } }
+function nokiaDigit(value) {
+  if (!G || G.tel !== 1) return;
+  const inputId = phoneApp === 'nknovo' ? 'smsNum' : phoneApp === 'nksms' ? 'nkSmsIn' : '';
+  const input = inputId && document.getElementById(inputId);
+  if (input) { const limit = Number(input.maxLength) > 0 ? Number(input.maxLength) : 140; input.value = ((input.value || '') + value).slice(0, limit); input.dispatchEvent(new Event('input', { bubbles: true })); return; }
+  if (phoneApp !== 'home') return;
+  const routes = {
+    '1': () => phoneOpenViaLauncher('telefone'), '2': () => phoneOpenViaLauncher('mensagens'),
+    '3': () => { phoneApp = 'nkmoney'; renderPhone(); }, '4': () => listenMusic(),
+    '5': () => playGame('cobra'), '6': () => { phoneApp = 'nkvida'; renderPhone(); },
+    '7': () => phoneOpenViaLauncher('definicoes'),
+  };
+  if (routes[value]) routes[value]();
+}
 
 /* ---------------- DARKCELL: número próprio e SMS entre jogadores ---------------- */
 const fmtTel = n => !n ? '' : String(n).replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
@@ -503,6 +586,13 @@ function smsRemoveContact(num) {
 function smsNovo() {
   if (G.tel < 1) return toast('📵 Não tens telemóvel.');
   if (typeof Acc === 'undefined' || !Acc.online) return toast('📶 SMS entre jogadores precisa de internet (modo online).');
+  // If launched from Contacts, route through Fala Já's gate. Inside the app its entry was already gated.
+  let messagesAccess = G.tel >= 2 && phoneApp === 'mensagens';
+  if (G.tel >= 2 && !messagesAccess && typeof p2BeforePhoneOpen === 'function') {
+    if (!p2BeforePhoneOpen('mensagens')) return;
+    messagesAccess = true;
+  }
+  if (G.tel >= 2 && typeof P2 !== 'undefined') P2.smsSearchAuthorized = messagesAccess;
   window.SMS_BUSCA = null;
   phoneApp = G.tel === 1 ? 'nknovo' : 'smsnovo'; renderPhone();
   setTimeout(() => { const i = document.getElementById('smsNum'); if (i) i.focus(); }, 80);
@@ -524,19 +614,18 @@ function smsAddFalar() {
   const b = window.SMS_BUSCA; if (!b || !b.num) return;
   smsSaveContact(b.num, b.nome, true);
   window.SMS_BUSCA = null;
-  if (G.tel === 1) { window.SMS_PARA = b.num; phoneApp = 'nksms'; }
-  else { phoneApp = 'mensagens'; chatKey = 'p' + b.num; }
-  renderPhone();
+  if (G.tel === 1) { window.SMS_PARA = b.num; phoneApp = 'nksms'; renderPhone(); }
+  else phoneOpenViaLauncher('mensagens', 'p' + b.num);
 }
 function smsNovoPara(num) {   // abrir conversa com um jogador (sem prompt)
   if (G.tel === 1) { window.SMS_PARA = num; phoneApp = 'nksms'; renderPhone(); return; }
-  phoneApp = 'mensagens'; chatKey = 'p' + num; renderPhone();
+  return phoneOpenViaLauncher('mensagens', 'p' + num);
 }
 function smsSendNokia() {
   const inp = document.getElementById('nkSmsIn'); const num = window.SMS_PARA;
   const txt = (inp && inp.value || '').trim(); if (!txt || !num) return;
   const nome = (G.telNomes || {})[num] || fmtTel(num);
-  smsSendTxt(num, txt).then(ok => { if (ok) { toast(`💬 SMS enviado a ${nome}.`); phoneApp = 'mensagens'; renderPhone(); } });
+  smsSendTxt(num, txt).then(ok => { if (ok) { toast(`💬 SMS enviado a ${nome}.`); phoneOpenViaLauncher('mensagens'); } });
 }
 async function smsSendTxt(num, txt) {
   if (G.tel < 1) { toast('📵 Não tens telemóvel.'); return false; }
@@ -579,7 +668,7 @@ function contacts() {
 }
 function phoneContactsView() {
   const family = contacts(), players = smsSavedContacts(), threads = smsThreads().filter(x => !smsContactSaved(x.num));
-  const familyRows = family.map(c => `<div class="crow"><div class="cav">${c.ico}</div><div class="cinfo"><b>${esc(c.nome)}</b><span>${c.label}${c.rel != null ? ` · ❤️ ${c.rel}` : ''}</span></div><div class="cbtns"><button onclick="callPerson('${c.key}')" title="Chamada simulada por texto">📝</button><button onclick="phoneApp='mensagens';chatKey='${c.key}';renderPhone()" title="Mensagem de texto">💬</button></div></div>`).join('');
+  const familyRows = family.map(c => `<div class="crow"><div class="cav">${c.ico}</div><div class="cinfo"><b>${esc(c.nome)}</b><span>${c.label}${c.rel != null ? ` · ❤️ ${c.rel}` : ''}</span></div><div class="cbtns"><button onclick="callPerson('${c.key}')" title="Chamada simulada por texto">📝</button><button onclick="phoneOpenViaLauncher('mensagens','${c.key}')" title="Mensagem de texto">💬</button></div></div>`).join('');
   const playerRows = players.map(c => `<div class="crow"><div class="cav">📶</div><div class="cinfo"><b>${esc(c.nome)}</b><span>Jogador · DarkCell ${fmtTel(c.num)}</span></div><div class="cbtns"><button onclick="p2TextCall('p${c.num}')" title="Conversa simulada por texto">📝</button><button onclick="smsNovoPara('${c.num}')" title="Enviar mensagem de texto">💬</button><button onclick="smsRemoveContact('${c.num}')" title="Remover contacto">✕</button></div></div>`).join('');
   const threadRows = threads.map(c => `<div class="crow"><div class="cav">📶</div><div class="cinfo"><b>${esc(c.nome)}</b><span>Conversa · ${fmtTel(c.num)}</span></div><div class="cbtns"><button onclick="smsSaveContact('${c.num}')" title="Guardar contacto">＋</button><button onclick="smsNovoPara('${c.num}')" title="Abrir mensagens">💬</button></div></div>`).join('');
   return apHead('Contactos', 'Interacções apenas por texto') + `<div class="apsec">Família e amigos</div><div class="clist">${familyRows || '<p class="apnote">Ainda não há contactos pessoais.</p>'}<div class="crow"><div class="cav" style="background:#c8102e">🚑</div><div class="cinfo"><b>Emergência 112</b><span>Pedido de ajuda simulado por texto</span></div><div class="cbtns"><button onclick="runAtiv('medico')" title="Pedir ajuda">💬</button></div></div></div><div class="apsec">Jogadores guardados (${players.length})</div><div class="clist">${playerRows || '<p class="apnote">Ainda não guardaste jogadores. Adiciona um número ou guarda alguém numa conversa.</p>'}</div>${threads.length ? `<div class="apsec">Conversas não guardadas</div><div class="clist">${threadRows}</div>` : ''}<button class="pbtn" onclick="smsNovo()">＋ Adicionar jogador</button><p class="apnote">As chamadas são apenas conversas simuladas por mensagens. Não há áudio nem microfone.</p>`;
@@ -614,7 +703,7 @@ function callPerson(k) {
     phoneTextCallInbox(k, p, reply); save();
     doAct(0, () => { p.rel = clamp(p.rel + R(6, 12)); return `📝 Iniciaste uma conversa simulada por texto com ${p.nome.split(' ')[0]} — sem áudio. ${pick(['Trocaram mensagens sobre as novidades.', 'Riram-se bwé ao trocar mensagens.', 'Contaram as novidades todas por texto.'])} ` + fx({ felicidade: R(2, 5), karma: 1 }); }, 'think');
   }
-  phoneApp = 'mensagens'; chatKey = k; phoneNavDir = 1; renderPhone();
+  phoneOpenViaLauncher('mensagens', k);
 }
 function chatView(k) {
   if (k && k[0] === 'p') return smsThread(k.slice(1));

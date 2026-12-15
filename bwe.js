@@ -130,7 +130,8 @@ function bweLiveHTML() {
   };
   const _phoneOpenBwe = phoneOpen;
   phoneOpen = function (id) {
-    _phoneOpenBwe.apply(this, arguments);
-    if (id === 'bwe') bweRefresh();
+    const opened = _phoneOpenBwe.apply(this, arguments);
+    if (opened !== false && id === 'bwe') bweRefresh();
+    return opened;
   };
 }

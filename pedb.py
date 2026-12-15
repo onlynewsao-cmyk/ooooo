@@ -9,6 +9,7 @@ O resto do servidor continua a escrever SQL ao estilo SQLite ( ? , INSERT OR REP
 aqui é traduzido automaticamente para PostgreSQL ou MongoDB. Ligações reutilizadas num pool por processo.
 """
 import os, re, sqlite3, threading, time
+from contextlib import contextmanager
 
 URL = (os.environ.get('DATABASE_URL') or os.environ.get('POSTGRES_URI') or '').strip()
 PG = URL.startswith(('postgres://', 'postgresql://'))
@@ -279,6 +280,58 @@ def connect(sqlite_path):
     c.row_factory = sqlite3.Row
     c.execute('PRAGMA synchronous=NORMAL')
     return c
+
+
+@contextmanager
+def home_lock(conn, uids):
+    """Serializa mutações de mobília por conta, incluindo nós que partilham a BD.
+
+    SQLite usa o bloqueio de escrita do ficheiro, PostgreSQL usa advisory locks por
+    utilizador e MongoDB usa leases atómicas. No Mongo a rota de transferência mantém
+    também um journal persistente, para poder repetir uma entrega após um reinício.
+    """
+    ids = sorted({int(x) for x in (uids or []) if str(x).isdigit()})
+    if MONGO:
+        token = f'{os.getpid()}:{threading.get_ident()}:{os.urandom(12).hex()}'
+        held = []
+        deadline = time.time() + 20
+        lease = 120
+        try:
+            for uid in ids:
+                key = f'home:{uid}'
+                while True:
+                    now = time.time()
+                    if now >= deadline:
+                        raise RuntimeError('A casa está a ser actualizada noutro pedido. Tenta outra vez.')
+                    try:
+                        doc = _MDB.home_locks.find_one_and_update(
+                            {'_id': key, '$or': [{'expires': {'$lte': now}}, {'owner': token}]},
+                            {'$set': {'owner': token, 'expires': now + lease}},
+                            upsert=True, return_document=pymongo.ReturnDocument.AFTER)
+                        if doc and doc.get('owner') == token:
+                            held.append(key)
+                            break
+                    except DuplicateKeyError:  # outro nó ganhou a criação do mesmo lock
+                        pass
+                    time.sleep(.025)
+            yield
+        finally:
+            for key in reversed(held):
+                try:
+                    _MDB.home_locks.delete_one({'_id': key, 'owner': token})
+                except Exception:
+                    pass
+        return
+    if PG:
+        # O namespace 4243 evita colisões com advisory locks de outras funcionalidades.
+        for uid in ids:
+            conn.execute('SELECT pg_advisory_xact_lock(?)', (4_243_000_000_000 + uid,))
+        yield
+        return
+    # A transacção começa antes de ler o save: evita o padrão read-modify-write
+    # concorrente em SQLite, que de outra forma permitiria duas transferências iguais.
+    conn.execute('BEGIN IMMEDIATE')
+    yield
 
 
 def init_schema(sqlite_path):

@@ -9,6 +9,8 @@ let newsLastPub = 0;
 
 async function newsRefresh(force) {
   if (typeof Acc === 'undefined' || !Acc.online) return;
+  // Real news is pulled only while a metered news or live broadcast app is open.
+  if (typeof phoneApp === 'undefined' || !['noticias', 'tv', 'musica'].includes(phoneApp)) return;
   const now = Date.now();
   if (!force && now - NEWS.ts < 110000) return;
   NEWS.ts = now;
@@ -20,12 +22,15 @@ async function newsRefresh(force) {
     NEWS.items = (d.items || []).slice().reverse();          // mais recentes primeiro
     NEWS.top = d.top || []; NEWS.fam = d.fam || [];
     NEWS.deds = (d.deds || []).slice().reverse();
+    if (phoneApp && ['noticias', 'tv', 'musica'].includes(phoneApp) && typeof renderPhone === 'function') renderPhone(true);
   } catch (e) { }
 }
 setInterval(() => { try { newsRefresh(); } catch (e) { } }, 120000);
 addEventListener('load', () => setTimeout(() => newsRefresh(true), 5000));
 
 function newsPub(txt) {
+  // Automatic milestones are a cloud/game event channel, not a phone-app read; they do not debit DarkCell.
+  // Only newsRefresh pulls the live feed, and that pull is gated to Notícias, TV, or Rádio.
   if (typeof Acc === 'undefined' || !Acc.online || !Acc.token) return;
   const now = Date.now();
   if (now - newsLastPub < 300000) return;                    // 1 notícia a cada 5 min por jogador

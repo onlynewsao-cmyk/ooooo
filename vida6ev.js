@@ -110,7 +110,7 @@ function v6RT() {
 /* =========================================================
    EVENTOS ANUAIS (entram no sorteio do +1 ANO)
    ========================================================= */
-const V6_EVT = ['Fatura da ENDE', 'O senhorio quer aumentar a renda', 'O táxi subiu', 'O arroz subiu outra vez', 'O gerador avariou', 'Campanha do BI no bairro', 'O processo não anda', 'Operação Stop', 'Carta da AGT', 'Registo de nascimento', 'Multicaixa sem dinheiro', 'Febre do teu filho', 'Óbito na família', 'A família da província pede ajuda', 'O sobrinho vem estudar para a cidade', 'O primo quer um emprego', 'O filho quer telemóvel novo', 'Festa de finalistas', 'Abertura do ano letivo', 'Estudar em Portugal', 'A avó vem a Luanda ao hospital', 'Convite para padrinho/madrinha', 'Os pais precisam de cuidados', 'Salários em atraso', 'Sem descontos para o INSS', 'O agiota do bairro', 'Biscate de fim de semana', 'Aumento do salário mínimo', 'Final da Taça de Angola', 'Carnaval no bairro', 'Concerto da velha guarda', 'Dia de eleições', 'Corrida de São Silvestre', 'Excursão a Kalandula', 'Festa de kuduro no bairro'];
+const V6_EVT = ['Fatura da ENDE', 'O senhorio quer aumentar a renda', 'O táxi subiu', 'O arroz subiu outra vez', 'O gerador avariou', 'Campanha do BI no bairro', 'O processo não anda', 'Operação Stop', 'Carta da AGT', 'Registo de nascimento', 'Multicaixa sem dinheiro', 'Febre do teu filho', 'Óbito na família', 'A família da província pede ajuda', 'O sobrinho vem estudar para a cidade', 'O primo quer um emprego', 'O filho quer telemóvel novo', 'Festa de finalistas', 'Abertura do ano letivo', 'Estudar em Portugal', 'A avó vem a Luanda ao hospital', 'Convite para padrinho/madrinha', 'Os pais precisam de cuidados', 'Salários em atraso', 'Sem descontos para o INSS', 'O agiota do bairro', 'Biscate de fim de semana', 'Aumento do salário mínimo', 'Final da Taça de Angola', 'Carnaval no bairro', 'Concerto da velha guarda', 'Dia de eleições', 'Corrida de São Silvestre', 'Excursão a Kalandula', 'Festa de kuduro no bairro', 'Arrombamento em casa'];
 EVENTS.push(
   // ---- contas e dia a dia
   { ico: '💡', t: 'Fatura da ENDE', cond: () => v6Indep() && v6G().casa.luz === 'ende', txt: () => 'Chegou a fatura da luz: 85.000 Kz num só mês! A casa nem tem ar condicionado…', ch: [
@@ -278,6 +278,7 @@ EVENTS.push(
     ['Dançar na roda', '', () => fx({ felicidade: 5, saude: 1 })],
     ['Ir embora cedo', '', () => fx({ saude: 1 })],
   ] },
+  v6ArrombamentoEvent(),
 );
 
 /* =========================================================

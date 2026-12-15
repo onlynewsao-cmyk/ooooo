@@ -32,7 +32,7 @@ def main():
     check("interiors are not treated as street rooms", not server._mp_is_street("iv:banco@Luanda"))
     check("Luanda is recognized only from its room suffix", server._mp_is_luanda("rua@Luanda") and server._mp_is_luanda("iv:banco@Luanda") and not server._mp_is_luanda("rua@Benguela"))
     check("regular players normalized from any province receive Luanda rooms", server._mp_is_luanda(server._mp_room("rua@Moxico Leste")) and server._mp_is_luanda(server._mp_room("iv:banco@Benguela")))
-    check("valid Welcome-area coordinates pass multiplayer validation", server._mp_position("rua@Luanda", 5, 53.2) == (5.0, 53.2))
+    check("relocated Welcome entrance coordinates pass multiplayer validation", server._mp_position("rua@Luanda", 15, 51.2) == (15.0, 51.2))
     city_source = (ROOT / "city.js").read_text(encoding="utf-8")
     walk_match = re.search(r"const WALK = \[(.*?)\];", city_source, re.S)
     walk_rects = tuple(tuple(float(v) for v in match) for match in re.findall(

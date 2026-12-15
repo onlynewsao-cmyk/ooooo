@@ -6,7 +6,7 @@
 let DEV_ID = ''; try { DEV_ID = localStorage.getItem('pe3d_dev') || ''; if (!DEV_ID) { DEV_ID = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('pe3d_dev', DEV_ID); } } catch (e) { DEV_ID = 'x' + Math.random().toString(36).slice(2); }
 const Acc = (() => {
   const SK = 'pe3d_session_v2', UK = 'pe3d_users_v2';
-  let online = false, sess = null, saveTimer = null, pending = null, lastSent = 0, saveMs = 15000;
+  let online = false, sess = null, saveTimer = null, pending = null, lastSent = 0, saveMs = 15000, saveFlight = Promise.resolve();
   const ls = {
     get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
@@ -51,6 +51,79 @@ const Acc = (() => {
     if (!online) { save = ls.get(localKey(user.id, 's')); meta = ls.get(localKey(user.id, 'm')); }
     else { const c = ls.get(localKey('o' + user.id, 's')); if (!save && c) save = c; }
     return { user, save: save || null, meta: meta || { karmaBonus: 0, vidas: [] } };
+  }
+  function homeIds(value) { return Array.isArray(value) ? [...new Set(value.filter(x => typeof x === 'string'))] : []; }
+  function homeClone(value) { try { return JSON.parse(JSON.stringify(value)); } catch (e) { return null; } }
+  function homeStable(value) {
+    if (Array.isArray(value)) return '[' + value.map(homeStable).join(',') + ']';
+    if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + homeStable(value[k])).join(',') + '}';
+    return JSON.stringify(value);
+  }
+  function homeSame(a, b) { try { return homeStable(a) === homeStable(b); } catch (e) { return false; } }
+  function homeSaveSent(save) {
+    if (!save || typeof save !== 'object') return null;
+    const v6 = save.v6 && typeof save.v6 === 'object' ? save.v6 : {};
+    return { rev: Number(save.mpHomeRev) || 0, moveis: homeIds(save.moveis), stash: homeIds(save.moveisRoubo),
+      casa: homeClone(save.casa), imoveis: homeClone(Array.isArray(save.imoveis) ? save.imoveis : []),
+      v6casa: homeClone(v6.casa && typeof v6.casa === 'object' ? v6.casa : {}) };
+  }
+  function homeRebase(sent, current, server) {
+    const base = new Set(sent), live = new Set(current), out = homeIds(server), have = new Set(out);
+    for (const id of base) if (!live.has(id) && have.has(id)) { const i = out.indexOf(id); if (i >= 0) out.splice(i, 1); have.delete(id); }
+    for (const id of live) if (!base.has(id) && !have.has(id)) { out.push(id); have.add(id); }
+    return out;
+  }
+  function homeMergeObject(base, current, server) {
+    const out = server && typeof server === 'object' && !Array.isArray(server) ? (homeClone(server) || {}) : {};
+    const b = base && typeof base === 'object' && !Array.isArray(base) ? base : {};
+    const c = current && typeof current === 'object' && !Array.isArray(current) ? current : {};
+    for (const key of new Set([...Object.keys(b), ...Object.keys(c)])) {
+      const hadBase = Object.prototype.hasOwnProperty.call(b, key), hadCurrent = Object.prototype.hasOwnProperty.call(c, key);
+      if (hadBase !== hadCurrent || !homeSame(b[key], c[key])) {
+        if (hadCurrent) out[key] = homeClone(c[key]); else delete out[key];
+      }
+    }
+    return out;
+  }
+  function homeSaveAck(sent, response) {
+    if (!sent || !response || !response.home || typeof G === 'undefined' || !G) return;
+    const h = response.home, ackRev = Number(h.rev) || 0, curRev = Number(G.mpHomeRev) || 0;
+    if (ackRev < curRev) return; // uma resposta antiga não pode desfazer uma transferência mais recente
+    G.moveis = homeRebase(sent.moveis, homeIds(G.moveis), h.moveis);
+    G.moveisRoubo = homeRebase(sent.stash, homeIds(G.moveisRoubo), h.stash);
+    if (Array.isArray(G.imoveis)) G.imoveis = homeSame(sent.imoveis, G.imoveis) ? (homeClone(h.imoveis) || []) : G.imoveis;
+    else if (sent.imoveis.length === 0) G.imoveis = homeClone(h.imoveis) || [];
+    G.casa = homeMergeObject(sent.casa, G.casa, h.casa);
+    if (h.v6Casa && typeof h.v6Casa === 'object') {
+      G.v6 = G.v6 && typeof G.v6 === 'object' ? G.v6 : {};
+      G.v6.casa = homeMergeObject(sent.v6casa, G.v6.casa, h.v6Casa);
+    }
+    G.mpHomeRev = ackRev;
+    if (typeof MP !== 'undefined' && MP.homeStatus && Number(MP.homeStatus.owner) === Number(MP.me)) {
+      MP.homeStatus.moveis = homeIds(h.moveis);
+      MP.homeStatus.stash = homeIds(h.stash);
+      MP.homeStatus.rev = ackRev;
+      MP.homeStatus.security = Number(h.security) || 0;
+      MP.homeStatus.open = !!h.open;
+      MP.homeStatus.homeId = h.homeId || null;
+      MP.homeStatus.identity = h.identity || null;
+      MP.homeStatus.hasHome = !!h.hasHome;
+    }
+    const currentV6Casa = G.v6 && typeof G.v6 === 'object' && G.v6.casa && typeof G.v6.casa === 'object' ? G.v6.casa : {};
+    const needsHomeSave = !homeSame(homeIds(G.moveis), homeIds(h.moveis))
+      || !homeSame(homeIds(G.moveisRoubo), homeIds(h.stash))
+      || !homeSame(G.casa, h.casa)
+      || !homeSame(Array.isArray(G.imoveis) ? G.imoveis : [], Array.isArray(h.imoveis) ? h.imoveis : [])
+      || !homeSame(currentV6Casa, h.v6Casa || {});
+    if (needsHomeSave && typeof Acc !== 'undefined' && Acc && Acc.online && typeof Acc.persist === 'function') {
+      try { Acc.persist(G, typeof meta !== 'undefined' ? meta : undefined); } catch (e) { }
+    }
+  }
+  function sendSave(b) {
+    const sent = homeSaveSent(b && b.save);
+    const task = saveFlight.catch(() => { }).then(() => api('save', b)).then(d => { homeSaveAck(sent, d); return d; });
+    saveFlight = task.then(() => undefined, () => undefined);
+    return task;
   }
   return {
     get online() { return online; },
@@ -132,15 +205,31 @@ const Acc = (() => {
       pending = { save: save || null, meta };
       clearTimeout(saveTimer);
       // a gravação local é imediata; para o servidor no máximo 1 vez a cada 15 s (menos carga com milhares de jogadores)
-      saveTimer = setTimeout(() => { const b = pending; pending = null; lastSent = Date.now(); api('save', b).catch(() => { }); }, Math.max(900, saveMs - (Date.now() - lastSent)));
+      saveTimer = setTimeout(() => { const b = pending; pending = null; lastSent = Date.now(); sendSave(b).catch(() => { }); }, Math.max(900, saveMs - (Date.now() - lastSent)));
+    },
+    async syncNow() {   // força a gravação antes de uma transferência multiplayer de mobília
+      if (!online || !sess) return false;
+      while (true) {
+        clearTimeout(saveTimer);
+        if (pending) {
+          const b = pending; pending = null; lastSent = Date.now();
+          try { await sendSave(b); }
+          catch (e) { if (!pending) pending = b; throw e; }
+          continue;
+        }
+        const flight = saveFlight;
+        await flight;
+        if (!pending && flight === saveFlight) return true;
+      }
     },
     flush() {   // ao fechar/esconder o separador
       if (!pending || !online || !sess) return;
-      clearTimeout(saveTimer); const b = pending; pending = null; lastSent = Date.now();
-      try { fetch('/api/save', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sess.token }, body: JSON.stringify(b) }); } catch (e) { }
+      clearTimeout(saveTimer); const b = pending, token = sess.token; pending = null; lastSent = Date.now();
+      const task = saveFlight.catch(() => { }).then(() => fetch('/api/save', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(b) }));
+      saveFlight = task.then(() => undefined, () => undefined);
     },
     async logout() {
-      if (pending) { clearTimeout(saveTimer); try { await api('save', pending); } catch (e) { } pending = null; }
+      try { await this.syncNow(); } catch (e) { }
       if (online) { try { await api('logout', {}); } catch (e) { } }
       sess = null; ls.del(SK);
     },

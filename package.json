@@ -6,6 +6,10 @@
   "scripts": {
     "build:three": "esbuild tools/three-global.js --bundle --minify --format=iife --global-name=THREE --legal-comments=inline --outfile=three.global.min.js && node tools/clean_three_bundle.js",
     "test:taxi": "node tools/test_taxi_routes.js",
+    "test:taxi-skips": "node tools/test_taxi_skips.js",
+    "test:energy-separation": "node tools/test_energy_separation.js",
+    "test:lux-security": "node tools/test_luxury_security.js",
+    "test:home-security": "node tools/test_residential_security.js",
     "test:admin-menu": "node tools/test_admin_menu.js",
     "test:map-lock": "node tools/test_map_lock.js",
     "test:spawn-housing": "node tools/test_spawn_housing.js",
@@ -13,10 +17,12 @@
     "test:city-layout": "node tools/test_city_layout.js",
     "test:road-objects": "node tools/test_road_objects.js",
     "test:phone-search": "node tools/test_phone_search.js",
+    "test:phone-models": "node tools/test_phone_models.js",
+    "test:darkcell-data": "node tools/test_darkcell_data.js",
     "test:y2k-outfits": "node tools/test_y2k_outfits.js",
     "test:simulator": "python3 tools/test_simulator.py",
     "test:map-server": "python3 tools/test_map_server.py",
-    "test": "npm run test:taxi && npm run test:admin-menu && npm run test:map-lock && npm run test:spawn-housing && npm run test:traffic-demand && npm run test:city-layout && npm run test:road-objects && npm run test:phone-search && npm run test:y2k-outfits && npm run test:simulator && npm run test:map-server"
+    "test": "npm run test:taxi && npm run test:taxi-skips && npm run test:energy-separation && npm run test:lux-security && npm run test:home-security && npm run test:admin-menu && npm run test:map-lock && npm run test:spawn-housing && npm run test:traffic-demand && npm run test:city-layout && npm run test:road-objects && npm run test:phone-search && npm run test:phone-models && npm run test:darkcell-data && npm run test:y2k-outfits && npm run test:simulator && npm run test:map-server"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

@@ -457,6 +457,13 @@ async function v5EnviarFoto() {
   const caption = String(input && input.value || '').replace(/\s+/g, ' ').trim();
   if (!S || caption.length < 2) return toast('Escreve uma legenda antes de publicar.');
   if (typeof bwePublicar !== 'function') return toast('A publicação real no Bwé Social não está disponível agora.');
+  // Publicar a partir do modo foto também tem de passar pelo gate da app online.
+  // Deixa a app aberta após o gate para uma tentativa repetida não cobrar de novo.
+  if (phoneApp !== 'bwe' && (typeof p2OpenApp !== 'function' || !p2OpenApp('bwe'))) {
+    closeModal();
+    if (V5.ph) v5Foto(false);
+    return;
+  }
   const ok = await bwePublicar(caption, S.url, true);
   if (!ok) return;
   V5.shot = null; V5.publishIndex = null;
@@ -464,7 +471,6 @@ async function v5EnviarFoto() {
   if (V5.ph) v5Foto(false);
   save();
   toast('📸 Foto publicada na Bwé Social real!');
-  if (typeof p2OpenApp === 'function') p2OpenApp('bwe');
 }
 (function () { const _c = closeModal; closeModal = function () { const r = _c.apply(this, arguments); if (V5.ph) uiBlocked = true; return r; }; })();
 function v5FImg(pid) { return pid ? v5FStore()[pid] : null; }

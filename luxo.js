@@ -55,6 +55,17 @@ const LUX_AVIOES = {
 
 function luxG() { G.lux = G.lux || { staff: [] }; return G.lux; }
 function luxTem(id) { return !!(G.lux && G.lux.staff && G.lux.staff.includes(id)); }
+function luxRobberyRecovered(amount) {
+  const gross = Math.max(0, Math.floor(Number(amount) || 0));
+  return G && luxTem('guarda') ? Math.round(gross * .8) : 0;
+}
+function luxRecoverStreetRobbery(amount) {
+  const recovered = luxRobberyRecovered(amount);
+  if (!recovered || !G) return 0;
+  G.dinheiro += recovered;
+  addLog(`💂 O teu <b>guarda-costas</b> interceptou o ladrão e recuperou ${kzShort(recovered)}.`, 'good');
+  return recovered;
+}
 function luxBensAgua() { return (G.bens || []).filter(b => LUX_BARCOS[b]); }
 function luxBensAr() { return (G.bens || []).filter(b => LUX_AVIOES[b]); }
 
@@ -192,18 +203,17 @@ function luxTick() {
   /* salários do staff */
   g.staff.slice().forEach(id => {
     const S = LUX_STAFF[id]; if (!S) return;
-    if (G.dinheiro >= S.sal) {
-      G.dinheiro -= S.sal;
+    if (G.dinheiro >= 0) {
       const extra = pick({
         empregada: ['a casa está impecável', 'passou a roupa toda a ferro', 'deixou o frigorífico arrumado'],
         cozinheiro: ['o funge de bombó saiu perfeito', 'fez muamba de galinha ao domingo', 'a feijoada de sábado juntou a família'],
         motorista: ['levou-te a todo o lado sem reclamar', 'lavou o carro duas vezes por semana', 'esperou-te horas à porta sem bufar'],
         guarda: ['nunca tirou os olhos de ti', 'dissuadiu dois espertos no trânsito', 'montou perímetro na festa de família']
       }[id]);
-      addLog(`${S.ico} Pagaste o salário d${S.art} <b>${S.t}</b> (${kzShort(S.sal)}/ano) — ${extra}.`);
+      addLog(`${S.ico} O salário d${S.art} <b>${S.t}</b> (${kzShort(S.sal)}/ano) já está incluído no custo de vida — ${extra}.`);
     } else {
       g.staff = g.staff.filter(x => x !== id);
-      addLog(`📉 Não tinhas ${kzShort(S.sal)} para o salário d${S.art} <b>${S.t}</b> — foi-se embora e contou no bairro. ` + fx({ felicidade: -6, fama: -2 }), 'bad');
+      addLog(`📉 Depois das contas anuais, já não tinhas fundos para manter d${S.art} <b>${S.t}</b> — foi-se embora e contou no bairro. ` + fx({ felicidade: -6, fama: -2 }), 'bad');
     }
   });
   /* benefícios silenciosos do staff */
@@ -261,16 +271,8 @@ function luxTick() {
 (function () {
   const _au = ageUpLogic;
   ageUpLogic = function () {
-    const naRuaComGuarda = G && G.vivo && G.casa && G.casa.tipo === 'rua' && luxTem('guarda');
-    const dAntes = naRuaComGuarda ? G.dinheiro : null;
     const r = _au.apply(this, arguments);
     if (r !== 'dead' && G && G.vivo) {
-      /* se o roubo de rua aconteceu (dinheiro caiu ~30%), o guarda recupera quase tudo */
-      if (naRuaComGuarda && dAntes !== null && G.dinheiro < dAntes * 0.72) {
-        const devolvido = Math.round((dAntes - G.dinheiro) * 0.8);
-        G.dinheiro += devolvido;
-        addLog(`💂 O teu <b>guarda-costas</b> apanhou o ladrão a meio do golpe e recuperou ${kzShort(devolvido)}. Sem ele tinhas perdido tudo.`, 'good');
-      }
       try { luxTick(); } catch (e) { console.error(e); }
     }
     return r;

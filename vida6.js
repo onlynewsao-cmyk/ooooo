@@ -20,7 +20,7 @@ function v6G() {
     ipc: 1, cambio: 930, agiota: 0, domingo: '', culto: '', quintal: '', coro: -1, dizimo: 0, igrejaAjuda: 0, obito: 0, partos: 0,
   };
   for (const k in d) if (G.v6[k] === undefined) G.v6[k] = d[k];
-  const c0 = { luz: 'ende', agua: 'epal', coz: 'gas', tv: 0, net: 0, ger: 0, filtro: 0, solar: 0, contador: 0, mosq: 0 };
+  const c0 = { luz: 'ende', agua: 'epal', coz: 'gas', tv: 0, net: 0, ger: 0, filtro: 0, solar: 0, contador: 0, mosq: 0, fechadura: 0, alarme: 0, cctv: 0 };
   for (const k in c0) if (G.v6.casa[k] === undefined) G.v6.casa[k] = c0[k];
   if (novo) { // jogos antigos: quem já é adulto feito já tinha os documentos tratados
     if (G.idade >= 20 || G.emprego) G.v6.docs.bi = G.ano - Math.min(5, Math.max(0, G.idade - 18));
@@ -185,7 +185,7 @@ const V6_LUZ = {
   ende: { ico: '💡', t: 'ENDE pós-pago (estimativa)', m: 12000, d: 'A fatura vem por estimativa: às vezes cobram mais do que gastaste.' },
   pre: { ico: '🔌', t: 'ENDE pré-pago (contador)', m: 8000, inst: 35000, own: 'contador', d: 'Pagas só o que gastas. Instalar o contador custa 35.000 Kz.' },
   puxada: { ico: '⚡', t: 'Puxada do vizinho ("gato")', m: 2500, d: 'Baratíssimo, mas ilegal: fiscalização, multas e risco de incêndio.' },
-  solar: { ico: '☀️', t: 'Painéis solares', m: 0, inst: 650000, own: 'solar', d: 'Caro no início, mas sem faturas e quase sem cortes.' },
+  solar: { ico: '☀️', t: 'Painéis solares domésticos', m: 0, inst: 650000, own: 'solar', d: 'Instalação da casa: sem fatura mensal e quase sem cortes. Os bens pessoais são independentes.' },
 };
 const V6_AGUA = {
   epal: { ico: '🚰', t: 'EPAL (água canalizada)', m: 5000, d: 'Barata, mas falta muitas vezes no bairro.' },
@@ -195,6 +195,11 @@ const V6_AGUA = {
 const V6_COZ = { gas: { ico: '🔥', t: 'Botija de gás 12 kg', m: 7500, d: 'Limpo e rápido.' }, carvao: { ico: '🪵', t: 'Carvão e fogareiro', m: 5500, d: 'Mais barato, mas o fumo faz mal à saúde.' } };
 const V6_TV = [{ ico: '📺', t: 'Sem TV paga', m: 0, d: 'Só os canais abertos.' }, { ico: '📡', t: 'Kianda TV Satélite · Básico', m: 9000, d: 'Novelas, notícias e desenhos animados.' }, { ico: '⚽', t: 'Kianda TV Satélite · Premium', m: 25000, d: 'Girabola em direto, filmes e futebol europeu.' }];
 const V6_NET = [{ ico: '📶', t: 'Só dados no telemóvel', m: 0, d: 'Pacotes da DarkCell quando dá.' }, { ico: '📡', t: 'Router 4G DarkCell', m: 15000, d: 'Internet em casa para estudar e trabalhar.' }, { ico: '🌐', t: 'Fibra Kianda Net', m: 35000, d: 'Rápida e estável: aulas online e trabalho remoto (+inteligência).' }];
+const V6_HOME_SECURITY = [
+  { id: 'fechadura', ico: '🔒', t: 'Fechadura reforçada', price: 80000, pp: 25, d: 'Acrescenta 25 pontos percentuais de prevenção de arrombamentos e de roubos multiplayer de mobília.' },
+  { id: 'alarme', ico: '🚨', t: 'Alarme residencial', price: 180000, pp: 35, d: 'Acrescenta 35 pontos percentuais de prevenção de arrombamentos e de roubos multiplayer de mobília.' },
+  { id: 'cctv', ico: '📹', t: 'CCTV · câmaras de segurança', price: 350000, pp: 20, d: 'Acrescenta 20 pontos percentuais de prevenção de arrombamentos e de roubos multiplayer de mobília; após um roubo de dinheiro, há 50% de hipótese de recuperar metade.' },
+];
 const v6Indep = () => ['arrendada', 'propria'].includes(G.casa.tipo);
 function v6Contas() {
   const v = v6G(), c = v.casa, L = [];
@@ -224,7 +229,7 @@ function v6SetCasa(k, val) {
 }
 function v6Comprar(k) {
   const v = v6G(), c = v.casa;
-  const P = { ger: [180000, '⛽ Compraste um gerador a gasóleo. Quando a luz falha, ele salva o jantar.'], filtro: [12000, '🚰 Compraste um filtro de água. Menos diarreias em casa!'] }[k];
+  const P = { ger: [180000, '⛽ Instalaste um gerador a gasóleo na casa. Liga nos cortes da ENDE e salva o jantar; é separado do gerador de reserva dos teus bens.'], filtro: [12000, '🚰 Compraste um filtro de água. Menos diarreias em casa!'] }[k];
   if (c[k]) return; if (!pay(Math.round(P[0] * v6K()))) return;
   c[k] = 1; v6Done(P[1], 'good'); renderPanel(true);
 }
@@ -241,7 +246,7 @@ function v6ContasUI() {
   h += v6Card('🧾 Contas deste mês', b.linhas.length ? `<div class="v6bill">${b.linhas.map(l => `<div><span>${l[0]} ${l[1]}</span><b>${kz(Math.round(l[2] * v6K()))}</b></div>`).join('')}<div class="tot"><span>Total por mês</span><b>${kz(Math.round(b.mes * v6K()))}</b></div><div class="tot"><span>Por ano (entra no custo de vida)</span><b>${kzShort(b.total)}</b></div></div>` : v6Muted('Sem contas por agora.'));
   if (!v6Indep()) return h;
   h += sec('💡 Luz') + v6Opts('luz', V6_LUZ, c.luz);
-  h += list([c.ger ? infoItem('⛽', 'Gerador a gasóleo', `Liga sozinho nos cortes de luz · já houve ${v.cortes} corte(s) desde que vieste`, '✅') : btnItem('⛽', 'Comprar gerador', 'Nos cortes da ENDE não perdes a comida da geleira nem a novela', kzShort(180000 * v6K()), "v6Comprar('ger')")]);
+  h += list([c.ger ? infoItem('⛽', 'Gerador doméstico a gasóleo', `Instalação da casa · liga nos cortes de luz · já houve ${v.cortes} corte(s) desde que vieste`, '✅') : btnItem('⛽', 'Instalar gerador doméstico', 'Protege nos cortes da ENDE; é separado do gerador de reserva dos teus bens pessoais', kzShort(180000 * v6K()), "v6Comprar('ger')")]);
   h += sec('🚰 Água') + v6Opts('agua', V6_AGUA, c.agua);
   h += list([c.filtro ? infoItem('🚰', 'Filtro de água', 'Protege contra diarreias e cólera', '✅') : btnItem('🚰', 'Comprar filtro de água', 'Reduz muito o risco de doenças da água', kzShort(12000 * v6K()), "v6Comprar('filtro')")]);
   h += sec('🔥 Cozinha') + v6Opts('coz', V6_COZ, c.coz);
@@ -249,6 +254,55 @@ function v6ContasUI() {
   h += sec('🌐 Internet') + v6Opts('net', V6_NET, c.net);
   h += v6Muted('As faturas são cobradas no fim de cada ano, junto com o custo de vida. Escolhas baratas têm riscos; escolhas caras dão conforto.');
   return h;
+}
+function v6SegurancaPrevencao() {
+  const c = v6G().casa || {};
+  const total = (Number(c.fechadura) > 0 ? 25 : 0) + (Number(c.alarme) > 0 ? 35 : 0) + (Number(c.cctv) > 0 ? 20 : 0);
+  return Math.max(0, Math.min(80, total));
+}
+function v6SegurancaComprar(id) {
+  const item = V6_HOME_SECURITY.find(x => x.id === id), v = v6G(), c = v.casa;
+  if (!item) return toast('Equipamento de segurança desconhecido.');
+  if (!v6Indep()) return toast('🏠 Só podes instalar segurança numa casa própria ou arrendada.');
+  if (Number(c[id]) > 0) return toast('Esse equipamento já está instalado.');
+  const custo = Math.round(item.price * v6K());
+  if (!pay(custo)) return;
+  c[id] = 1;
+  v6Done(`🛡️ Instalaste ${item.t.toLowerCase()}: +${item.pp} pontos percentuais de prevenção de arrombamentos e de roubos multiplayer de mobília. Não há manutenção anual.`, 'good');
+  renderPanel(true);
+}
+function v6SegurancaUI() {
+  if (!v6Indep()) return noteBox('🏠 A segurança residencial só está disponível quando vives numa casa própria ou arrendada.');
+  const c = v6G().casa, prev = v6SegurancaPrevencao();
+  let h = v6Card('🛡️ Proteção residencial', `<div class="v6big">${prev}% de prevenção</div>` + v6Muted('Os equipamentos acumulam os seus efeitos até ao máximo de 80%. Não há manutenção anual. A mesma prevenção pode travar o roubo multiplayer de móveis quando deixas a porta aberta. Nos eventos de dinheiro, só pode ser levado o dinheiro em mão: no máximo 250.000 Kz.'));
+  h += sec('Equipamentos') + list(V6_HOME_SECURITY.map(item => Number(c[item.id]) > 0
+    ? infoItem(item.ico, item.t, `Instalado · +${item.pp} pontos percentuais de prevenção${item.id === 'cctv' ? ' · 50% de hipótese de recuperar metade do dinheiro roubado' : ''}`, '✅')
+    : btnItem(item.ico, `Instalar ${item.t.toLowerCase()}`, item.d, kzShort(Math.round(item.price * v6K())), `v6SegurancaComprar('${item.id}')`)));
+  return h;
+}
+function v6ArrombamentoResolver() {
+  const c = v6G().casa, prev = v6SegurancaPrevencao();
+  if (prev > 0 && chance(prev / 100)) return `🛡️ A proteção residencial travou o arrombamento. Não houve roubo nem perda de dinheiro (${prev}% de prevenção).`;
+  const emMao = Math.max(0, Math.floor(Number(G.dinheiro) || 0));
+  if (!emMao) return '🚨 Houve sinais de arrombamento, mas não tinhas dinheiro em mão para levar. Não foram retirados bens nem saldo de conta.';
+  const roubado = Math.min(emMao, 250000, R(25000, 250000));
+  G.dinheiro = emMao - roubado;
+  let recuperado = 0;
+  if (Number(c.cctv) > 0 && chance(.5)) {
+    recuperado = Math.floor(roubado / 2);
+    G.dinheiro += recuperado;
+  }
+  const prejuizo = roubado - recuperado;
+  if (recuperado) return `🚨 Levaram ${kzShort(roubado)} do dinheiro em mão. As imagens CCTV ajudaram a recuperar metade: ${kzShort(recuperado)}. Prejuízo final: ${kzShort(prejuizo)}.`;
+  if (Number(c.cctv) > 0) return `🚨 Levaram ${kzShort(roubado)} do dinheiro em mão. A CCTV não conseguiu recuperar dinheiro desta vez. Prejuízo: ${kzShort(prejuizo)}.`;
+  return `🚨 Levaram ${kzShort(roubado)} do dinheiro em mão. Prejuízo: ${kzShort(prejuizo)}.`;
+}
+function v6ArrombamentoEvent() {
+  return {
+    ico: '🚪', t: 'Arrombamento em casa', cond: () => v6Indep(),
+    txt: () => 'Ao regressares a casa, encontras sinais de arrombamento durante a tua ausência. Verifica o que foi levado.',
+    ch: [['Verificar a casa', 'O prejuízo só pode atingir dinheiro em mão (máx. 250.000 Kz)', () => v6ArrombamentoResolver()]],
+  };
 }
 
 /* =========================================================
@@ -906,6 +960,7 @@ Object.assign(HIT_BOXES, { siac: [-98, -18, 16, 16, 28], hospital: [102, -64, 14
   if (P.praia && !P.praia.tabs) { const b = P.praia.body; delete P.praia.body; P.praia.tabs = [['praia', '🏖️ Praia', b], ['dom', '🎭 Domingo & Carnaval', v6PraiaDomUI]]; }
   if (P.mercado && P.mercado.tabs && !P.mercado.tabs.some(t => t[0] === 'kix')) P.mercado.tabs.push(['kix', '🤝 Kixikila', v6KixUI], ['kin', '💵 Kinguilas & rancho', v6KinUI]);
   if (P.casa && P.casa.tabs && !P.casa.tabs.some(t => t[0] === 'contas')) { P.casa.tabs.splice(1, 0, ['contas', '🧾 Contas', () => v6ContasUI() + sec('☀️ Fim de semana') + v6CasaDomUI()]); }
+  if (P.casa && P.casa.tabs && !P.casa.tabs.some(t => t[0] === 'seguranca')) { const ix = P.casa.tabs.findIndex(t => t[0] === 'contas'); P.casa.tabs.splice(ix >= 0 ? ix + 1 : 1, 0, ['seguranca', '🛡️ Segurança', v6SegurancaUI]); }
   if (P.emprego && P.emprego.tabs && !P.emprego.tabs.some(t => t[0] === 'dir')) P.emprego.tabs.push(['dir', '📑 INSS & salários', v6DireitosUI]);
 })();
 if (typeof V2_STAFF !== 'undefined') { V2_STAFF.siac = 'Bom dia! Tire a sua senha na máquina e aguarde que chamem o seu número.'; V2_STAFF.hospital = 'Consulta externa por ordem de chegada. Urgências, à direita.'; }

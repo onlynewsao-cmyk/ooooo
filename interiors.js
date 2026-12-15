@@ -735,6 +735,18 @@ function ivCasaTier() {
   const z = typeof casaZona === 'function' ? casaZona() : 'bairro';
   return { musseque: 'simples', zango: 'bairro', bairro: 'bairro', kilamba: 'apto', talatona: 'luxo', miramar: 'luxo' }[z] || 'bairro';
 }
+function ivCasaTierFromId(id) {
+  const C = typeof casaT === 'function' ? casaT(id) : null;
+  const z = C && C.z || 'bairro';
+  return { musseque: 'simples', zango: 'bairro', bairro: 'bairro', kilamba: 'apto', talatona: 'luxo', miramar: 'luxo' }[z] || 'bairro';
+}
+function ivMPHomeKey(home) {
+  const owner = Math.max(0, Math.floor(Number(home && home.owner) || 0));
+  const tier = home && home.tier || ivCasaTierFromId(home && home.homeId);
+  const rev = Math.max(0, Math.floor(Number(home && home.rev) || 0));
+  const mv = Array.isArray(home && home.moveis) ? home.moveis.slice().sort().join('.') : '';
+  return `casa:mp:${owner}:${tier}:${rev}:${mv}`;
+}
 function ivCasaStations(D, s) {
   ivStation(D, { x: s.main[0], z: s.main[1], ry: s.main[2], tab: 'main', ico: '🏠', label: 'Sala · A Minha Casa', hit: s.main[3] });
   ivStation(D, { x: s.fam[0], z: s.fam[1], ry: s.fam[2], tab: 'fam', ico: '👨‍👩‍👧', label: 'Família', hit: s.fam[3] });
@@ -883,10 +895,10 @@ function ivSomCasa(x, z, ry) {
     ivB(.55, .28, .32, '#242424', 0, .5, 0); ivB(.45, .13, .02, '#3a86ff', 0, .5, .17);
   });
 }
-function ivCasaVazia(D, tier) {
+function ivCasaVazia(D, tier, moveis, remoteHome) {
   tier = IV_TIER_WH[tier] ? tier : 'bairro';
   const [W, H] = IV_TIER_WH[tier];
-  const M = (G && G.moveis) || [];
+  const M = Array.isArray(moveis) ? moveis : (G && G.moveis) || [];
   const tem = id => M.includes(id);
   if (tier === 'simples') { ivRoom(D, { w: 12, d: 9, h: 3.6, ftex: ivFloorTex('cement', '#8f857a', '#000'), frep: 3, fr: 1, wall: '#6fa8a0', wains: '#4a7f78', wainsH: .9, trim: '#3a5a55', bg: '#141210', dist: 12.5, door: '#3a6aa8', doorFrame: '#5a3a1e' }); ivWindow(D, 'back', -3.8, 1.3, 1.4, 1.1, 'bairro', '#5a3a1e'); }
   else if (tier === 'bairro') { ivRoom(D, { w: 14, d: 10, h: 3.8, ftex: ivFloorTex('tile', '#eadfcb', '#d6c6aa'), frep: 2.4, fr: .4, wall: '#f2e6c8', wains: '#c9a77a', trim: '#8a6a48', bg: '#16120e', dist: 13.5 }); ivWindow(D, 'back', 4.6, 1.2, 1.8, 1.5, 'bairro', '#f4f1ea'); }
@@ -922,8 +934,13 @@ function ivCasaVazia(D, tier) {
     apto: { main: [-3.6, -3.9, 0, [-3.6, -2.2, 3.4, 2.4, 1.3]], fam: [2.8, 1, Math.PI, [2.8, -.8, 2.6, 2, 1]], roupa: [6.3, -1.2, Math.PI / 2, [7.6, -1.2, .7, 2.3, 2.4]], diario: [-6.2, 1.4, -Math.PI / 2, [-7.5, 1.4, .8, 1.5, 1]] },
     luxo: { main: [-4, -4.6, 0, [-4, -2.4, 4, 2.6, 1.3]], fam: [4.5, 1, Math.PI, [4.5, -1.2, 4.2, 2.3, 1]], roupa: [8.2, -4, Math.PI / 2, [9.6, -4, .7, 3.1, 2.6]], diario: [-7.6, 2.4, -Math.PI / 2, [-9.1, 2.4, 1.8, 2, 1]] },
   };
-  ivCasaStations(D, ST[tier]);
-  if (G && G.parceiro && G.parceiro.juntos && tem('sofa')) { const [x, z] = ax(-.16, .16); ivNPC(D, x, z, Math.PI, { mode: 'sit', seat: .48, fem: G.parceiro.g === 'F' }); }
+  if (remoteHome) {
+    const main = ST[tier].main;
+    ivStation(D, { x: main[0], z: main[1], ry: main[2], tab: 'main', ico: '🪑', label: 'Mobílias da casa', hit: main[3] });
+  } else {
+    ivCasaStations(D, ST[tier]);
+    if (G && G.parceiro && G.parceiro.juntos && tem('sofa')) { const [x, z] = ax(-.16, .16); ivNPC(D, x, z, Math.PI, { mode: 'sit', seat: .48, fem: G.parceiro.g === 'F' }); }
+  }
 }
 
 /* ---------- Abrigo da Missão (quando não tens casa) ---------- */
@@ -949,13 +966,14 @@ function ivAbrigo(D) {
   ivNPC(D, -1.4, -2.8, 0, { mode: 'sit' }); ivNPC(D, 4.4, -3.4, Math.PI, { mode: 'idle', fem: true });
 }
 
-function ivBuild(id, key) {
+function ivBuild(id, key, remoteHome) {
   const D = ivNew(id);
   if (id === 'casa') {
     const p = key.split(':');
-    if (p[1] === 'minha') ivCasaVazia(D, p[2]);       // casa própria/arrendada: começa vazia, mostra os móveis comprados
-    else if (p[1] === 'abrigo') ivAbrigo(D);          // sem casa: Abrigo da Missão
-    else IV_CASA[p[2] || 'bairro'](D);                // casa dos pais: mobilada pela família
+    if (remoteHome) ivCasaVazia(D, remoteHome.tier || ivCasaTierFromId(remoteHome.homeId), remoteHome.moveis || [], remoteHome);
+    else if (p[1] === 'minha') ivCasaVazia(D, p[2]);       // casa própria/arrendada: começa vazia, mostra os móveis comprados
+    else if (p[1] === 'abrigo') ivAbrigo(D);               // sem casa: Abrigo da Missão
+    else IV_CASA[p[2] || 'bairro'](D);                     // casa dos pais: mobilada pela família
   } else IV_ROOMS[id](D);
   ivFinish(D);
   D.hall = { x: 0, z: D.d / 2 - 1.3 };
@@ -974,33 +992,62 @@ function ivCasaKey() {
   if (G.casa.tipo === 'propria' || G.casa.tipo === 'arrendada') return 'casa:minha:' + ivCasaTier() + ':' + (G.moveis || []).slice().sort().join('.');
   return 'casa:pais:' + ivCasaTier();
 }
-function ivEnter(id) {
-  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
-  if (typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
+function ivEnter(id, opts) {
+  const remoteHome = opts && opts.mpHome ? Object.assign({}, opts.mpHome) : null;
+  if (!remoteHome && id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (!remoteHome && typeof locationAvailable === 'function' && !locationAvailable(id)) return toast('📍 Esse local não está disponível agora.');
   const L = LOC_POS[id]; if (!L || !player) return openPanel(id);
   const sceneId = id === 'abrigo' ? 'casa' : id, isCasaInterior = sceneId === 'casa';
   // Cancela a pose de banco exterior antes de mudar a cena para um interior.
   if (player.sitSpot && typeof standFromSeat === 'function') standFromSeat();
-  const key = isCasaInterior ? ivCasaKey() : id;
-  const f = $('#fade'); f.innerHTML = `<div><small>A entrar em…</small><b style="font-size:34px">${L.ico} ${L.n}</b></div>`; f.classList.add('on'); uiBlocked = true; autoGo = null;
+  const entryPos = remoteHome ? { x: playerPos.x, z: playerPos.z, yaw: playerYaw } : null;
+  const key = isCasaInterior ? (remoteHome ? ivMPHomeKey(remoteHome) : ivCasaKey()) : id;
+  const title = remoteHome ? `Casa de ${esc(remoteHome.nick || 'outro jogador')}` : L.n;
+  const f = $('#fade'); f.innerHTML = `<div><small>A entrar em…</small><b style="font-size:34px">${L.ico} ${title}</b></div>`; f.classList.add('on'); uiBlocked = true; autoGo = null;
   closePanel(); if (typeof closePhone === 'function') closePhone();
   setTimeout(() => {
     let D = IV_CACHE[key];
-    if (!D) { try { D = IV_CACHE[key] = ivBuild(sceneId, key); } catch (e) { console.error('interior', id, e); f.classList.remove('on'); uiBlocked = false; return openPanel(id); } }
+    if (!D) { try { D = IV_CACHE[key] = ivBuild(sceneId, key, remoteHome); } catch (e) { console.error('interior', id, e); f.classList.remove('on'); uiBlocked = false; return openPanel(id); } }
     ivSaved = { camYaw, camPitch, camDist };
     inInt = D; D.loc = id;
+    if (remoteHome) {
+      D.mpHome = Object.assign({}, remoteHome, { tier: remoteHome.tier || ivCasaTierFromId(remoteHome.homeId) });
+      D.mpEntryPos = entryPos;
+    } else { delete D.mpHome; delete D.mpEntryPos; }
     worldScene.remove(player.g); D.sc.add(player.g); if (player.s0) player.g.scale.setScalar(player.s0);
     playerPos.set(D.door.x, 0, D.door.z); playerYaw = Math.PI / 2; player.g.position.copy(playerPos);
     camYaw = -.12; camPitch = camera.aspect < .8 ? .82 : .66; camDist = ivBase(D);
     const nt = ivNight(); D.views.forEach(v => { v.m.map = ivViewTex(v.kind, nt); v.m.needsUpdate = true; });
     curScene = D.sc; document.body.classList.add('in-int');
-    const nm = document.getElementById('ivName'); if (nm) nm.textContent = L.n;
+    const nm = document.getElementById('ivName'); if (nm) nm.textContent = title;
     nearLoc = null; showPrompt(null); ivNear = null;
     ivCamSnap();
     f.classList.remove('on'); uiBlocked = false;
     const st = D.stations[0]; ivGo = { path: [D.hall, st], st, t: 0, stuck: 0 };
-    toast(isCasaInterior ? (G.casa && G.casa.tipo === 'rua' ? '🏚️ Abrigo da Missão: sopa, banho e uma cama. Trabalha para sair da rua!' : G.casa.tipo === 'pais' ? '👨‍👩‍👧 Casa dos teus pais — aqui tens tudo, mas a independência é lá fora.' : !(G.moveis || []).length ? '🏠 A tua casa está VAZIA! Vai à Imobiliária → 🪑 Móveis para mobilar (colchão, fogão, TV…).' : '🏠 Estás em casa. Toca nos móveis para descansar, ver TV ou falar com a família.') : `${L.ico} Bem-vindo(a) a ${L.n}! Toca nos balcões para falar com as pessoas.`);
+    if (remoteHome) toast(`🏠 Entraste na casa de ${esc(remoteHome.nick || 'outro jogador')}. Toca na estação de mobílias para escolher uma peça.`);
+    else toast(isCasaInterior ? (G.casa && G.casa.tipo === 'rua' ? '🏚️ Abrigo da Missão: sopa, banho e uma cama. Trabalha para sair da rua!' : G.casa.tipo === 'pais' ? '👨‍👩‍👧 Casa dos teus pais — aqui tens tudo, mas a independência é lá fora.' : !(G.moveis || []).length ? '🏠 A tua casa está VAZIA! Vai à Imobiliária → 🪑 Móveis para mobilar (colchão, fogão, TV…).' : '🏠 Estás em casa. Toca nos móveis para descansar, ver TV ou falar com a família.') : `${L.ico} Bem-vindo(a) a ${L.n}! Toca nos balcões para falar com as pessoas.`);
   }, 380);
+}
+function ivRefreshCurrentHome() {
+  if (!inInt || inInt.loc !== 'casa' || !player) return false;
+  const old = inInt, remote = old.mpHome ? Object.assign({}, old.mpHome) : null;
+  const entry = old.mpEntryPos ? Object.assign({}, old.mpEntryPos) : null;
+  const pos = playerPos.clone(), yaw = playerYaw;
+  const key = remote ? ivMPHomeKey(remote) : ivCasaKey();
+  let D = IV_CACHE[key];
+  if (!D) { try { D = IV_CACHE[key] = ivBuild('casa', key, remote); } catch (e) { console.error('refresh home', e); return false; } }
+  D.loc = 'casa';
+  if (remote) { D.mpHome = remote; D.mpEntryPos = entry; }
+  else { delete D.mpHome; delete D.mpEntryPos; }
+  if (D !== old) {
+    old.sc.remove(player.g); D.sc.add(player.g);
+    inInt = D; curScene = D.sc;
+  }
+  playerPos.copy(pos); playerYaw = yaw; player.g.position.copy(playerPos);
+  ivGo = null; ivNear = null; showPrompt(null); ivCamSnap();
+  const nm = document.getElementById('ivName');
+  if (nm) nm.textContent = remote ? `Casa de ${esc(remote.nick || 'outro jogador')}` : LOC_POS.casa.n;
+  return true;
 }
 function ivExit(instant) {
   if (!inInt) return;
@@ -1012,7 +1059,10 @@ function ivExit(instant) {
     curScene = worldScene; document.body.classList.remove('in-int');
     if (camera.view && camera.view.enabled) camera.clearViewOffset();
     const L = LOC_POS[id];
-    if (L) { playerYaw = locFace(id) + Math.PI; playerPos.set(L.x + Math.sin(playerYaw) * .4, 0, L.z + Math.cos(playerYaw) * .4); }
+    if (D.mpHome && D.mpEntryPos) {
+      playerYaw = Number(D.mpEntryPos.yaw) || 0;
+      playerPos.set(Number(D.mpEntryPos.x) || 0, 0, Number(D.mpEntryPos.z) || 0);
+    } else if (L) { playerYaw = locFace(id) + Math.PI; playerPos.set(L.x + Math.sin(playerYaw) * .4, 0, L.z + Math.cos(playerYaw) * .4); }
     if (ivSaved) { camPitch = ivSaved.camPitch; camDist = ivSaved.camDist; }
     camYaw = playerYaw + Math.PI;
     camera.position.set(playerPos.x + Math.sin(camYaw) * camDist, 5, playerPos.z + Math.cos(camYaw) * camDist);

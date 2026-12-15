@@ -661,23 +661,57 @@ function v2RideUI() {
   if (R_.phase === 'alight') progress = .98;
   const pc = Math.round(Math.max(0, Math.min(1, progress)) * 100);
   const cancelLabel = R_.phase === 'drive' ? '✕ Terminar aqui' : R_.phase === 'alight' ? 'Concluir' : '✕ Cancelar';
+  const skipLabel = R_.phase === 'arrive' ? '⏩ Saltar espera' : R_.phase === 'board' ? '⏩ Saltar embarque' : '⏩ Saltar até ' + esc(name);
   el.innerHTML = `<div class="v2r-top"><div class="v2r-av">${R_.C.ico}</div><div class="v2r-tx"><b>${R_.mot} · ⭐ 4,${(R_.plate.charCodeAt(9) % 4) + 6}</b><span>${R_.car} · ${R_.plate}</span></div><div class="v2r-pr">${R_.social ? 'GRÁTIS' : kzShort(R_.cost)}</div></div>
     <div class="v2r-st">${R_.social ? (R_.phase === 'drive' ? `👋 A caminho de <b>${esc(R_.social.nick)}</b>` : ph) : ph}</div><div class="v2bar"><i style="width:${pc}%"></i></div>
-    <div class="btns"><button class="chip" onclick="${R_.phase === 'alight' ? 'v2RideFinish()' : 'v2RideCancel()'}">${cancelLabel}</button>${R_.phase === 'arrive' || R_.phase === 'drive' ? `<button class="chip" onclick="v2RideSkip()">⏩ Saltar até ${esc(name)}</button>` : ''}</div>`;
+    <div class="btns"><button class="chip" onclick="${R_.phase === 'alight' ? 'v2RideFinish()' : 'v2RideCancel()'}">${cancelLabel}</button>${R_.phase === 'arrive' || R_.phase === 'board' || R_.phase === 'drive' ? `<button class="chip" onclick="v2RideSkip()">${skipLabel}</button>` : ''}</div>`;
   el.classList.remove('hidden');
+}
+function v2RideStartDrive(R_) {
+  if (!R_ || R_.phase !== 'board') return false;
+  const safe = R_.boardSafe || R_.boardStart || playerPos;
+  R_.skipBoardSafe = { pos: safe.clone(), yaw: Number.isFinite(R_.boardSafeYaw) ? R_.boardSafeYaw : playerYaw };
+  R_.phase = 'drive'; R_.boardStep = 'done'; R_.boardT = 0; R_.boardWalking = false; R_.sp = 0; R_.bt = 0;
+  v2TaxiDoor(R_, 0);
+  // Keep the player's last safe position until the first drive tick moves the taxi.
+  if (player) { player.g.visible = false; player.g.position.copy(playerPos); }
+  SND.play('car');
+  return true;
 }
 function v2RideSkip() {
   const R_ = V2.ride; if (!R_) return;
   if (R_.phase === 'alight') return v2RideFinish();
-  if (R_.phase === 'arrive' || R_.phase === 'board') { R_.phase = 'drive'; R_.boardStep = 'done'; v2TaxiDoor(R_, 0); if (player) player.g.visible = R_.C.id === 'moto'; }
+  if (R_.phase === 'arrive') {
+    const first = R_.pts && R_.pts[0]; if (!first) return;
+    R_.g.position.set(first[0], 0, first[1]);
+    const next = R_.pts[1];
+    if (next) { const dx = next[0] - first[0], dz = next[1] - first[1]; if (Math.hypot(dx, dz) > .01) R_.g.rotation.y = Math.atan2(-dz, dx); }
+    R_.phase = 'board'; R_.sp = 0; R_.arrivalElapsed = 0; R_.boardStep = 'approach'; R_.boardT = 0;
+    R_.boardElapsed = 0; R_.boardPathReady = false; R_.boardPathI = 0; R_.boardWalking = false; R_.boardStuck = 0;
+    R_.boardSafe = playerPos.clone(); R_.boardSafeYaw = playerYaw;
+    v2RideUI(); return;
+  }
+  if (R_.phase === 'board') { if (v2RideStartDrive(R_)) v2RideUI(); return; }
+  if (R_.phase !== 'drive') return;
   const last = R_.pts[R_.pts.length - 1]; R_.g.position.set(last[0], 0, last[1]); R_.i = R_.pts.length; R_.done = R_.len;
-  playerPos.set(last[0], 0, last[1]); v2TaxiDriverPose(R_);
+  playerPos.set(last[0], 0, last[1]); R_.phase = 'alight'; R_.at = 0; v2TaxiDriverPose(R_);
   if (camera) camera.position.set(last[0] + Math.sin(camYaw) * camDist, 6, last[1] + Math.cos(camYaw) * camDist);
+  v2RideUI();
+}
+function v2RideNotDeparted(R_) {
+  return !!R_ && (R_.phase === 'arrive' || R_.phase === 'board' ||
+    (R_.phase === 'drive' && !!R_.skipBoardSafe && (R_.done || 0) < 1));
+}
+function v2RideBoardSafe(R_) {
+  return R_ && R_.phase === 'drive' && R_.skipBoardSafe ? R_.skipBoardSafe.pos : R_ && (R_.boardSafe || R_.boardStart);
+}
+function v2RideBoardSafeYaw(R_) {
+  return R_ && R_.phase === 'drive' && R_.skipBoardSafe ? R_.skipBoardSafe.yaw : R_ && R_.boardSafeYaw;
 }
 function v2RideCancel() {
   const R_ = V2.ride; if (!R_) return;
   if (R_.phase === 'alight') return v2RideFinish();
-  const remaining = R_.phase === 'arrive' || R_.phase === 'board' ? 1 : Math.max(0, 1 - (R_.done || 0) / Math.max(1, R_.len || 1));
+  const remaining = v2RideNotDeparted(R_) ? 1 : Math.max(0, 1 - (R_.done || 0) / Math.max(1, R_.len || 1));
   const refund = R_.social ? 0 : Math.max(0, Math.round((R_.cost || 0) * remaining / 100) * 100);
   const msg = R_.social ? 'Encontro cancelado.' : refund ? `Viagem cancelada. ${kzShort(refund)} devolvidos.` : 'Viagem terminada aqui.';
   v2RideAbort(msg, refund);
@@ -686,7 +720,8 @@ function v2RideFinish() {
   if (!V2.ride) return;
   const R_ = V2.ride;
   if (R_.phase === 'alight') {
-    if (R_.exitDoor) playerPos.copy(R_.exitDoor); else playerPos.set(R_.g.position.x, 0, R_.g.position.z);
+    const seat = R_.exitSeat || v2TaxiSeatPoint(R_), safeExit = R_.exitDoor || v2TaxiSafeExitPoint(R_, seat);
+    if (safeExit) playerPos.copy(safeExit); else playerPos.set(R_.g.position.x, 0, R_.g.position.z);
     if (typeof collide === 'function') { collide(playerPos, PLAYER_RADIUS); collideTraffic(playerPos, PLAYER_RADIUS); collide(playerPos, PLAYER_RADIUS); }
     return v2RideEnd(false);
   }
@@ -694,10 +729,11 @@ function v2RideFinish() {
 }
 function v2RideAbort(message, refund = 0, quiet = false) {
   const R_ = V2.ride; if (!R_) return;
-  if (R_.phase === 'board') {
-    const safe = R_.boardSafe || R_.boardStart;
+  if (R_.phase === 'board' || (R_.phase === 'drive' && v2RideNotDeparted(R_))) {
+    const safe = v2RideBoardSafe(R_);
     if (safe) playerPos.copy(safe);
-    if (Number.isFinite(R_.boardSafeYaw)) playerYaw = R_.boardSafeYaw;
+    const safeYaw = v2RideBoardSafeYaw(R_);
+    if (Number.isFinite(safeYaw)) playerYaw = safeYaw;
   }
   V2.ride = null;
   try { v2TaxiDoor(R_, 0); } catch (e) { }
@@ -721,7 +757,7 @@ function v2RideFail(error) {
   console.error('ride', error);
   const R_ = V2.ride;
   if (R_) {
-    const remaining = R_.phase === 'arrive' || R_.phase === 'board' ? 1 : Math.max(0, 1 - (R_.done || 0) / Math.max(1, R_.len || 1));
+    const remaining = v2RideNotDeparted(R_) ? 1 : Math.max(0, 1 - (R_.done || 0) / Math.max(1, R_.len || 1));
     const refund = R_.social ? 0 : Math.max(0, Math.round((R_.cost || 0) * remaining / 100) * 100);
     v2RideAbort(refund ? `O táxi falhou. ${kzShort(refund)} devolvidos.` : 'O táxi falhou; a viagem foi terminada em segurança.', refund);
     return;
@@ -756,6 +792,10 @@ function v2RideTick(dt) {
   if (!R_) return;
   if (!G || mode !== 'game' || dying) {
     if (R_.phase === 'board' && R_.boardSafe) playerPos.copy(R_.boardSafe);
+    else if (R_.phase === 'drive' && v2RideNotDeparted(R_)) {
+      const safe = v2RideBoardSafe(R_); if (safe) playerPos.copy(safe);
+      const safeYaw = v2RideBoardSafeYaw(R_); if (Number.isFinite(safeYaw)) playerYaw = safeYaw;
+    }
     v2TaxiDoor(R_, 0); if (worldScene) { worldScene.remove(R_.g); if (R_.driver) worldScene.remove(R_.driver.g); }
     if (R_.social) delete LOC_POS[R_.id];
     if (R_.cam0) { camDist = R_.cam0.camDist; camPitch = R_.cam0.camPitch; if (Number.isFinite(R_.cam0.camYaw)) camYaw = R_.cam0.camYaw; }

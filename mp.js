@@ -12,6 +12,7 @@ const MP = {
   last: null, lastT: 0, cfgKey: '', ticks: 0, offline: false, myBub: null, err: 0, seen: new Set(),
   scope: localStorage.getItem('pe3d_scope') === 'perto' ? 'perto' : 'todos', heard: null, musT: 0, plOpen: false,
   cfgs: new Map(), need: [], sh: 0, shWant: +(localStorage.getItem('pe3d_sh') || 0) || 0, shards: [], shOn: 1, needCfg: false,
+  homeStatus: null, homeLoaded: 0, homeBusy: false, homeDoorBusy: false, homeStealBusy: false, homesLoaded: 0,
 };
 const MP_PERTO = 35, MP_OUVIR = 24, MP_BUB_MS = 30000; // balão fica 30 s na cabeça
 const MP_RATE = 300;
@@ -181,7 +182,184 @@ function mpPlace(tag, g, h, show) {
 
 /* ---------------- jogadores remotos ---------------- */
 function mpScene() { return (typeof inInt !== 'undefined' && inInt) ? inInt.sc : worldScene; }
-function mpRoom() { const pv = (typeof G !== 'undefined' && G && G.cidade) ? '@' + G.cidade.prov : ''; if (typeof inInt !== 'undefined' && inInt) return (inInt.loc === 'casa' ? 'casa#' + (MP.me || 'eu') : 'iv:' + inInt.loc) + pv; return 'rua' + pv; }
+function mpRoom() { const pv = (typeof G !== 'undefined' && G && G.cidade) ? '@' + G.cidade.prov : ''; if (typeof inInt !== 'undefined' && inInt) return (inInt.loc === 'casa' ? 'casa#' + (inInt.mpHome ? inInt.mpHome.owner : (MP.me || 'eu')) : 'iv:' + inInt.loc) + pv; return 'rua' + pv; }
+function mpHomeOnline() { return !!(typeof Acc !== 'undefined' && Acc.online && Acc.token && !MP.offline); }
+async function mpHomeApi(body) {
+  if (!mpHomeOnline()) return { ok: false, erro: 'Entra com uma conta online para usar as casas multiplayer.' };
+  try {
+    const r = await fetch('/api/home', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + Acc.token }, body: JSON.stringify(body || {}) });
+    let d = {}; try { d = await r.json(); } catch (e) { }
+    return r.ok ? d : { ok: false, erro: d.erro || 'Sem ligação ao servidor.' };
+  } catch (e) { return { ok: false, erro: 'Sem ligação ao servidor.' }; }
+}
+function mpHomeApplyState(state, force) {
+  if (!G || !state) return false;
+  const rev = Math.max(0, Math.floor(Number(state.rev) || 0)), old = Math.max(0, Math.floor(Number(G.mpHomeRev) || 0));
+  if (rev < old || (!force && rev === old)) return false;
+  G.moveis = Array.isArray(state.moveis) ? state.moveis.slice() : (G.moveis || []);
+  G.moveisRoubo = Array.isArray(state.stash) ? state.stash.slice() : (G.moveisRoubo || []);
+  G.mpHomeRev = rev;
+  return true;
+}
+async function mpHomeStatus(force) {
+  if (!mpHomeOnline()) return null;
+  if (MP.homeStatus && MP.me && Number(MP.homeStatus.owner) !== Number(MP.me)) { MP.homeStatus = null; MP.homeLoaded = 0; }
+  if (!force && MP.homeStatus && Date.now() - MP.homeLoaded < 12000) return MP.homeStatus;
+  if (MP.homeBusy) return MP.homeStatus;
+  MP.homeBusy = true;
+  try {
+    const d = await mpHomeApi({ op: 'status' });
+    if (!d.ok) { MP.homeError = d.erro || 'Não foi possível consultar a porta.'; return null; }
+    MP.homeStatus = d.home || null; MP.homeLoaded = Date.now(); MP.homeError = '';
+    if (MP.homeStatus && mpHomeApplyState(MP.homeStatus, false)) {
+      save();
+      if (typeof ivRefreshCurrentHome === 'function' && inInt && inInt.loc === 'casa' && !inInt.mpHome) ivRefreshCurrentHome();
+    }
+    return MP.homeStatus;
+  } finally {
+    MP.homeBusy = false;
+    if (panelId === 'casa') renderPanel(true);
+  }
+}
+function mpHomeOwnUI() {
+  if (!G || !['propria', 'arrendada'].includes(G.casa && G.casa.tipo)) return '';
+  if (!mpHomeOnline()) return sec('🚪 Porta & visitas') + noteBox('Entra com uma conta online para abrir a porta e visitar casas multiplayer.');
+  if (MP.homeStatus && MP.me && Number(MP.homeStatus.owner) !== Number(MP.me)) { MP.homeStatus = null; MP.homeLoaded = 0; }
+  if (!MP.homeStatus || Date.now() - MP.homeLoaded > 12000) mpHomeStatus(false);
+  if (!MP.homeStatus) return sec('🚪 Porta & visitas') + noteBox(MP.homeError || 'A consultar a porta da tua casa…');
+  const open = !!MP.homeStatus.open, security = Math.max(0, Math.min(80, Number(MP.homeStatus.security) || 0));
+  return sec('🚪 Porta & visitas')
+    + noteBox(open
+      ? `A porta está <b>aberta</b>. Qualquer jogador pode entrar, mesmo quando estás offline. A tua segurança residencial pode travar uma tentativa de roubo de móveis (${security}% de prevenção).`
+      : `A porta está <b>fechada</b>: ninguém pode entrar. Se a abrires, qualquer jogador poderá visitar a casa mesmo quando estiveres offline. A segurança atual (${security}%) pode travar roubos de móveis.`)
+    + list([
+      btnItem(open ? '🔒' : '🚪', open ? 'Fechar a porta' : 'Deixar a porta aberta', open ? 'Impede novas entradas e tentativas de roubo.' : 'Permite visitas e roubos de mobília, mesmo quando sais do jogo.', '', `mpHomeDoor(${open ? 'false' : 'true'})`, MP.homeDoorBusy),
+      btnItem('🏘️', 'Explorar casas abertas', 'Entrar numa casa de outro jogador que deixou a porta aberta.', '', 'mpHomesOpen()')
+    ]);
+}
+async function mpHomeDoor(open) {
+  if (!mpHomeOnline()) return toast('🌍 Entra com uma conta online primeiro.');
+  if (!G || !['propria', 'arrendada'].includes(G.casa && G.casa.tipo)) return toast('🏠 Precisas de uma casa própria ou arrendada.');
+  if (MP.homeDoorBusy) return;
+  open = !!open;
+  if (open && !confirm('Deixar a porta aberta? Qualquer jogador poderá entrar e tentar levar mobílias, mesmo quando estiveres offline. A segurança residencial pode travar a tentativa.')) return;
+  MP.homeDoorBusy = true;
+  try {
+    save(); await Acc.syncNow();
+    const d = await mpHomeApi({ op: 'door', open });
+    if (!d.ok) return toast('🚫 ' + (d.erro || 'Não foi possível mudar a porta.'));
+    MP.homeStatus = d.home || null; MP.homeLoaded = Date.now(); MP.homeError = '';
+    if (MP.homeStatus && mpHomeApplyState(MP.homeStatus, false)) {
+      save(); if (typeof ivRefreshCurrentHome === 'function' && inInt && inInt.loc === 'casa' && !inInt.mpHome) ivRefreshCurrentHome();
+    }
+    toast(open ? '🚪 Deixaste a porta aberta. A casa pode ser visitada mesmo offline.' : '🔒 Fechaste a porta.');
+    addLog(open ? '🚪 Deixaste a porta de casa aberta para visitas multiplayer.' : '🔒 Fechaste a porta da tua casa.', open ? '' : 'good');
+    save(); if (panelId === 'casa') renderPanel(true);
+  } catch (e) { toast('🚫 Não foi possível guardar a mudança. Tenta outra vez.'); }
+  finally { MP.homeDoorBusy = false; if (panelId === 'casa') renderPanel(true); }
+}
+async function mpHomesOpen() {
+  if (!mpHomeOnline()) return toast('🌍 Entra com uma conta online para explorar casas abertas.');
+  const d = await mpHomeApi({ op: 'list' });
+  if (!d.ok) return toast('🚫 ' + (d.erro || 'Não foi possível carregar as casas.'));
+  const homes = Array.isArray(d.homes) ? d.homes : []; MP.homesLoaded = Date.now();
+  const cards = homes.map(h => {
+    const owner = Math.floor(Number(h.owner) || 0), nick = esc(h.nick || 'Jogador(a)'), C = typeof casaT === 'function' ? casaT(h.homeId) : null;
+    const houseName = C ? esc(C.t) : 'Casa';
+    const mv = Array.isArray(h.moveis) ? h.moveis : [];
+    const secu = Math.max(0, Math.min(80, Number(h.security) || 0));
+    return `<div style="padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;margin:8px 0;background:rgba(255,255,255,.04)"><b>🏠 ${nick}</b><div style="font-size:12px;opacity:.78;margin:4px 0 10px">${houseName} · ${mv.length} ${mv.length === 1 ? 'móvel' : 'móveis'} · segurança ${secu}%</div><button class="btn btn-pri" style="width:100%" onclick="mpHomeVisit(${owner})">🚪 Entrar</button></div>`;
+  }).join('');
+  openModal(`<div class="mico">🏘️</div><h3>Casas com a porta aberta</h3><p style="opacity:.8">Os móveis que levares serão transferidos para a tua casa; sem residência, ficam guardados para quando tiveres uma. A segurança residencial pode bloquear cada tentativa.</p>${homes.length ? cards : noteBox('Nenhum jogador deixou a porta aberta neste momento.')}<div class="choices"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`);
+}
+async function mpHomeVisit(owner) {
+  owner = Math.floor(Number(owner) || 0);
+  if (!owner || !mpHomeOnline()) return toast('🏠 Casa inválida ou sessão offline.');
+  if (typeof inInt !== 'undefined' && inInt) return toast('🚪 Sai primeiro do interior onde estás.');
+  if (G && G.preso > 0) return toast('🔒 Não podes visitar casas enquanto estás preso(a).');
+  const d = await mpHomeApi({ op: 'visit', owner });
+  if (!d.ok || !d.home) return toast('🚫 ' + (d.erro || 'A porta já não está aberta.'));
+  closeModal();
+  ivEnter('casa', { mpHome: d.home });
+}
+function mpHomeInteriorUI() {
+  const H = typeof inInt !== 'undefined' && inInt && inInt.mpHome;
+  if (!H) return '';
+  const owner = Math.floor(Number(H.owner) || 0), nick = esc(H.nick || 'outro jogador');
+  const security = Math.max(0, Math.min(80, Number(H.security) || 0));
+  const ids = Array.isArray(H.moveis) ? H.moveis : [];
+  let h = noteBox(`🏠 Estás na casa de <b>${nick}</b>. Escolhe uma mobília para tentar levar. A segurança residencial tem <b>${security}%</b> de prevenção.`);
+  if (!mpHomeOnline()) return h + noteBox('🌍 É preciso estar online para roubar ou transferir móveis.', true);
+  h += sec(`Mobílias disponíveis (${ids.length})`);
+  if (!ids.length) h += noteBox('A casa está sem móveis que possas levar.');
+  else h += list(ids.map(id => {
+    const M = typeof movelT === 'function' ? movelT(id) : null;
+    if (!M) return '';
+    const duplicate = (G.moveis || []).includes(id) || (G.moveisRoubo || []).includes(id);
+    const desc = `${M.d}${duplicate ? ' · já tens esta mobília' : security ? ` · prevenção da casa ${security}%` : ''}`;
+    return btnItem(M.ico, M.t, desc, duplicate ? '✅' : 'ROUBAR', `mpHomeSteal(${owner},'${id}')`, duplicate || MP.homeStealBusy);
+  }));
+  h += noteBox(G.casa && ['propria', 'arrendada'].includes(G.casa.tipo)
+    ? 'Se conseguires, o móvel vai diretamente para a tua casa.'
+    : 'Se conseguires, o móvel fica guardado até teres uma casa própria ou arrendada.');
+  return h;
+}
+async function mpHomeSteal(owner, item) {
+  const H = typeof inInt !== 'undefined' && inInt && inInt.mpHome;
+  const M = typeof movelT === 'function' ? movelT(item) : null;
+  if (!H || Number(H.owner) !== Number(owner) || !M) return toast('🚪 Já não estás nessa casa.');
+  if (!mpHomeOnline()) return toast('🌍 Entra com uma conta online primeiro.');
+  if ((G.moveis || []).includes(item) || (G.moveisRoubo || []).includes(item)) return toast('Já tens esta mobília.');
+  if (MP.homeStealBusy) return;
+  const secu = Math.max(0, Math.min(80, Number(H.security) || 0));
+  if (!confirm(`Tentar roubar ${M.t} da casa de ${H.nick || 'outro jogador'}? A segurança residencial tem ${secu}% de hipótese de travar esta tentativa.`)) return;
+  MP.homeStealBusy = true;
+  try {
+    save(); await Acc.syncNow();
+    const d = await mpHomeApi({ op: 'steal', owner: Math.floor(Number(owner)), item, ticket: H.ticket });
+    if (d.blocked) {
+      toast(`🛡️ A segurança da casa travou a tentativa (${Math.max(0, Number(d.security) || secu)}% de prevenção).`);
+      if (typeof SND !== 'undefined') SND.play('err');
+      if (d.home) inInt.mpHome = Object.assign({}, inInt.mpHome, d.home);
+      if (panelId === 'casa') renderPanel(true);
+      return;
+    }
+    if (!d.ok) return toast('🚫 ' + (d.erro || 'Não conseguiste levar a mobília.'));
+    mpHomeApplyState({ moveis: d.moveis, stash: d.stash, rev: d.rev }, true);
+    if (d.home) inInt.mpHome = Object.assign({}, inInt.mpHome, d.home);
+    const stashed = (G.moveisRoubo || []).includes(item);
+    const msg = stashed ? `🪑 Guardaste ${M.t} roubado(a) da casa de ${esc(H.nick || 'outro jogador')} para quando tiveres uma casa.`
+      : `🪑 Roubaste ${M.t} da casa de ${esc(H.nick || 'outro jogador')}; agora está na tua mobília.`;
+    addLog(msg, 'bad'); toast(stashed ? `🪑 ${M.t} guardado(a) para a tua próxima casa.` : `🪑 ${M.t} transferido(a) para a tua casa.`);
+    if (typeof SND !== 'undefined') SND.play('cash');
+    if (typeof ivRefreshCurrentHome === 'function') ivRefreshCurrentHome();
+    save(); refresh(); if (panelId === 'casa') renderPanel(true);
+  } catch (e) { toast('🚫 Sem ligação ao servidor. Tenta outra vez.'); }
+  finally { MP.homeStealBusy = false; if (panelId === 'casa') renderPanel(true); }
+}
+function mpHomeOnEvent(e) {
+  if (!G || !e) return;
+  if (e.t === 'home_stolen') {
+    const item = String(e.item || ''), M = typeof movelT === 'function' ? movelT(item) : null;
+    const eventRev = Math.max(0, Math.floor(Number(e.rev) || 0)), currentRev = Math.max(0, Math.floor(Number(G.mpHomeRev) || 0));
+    if (eventRev > currentRev) {
+      G.moveis = (G.moveis || []).filter(id => id !== item);
+      G.mpHomeRev = eventRev;
+    }
+    if (MP.homeStatus && Number(MP.homeStatus.owner) === Number(MP.me) && eventRev > (Number(MP.homeStatus.rev) || 0)) {
+      MP.homeStatus.moveis = (MP.homeStatus.moveis || []).filter(id => id !== item);
+      MP.homeStatus.rev = eventRev;
+    }
+    const msg = `🪑 ${esc(e.de || 'Um visitante')} roubou ${M ? esc(M.t) : 'uma mobília'} da tua casa enquanto a porta estava aberta.`;
+    addLog(msg, 'bad'); toast(msg); if (typeof SND !== 'undefined') SND.play('err');
+    if (typeof ivRefreshCurrentHome === 'function' && inInt && inInt.loc === 'casa' && !inInt.mpHome) ivRefreshCurrentHome();
+    save(); refresh(); if (panelId === 'casa') renderPanel(true);
+  } else if (e.t === 'home_attempt') {
+    const M = typeof movelT === 'function' ? movelT(e.item) : null, security = Math.max(0, Number(e.security) || 0);
+    const msg = `🛡️ ${esc(e.de || 'Um visitante')} tentou roubar ${M ? esc(M.t) : 'uma mobília'}, mas a segurança travou a tentativa (${security}% de prevenção).`;
+    addLog(msg, 'good'); toast(msg); if (typeof SND !== 'undefined') SND.play('notif'); save(); refresh();
+  }
+}
 function mpRemove(id) { const o = MP.others.get(id); if (!o) return; if (o.h && o.h.g.parent) o.h.g.parent.remove(o.h.g); o.tag.remove(); MP.others.delete(id); }
 function mpApply(ps) {
   const sc = mpScene(), ids = new Set(); MP.need = [];
@@ -278,6 +456,8 @@ async function mpTick() {
     MP.last = { x: p.x, z: p.z }; MP.lastT = now;
     const cfg = playerCfg(), ck = JSON.stringify(cfg);
     const body = { room, x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +playerYaw.toFixed(3), mv, em: (typeof phonePoseMode === 'function' && phonePoseMode()) ? 'phone' : (player.emoteT > 0 ? player.emote : null), nick: G.nome, since: MP.since, mu: (typeof SND !== 'undefined') && SND.RADIO.on ? [SND.RADIO.idx, +SND.RADIO.pos().toFixed(1)] : null }; body.dv = typeof DEV_ID !== 'undefined' ? DEV_ID : '';
+    if (typeof inInt !== 'undefined' && inInt && inInt.mpHome) body.homeTicket = String(inInt.mpHome.ticket || '').slice(0, 128);
+    // The richer online list belongs to the metered Dá um Pulo session; during a social taxi ride it continues as part of that session.
     if ((typeof phoneApp !== 'undefined' && phoneApp === 'dapulop') || (typeof V2 !== 'undefined' && V2.ride && V2.ride.social)) { if (MP.ticks % 3 === 0) body.all = 1; }
     if (MP.inv) body.inv = 1;   // 👑 modo invisível do Criador
     if (typeof LIVE !== 'undefined') Object.assign(body, LIVE.mpBody());
@@ -304,13 +484,19 @@ async function mpTick() {
     if (d.wx) MP.wx = d.wx;   // 👑 tempo comandado pelo Criador
     if (d.move) { MP.sh = 0; MP.shWant = d.move; MP.since = 0; wait = 60; return; }   // a cidade pedida está noutro servidor
     if (typeof LIVE !== 'undefined') try { LIVE.onMp(d, (performance.now() - t0) / 2000); } catch (e) { console.error(e); }
+    if (MP.me && String(MP.me) !== String(d.me)) { MP.homeStatus = null; MP.homeLoaded = 0; }
     MP.me = d.me; MP.nick = d.nick; MP.online = d.online; MP.needCfg = !!d.needCfg; MP.pm = +d.pm || 1;
     if (typeof welcomeMaybeInvite === 'function') welcomeMaybeInvite();
     if (d.sh) { if (MP.sh && MP.sh !== d.sh) { for (const id of [...MP.others.keys()]) mpRemove(id); MP.since = 0; mpSys(`Estás agora em Luanda ${d.sh}.`); } MP.sh = d.sh; MP.shOn = d.shOn; MP.shards = d.shards || []; MP.shCap = d.shCap; localStorage.setItem('pe3d_sh', d.sh); }
     const on = document.getElementById('mpOn'); if (on) on.textContent = d.online;
-    if (MP.room === room) mpApply(d.players || []);
+    if (d.homeDenied) {
+      if (typeof inInt !== 'undefined' && inInt && inInt.mpHome && typeof ivExit === 'function') {
+        if (panelId) closePanel();
+        ivExit(true); MP.room = mpRoom(); MP.roomN = -1; mpSys('🔒 A porta fechou. Saíste da casa.');
+      }
+    } else if (MP.room === room) mpApply(d.players || []);
     if (typeof djUpdateOnline === 'function' && (phoneApp === 'dapulop' || (typeof V2 !== 'undefined' && V2.ride && V2.ride.social)) && Array.isArray(d.all)) djUpdateOnline(d.all);
-    {   // salas: ao entrar num prédio diz quantas pessoas lá estão; avisa quando entra alguém
+    if (!d.homeDenied) {   // salas: ao entrar num prédio diz quantas pessoas lá estão; avisa quando entra alguém
       const nn = (d.players || []).length, baseRoom = mpRoomBase(room), iv = baseRoom !== 'rua' && !baseRoom.startsWith('casa#');
       if (MP.roomN === -1) { if (iv) toast(nn ? `👥 ${nn === 1 ? '1 pessoa está' : nn + ' pessoas estão'} aqui em ${mpRoomName(room)} — escrevam no chat.` : `🚪 ${mpRoomName(room)}: és o(a) único(a) aqui dentro por agora.`); }
       else if (iv && nn > MP.roomN) mpSys(nn - MP.roomN === 1 ? 'Alguém entrou na sala.' : `${nn - MP.roomN} pessoas entraram na sala.`);
@@ -363,7 +549,7 @@ function mpRenderPl(online) {
   const os = [...MP.others.entries()].map(([id, o]) => ({ id, o, d: o.d != null ? o.d : Math.hypot(o.x - playerPos.x, o.z - playerPos.z) })).sort((a, b) => a.d - b.d);
   const fora = Math.max(0, (online || 1) - 1 - os.length);
   const zona = d => d < MP_PERTO ? '<em class="z1">perto</em>' : d < 80 ? '<em class="z2">médio</em>' : '<em class="z3">longe</em>';
-  el.innerHTML = `<div class="plh">${mpIsStreet(MP.room) ? 'Na rua contigo' : 'Aqui em ' + esc(mpRoomName(MP.room))}</div>` + (os.length ? os.map(({ id, o, d }) => `<button class="plr" onclick="mpOpen('@${esc(o.nick).replace(/'/g, '')} ')"><i style="background:${mpColor(o.nick)}"></i><b>${o.adm ? '👑 ' : ''}${esc(o.nick)}</b>${o.mu ? '<span class="plm">🎵</span>' : ''}${o.vh ? `<span class="plm">${o.vh.startsWith('plane') ? '✈️' : o.vh.startsWith('train') ? '🚆' : o.vh.startsWith('bike') ? '🚲' : o.vh.startsWith('moto') ? '🏍️' : '🚗'}</span>` : ''}${zona(d)}<small>${Math.round(d)} m</small></button>`).join('') : '<div class="ple">Ninguém por perto.</div>')
+  el.innerHTML = `<div class="plh">${mpIsStreet(MP.room) ? 'Na rua contigo' : 'Aqui em ' + esc(mpRoomName(MP.room))}</div><button class="plr" style="justify-content:center" onclick="mpHomesOpen()">🏘️ Explorar casas abertas</button>` + (os.length ? os.map(({ id, o, d }) => `<button class="plr" onclick="mpOpen('@${esc(o.nick).replace(/'/g, '')} ')"><i style="background:${mpColor(o.nick)}"></i><b>${o.adm ? '👑 ' : ''}${esc(o.nick)}</b>${o.mu ? '<span class="plm">🎵</span>' : ''}${o.vh ? `<span class="plm">${o.vh.startsWith('plane') ? '✈️' : o.vh.startsWith('train') ? '🚆' : o.vh.startsWith('bike') ? '🚲' : o.vh.startsWith('moto') ? '🏍️' : '🚗'}</span>` : ''}${zona(d)}<small>${Math.round(d)} m</small></button>`).join('') : '<div class="ple">Ninguém por perto.</div>')
     + (fora ? `<div class="plf">+${fora} noutros sítios da cidade</div>` : '') + `<div class="plf">📍 Perto = até ${MP_PERTO} m · 🎵 ouves a música a até ${MP_OUVIR} m</div>`;
 }
 /* minimapa: pontos dos outros jogadores */
@@ -374,13 +560,13 @@ if (typeof drawMinimap === 'function') {
     try {
       if (!mpIsStreet(MP.room) || !MP.others.size || !minimapCtx) return;
       const c = minimapCtx, W = c.canvas.width, H = c.canvas.height, S = 1.05;
+      c.globalAlpha = 1;
       for (const o of MP.others.values()) {
-        let X = W / 2 + (o.x - playerPos.x) * S, Z = H / 2 + (o.z - playerPos.z) * S; const out = X < 5 || X > W - 5 || Z < 5 || Z > H - 5;
-        X = Math.max(5, Math.min(W - 5, X)); Z = Math.max(5, Math.min(H - 5, Z));
-        c.globalAlpha = out ? .6 : 1; c.fillStyle = mpColor(o.nick); c.strokeStyle = '#fff'; c.lineWidth = 2;
-        c.beginPath(); c.arc(X, Z, out ? 3.5 : 5, 0, Math.PI * 2); c.fill(); c.stroke();
-        if (o.mu && !out) { c.strokeStyle = 'rgba(255,92,138,.8)'; c.lineWidth = 1.5; c.beginPath(); c.arc(X, Z, 8 + (performance.now() / 120 % 6), 0, Math.PI * 2); c.stroke(); }
-        c.globalAlpha = 1;
+        const X = W / 2 + (o.x - playerPos.x) * S, Z = H / 2 + (o.z - playerPos.z) * S;
+        if (!minimapMarkerVisible(X, Z, W, H, 6)) continue;
+        c.fillStyle = mpColor(o.nick); c.strokeStyle = '#fff'; c.lineWidth = 2;
+        c.beginPath(); c.arc(X, Z, 5, 0, Math.PI * 2); c.fill(); c.stroke();
+        if (o.mu) { c.strokeStyle = 'rgba(255,92,138,.8)'; c.lineWidth = 1.5; c.beginPath(); c.arc(X, Z, 8 + (performance.now() / 120 % 6), 0, Math.PI * 2); c.stroke(); }
       }
     } catch (e) { }
   };

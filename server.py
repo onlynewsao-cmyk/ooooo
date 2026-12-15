@@ -12,6 +12,7 @@ API (JSON):
   POST /api/login     {email, senha}
   GET  /api/me                       (Authorization: Bearer <token>)
   POST /api/save      {save, meta}   (Authorization: Bearer <token>)
+  POST /api/home      {op: status|door|list|visit|steal, ...}  casa aberta, visitas e transferência de mobília
   POST /api/profile   {nome?, avatar?, adulto?}
   POST /api/logout
   POST /api/mp        {room,x,z,yaw,mv,em,nick,cfg?,since}  presença multijogador + chat novo
@@ -27,14 +28,15 @@ API (JSON):
   POST /api/grupo     {op: lista|meu|criar|entrar|sair|expulsar, ...}   gangues, empresas, clubes, partidos, famílias
   POST /api/pol       {op: estado|candidatar|votar|desistir, ...}       eleições para Governador(a) de Luanda
 """
-import gzip, hashlib, hmac, json, os, random, re, secrets, signal, sqlite3, sys, threading, time
+import gzip, hashlib, hmac, json, math, os, random, re, secrets, signal, sqlite3, sys, threading, time
 import pedb
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, 'data')
 os.makedirs(DATA, exist_ok=True)
-DB_PATH = os.path.join(DATA, 'jogo.db')
+DB_PATH = os.path.abspath(os.environ.get('PE3D_DB_PATH') or os.path.join(DATA, 'jogo.db'))
+os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
 LOCK = threading.Lock()
 EMAIL_RE = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 MAX_BODY = 2_000_000
@@ -56,6 +58,19 @@ BWEP_T = {}           # uid -> ts da última publicação na Bwé Social (1 a ca
 BWE_IMG_MAX_BYTES = 80_000
 BWE_IMG_MAX_CHARS = 110_000
 LEAD = {}             # uid -> [nome, kz, fama]  (atualizado em cada /api/save)
+HOME_HOUSE_TIERS = {
+    'quarto': 'simples', 'chapa': 'simples', 'zango': 'bairro', 't2': 'bairro',
+    'kilamba': 'apto', 'vivenda': 'luxo', 'mansao': 'luxo',
+}
+HOME_FURNITURE = frozenset((
+    'colchao', 'cama', 'cama2', 'arcond', 'mesa', 'fogao', 'geladeira', 'sofa',
+    'tv', 'som', 'guardaroupa', 'candeeiro', 'tapete', 'pc',
+))
+HOME_DOOR_PREFIX = 'mp:home:door:'
+HOME_TRANSFER_PREFIX = 'mp:home:transfer:'
+HOME_ACCESS_CACHE, HOME_ACCESS_LOCK = {}, threading.Lock()
+HOME_VISIT_CACHE = {}   # (visitor, owner, ticket) -> (ts, válido)
+HOME_STEAL_T = {}       # uid -> ts da última tentativa de roubo de mobília
 MP_TIMEOUT = 25   # rede móvel real tem falhas; só expira quem some mesmo
 PERTO = 35           # metros: alcance do chat "perto"
 DED = deque(maxlen=80)   # dedicatórias nas rádios ao vivo
@@ -195,20 +210,145 @@ DESP = {}      # (desafiante, desafiado) -> desafio pendente
 PRESENTES = ('flores', 'chocolate', 'gasosa', 'perfume', 'relogio', 'pano', 'telemovel', 'carro')
 DESAFIOS = ('braco', 'quiz', 'danca', 'corrida')
 TREND_LOCK = threading.RLock()   # serializa actualizações do quadro no processo; o PostgreSQL também bloqueia a linha partilhada
+TREND_EMOTE_WINDOW = 120
+TREND_EMOTE_NAMES = {'kuduro': 'a dança de Kuduro'}
+TREND_PLACES = {
+    # Os pontos de rua espelham LOC_POS em city.js; os interiores usam os IDs de mpRoom().
+    'mercado': {'name': 'Mercado do Roque', 'kind': 'street', 'x': -30.0, 'z': 16.8, 'radius': 28.0},
+    'praia': {'name': 'Praia da Ilha', 'kind': 'street', 'x': -100.0, 'z': -133.0, 'radius': 30.0},
+    'welcome': {'name': 'Welcome · Centro da Comunidade', 'kind': 'street', 'x': 15.0, 'z': 51.2, 'radius': 24.0},
+    'obras': {'name': 'Terrenos & Obras · Viana', 'kind': 'street', 'x': -90.0, 'z': 116.8, 'radius': 28.0},
+    'farra': {'name': 'Discoteca Kizomba · Ilha', 'kind': 'interior'},
+    'empresa': {'name': 'Torre Empresarial · Baixa', 'kind': 'interior'},
+    'emprego': {'name': 'Centro de Emprego · Mutamba', 'kind': 'interior'},
+    'escola': {'name': 'Escola & Universidade · Mutamba', 'kind': 'interior'},
+    'igreja': {'name': 'Igreja · Rangel', 'kind': 'interior'},
+    'ginasio': {'name': 'Ginásio & Estádio · Talatona', 'kind': 'interior'},
+    'shopping': {'name': 'Kianda Mall · Talatona', 'kind': 'interior'},
+    'casa': {'name': 'Uma casa com acesso autorizado', 'kind': 'home'},
+}
 TREND_CHALLENGES = (
     {'id': 'kuduro', 'tag': '#KuduroChallenge', 'title': 'Passinho do Candongueiro', 'ico': '💃',
-     'prompt': 'Conta como seria o teu passinho de kuduro e desafia a banda.'},
+     'format': 'Dança / coreografia curta', 'inspiration': 'Dance challenge', 'mode': 'solo_group', 'place': 'farra', 'emote': 'kuduro',
+     'prompt': 'Na Discoteca Kizomba, abre Gestos e Danças (G no PC ou 🕺 no telemóvel), escolhe Kuduro e cria o teu passinho. Num dueto, cada participante faz o gesto. Mantém os movimentos seguros.'},
     {'id': 'humor', 'tag': '#HumorAO', 'title': 'A vida na banda', 'ico': '😂',
-     'prompt': 'Conta uma história engraçada da vida em Angola.'},
+     'format': 'Storytime / humor', 'inspiration': 'Storytime', 'mode': 'solo_group',
+     'prompt': 'Conta uma história engraçada da vida em Angola, sem expor nomes ou conversas privadas.'},
     {'id': 'luanda', 'tag': '#LuandaVibes', 'title': 'O teu canto favorito', 'ico': '🌅',
-     'prompt': 'Descreve um momento do teu dia e o lugar onde aconteceu.'},
+     'format': 'POV / lugar favorito', 'inspiration': 'POV e location check', 'mode': 'solo_group',
+     'prompt': 'Descreve um momento do teu dia e o lugar do jogo onde aconteceu.'},
     {'id': 'carreira', 'tag': '#CarreiraAO', 'title': 'Dica de carreira', 'ico': '💡',
-     'prompt': 'Partilha uma dica que aprendeste na escola ou no trabalho.'},
+     'format': 'Dica rápida', 'inspiration': 'Dica em 15 segundos', 'mode': 'solo_group', 'place': 'emprego',
+     'prompt': 'Partilha uma dica que aprendeste na escola ou no trabalho, em três frases curtas.'},
     {'id': 'estrada', 'tag': '#AngolaEmRota', 'title': 'Angola em rota', 'ico': '🧭',
-     'prompt': 'Faz uma viagem no jogo e descreve a província onde chegaste.', 'travel': True},
-    {'id': 'kamba', 'tag': '#PasseioComKambas', 'title': 'Passeio com um kamba', 'ico': '🤝',
-     'prompt': 'Encontra um kamba online perto de ti e conta como passearam juntos.', 'friend': True},
+     'format': 'Mini travel-vlog', 'inspiration': 'Travel challenge', 'mode': 'solo',
+     'prompt': 'Faz uma viagem no jogo e descreve a província, o prato ou o marco que mais te chamou a atenção.', 'travel': True},
+    {'id': 'kamba', 'tag': '#PasseioComKambas', 'title': 'Dueto com um kamba', 'ico': '🤝',
+     'format': 'Dueto / chamada e resposta', 'inspiration': 'Duet challenge', 'mode': 'duo', 'friend': True,
+     'prompt': 'Encontra um kamba online perto de ti e escreve uma chamada e resposta para fazerem juntos.'},
+    {'id': 'roque', 'tag': '#SaborDaBanda', 'title': 'Review do Roque', 'ico': '🥘',
+     'format': 'Review de comida', 'inspiration': 'Food review', 'mode': 'solo_group', 'place': 'mercado',
+     'prompt': 'Faz uma mini-review de um prato angolano que pedirias no Mercado do Roque. Não exponhas outras pessoas.'},
+    {'id': 'ilha', 'tag': '#IlhaSlowMo', 'title': 'Transição da Ilha', 'ico': '🏖️',
+     'format': 'Slow-motion / transição', 'inspiration': 'Before-and-after transition', 'mode': 'solo_group', 'place': 'praia',
+     'prompt': 'Descreve uma transição antes/depois na Praia da Ilha. Fica no passeio e não te aproximes da água.'},
+    {'id': 'fitcheck', 'tag': '#KiandaFitCheck', 'title': 'Look sem comprar', 'ico': '🧢',
+     'format': 'Fit check / OOTD', 'inspiration': 'Outfit transition', 'mode': 'solo_group', 'place': 'shopping',
+     'prompt': 'Monta um look com roupa que já tens e descreve a transição no Kianda Mall. Não é preciso comprar nada.'},
+    {'id': 'study', 'tag': '#EstudaComigoAO', 'title': 'Estuda comigo', 'ico': '📚',
+     'format': 'Study with me', 'inspiration': 'Study vlog', 'mode': 'solo_group', 'place': 'escola',
+     'prompt': 'Partilha um mini-plano de estudo em três passos na Escola & Universidade.'},
+    {'id': 'skills', 'tag': '#SkillsNoEstadio', 'title': 'Skill seguro', 'ico': '⚽',
+     'format': 'Desafio de habilidade', 'inspiration': 'Football skills challenge', 'mode': 'group', 'place': 'ginasio',
+     'group': {'min': 1, 'max': 3},
+     'prompt': 'Com 1–3 kambas no Ginásio & Estádio, inventem uma skill simples com bola. Sem acrobacias ou desafios perigosos.'},
+    {'id': 'passa', 'tag': '#PassaAMeta', 'title': 'Passa a meta', 'ico': '📲',
+     'format': 'Passa-o-telemóvel / corrente', 'inspiration': 'Pass-the-phone challenge', 'mode': 'group', 'place': 'welcome',
+     'group': {'min': 1, 'max': 3},
+     'prompt': 'Tu e 1–3 kambas completam: “a meta que passo ao próximo é…”. Uma meta curta por pessoa.'},
+    {'id': 'casa', 'tag': '#CantoDaCasa', 'title': 'O meu cantinho', 'ico': '🏠',
+     'format': 'Room tour / rotina', 'inspiration': 'Room tour', 'mode': 'solo_group', 'place': 'casa',
+     'prompt': 'Descreve o teu canto favorito em casa sem revelar morada, número do prédio ou dados privados.'},
 )
+
+
+def _trend_place_matches(place_id, player, now=None):
+    """Confirma no estado multiplayer que o jogador está no local pedido pelo desafio."""
+    spec = TREND_PLACES.get(str(place_id or ''))
+    if not spec or not isinstance(player, dict):
+        return False
+    now = time.time() if now is None else float(now)
+    if now - float(player.get('t') or 0) > MP_TIMEOUT:
+        return False
+    room = str(player.get('room') or '')
+    if not _mp_is_luanda(room):
+        return False
+    base = _mp_room_base(room)
+    kind = spec.get('kind')
+    if kind == 'interior':
+        return base == 'iv:' + str(place_id)
+    if kind == 'home':
+        return bool(re.fullmatch(r'casa#[1-9][0-9]*', base))
+    if kind == 'street':
+        if base != 'rua':
+            return False
+        try:
+            dist = math.hypot(float(player.get('x') or 0) - float(spec['x']),
+                              float(player.get('z') or 0) - float(spec['z']))
+        except (KeyError, TypeError, ValueError):
+            return False
+        return dist <= float(spec.get('radius') or 24)
+    return False
+
+
+def _trend_emote_recent(emote, player, place_id='', now=None):
+    if not emote or not isinstance(player, dict):
+        return False
+    now = time.time() if now is None else float(now)
+    seen = player.get('trendEmotes') if isinstance(player.get('trendEmotes'), dict) else {}
+    record = seen.get(str(emote))
+    if not isinstance(record, dict):
+        return False
+    try:
+        if now - float(record.get('t') or 0) > TREND_EMOTE_WINDOW:
+            return False
+    except (TypeError, ValueError):
+        return False
+    current_room = str(player.get('room') or '')
+    record_room = str(record.get('room') or '')
+    if not current_room or record_room != current_room:
+        return False
+    spec = TREND_PLACES.get(str(place_id or ''))
+    if not spec:
+        return True
+    if not _mp_is_luanda(record_room):
+        return False
+    base = _mp_room_base(record_room)
+    if spec.get('kind') == 'interior':
+        return base == 'iv:' + str(place_id)
+    if spec.get('kind') == 'home':
+        return bool(re.fullmatch(r'casa#[1-9][0-9]*', base))
+    if spec.get('kind') == 'street' and base == 'rua':
+        try:
+            dist = math.hypot(float(record.get('x') or 0) - float(spec['x']),
+                              float(record.get('z') or 0) - float(spec['z']))
+        except (KeyError, TypeError, ValueError):
+            return False
+        return dist <= float(spec.get('radius') or 24)
+    return False
+
+
+def _trend_participant_limits(trend):
+    group = trend.get('group')
+    if isinstance(group, dict):
+        low = int(_num(group.get('min'), 1, 3))
+        high = int(_num(group.get('max'), low, 3))
+        return low, high
+    if trend.get('friend'):
+        return 1, 1
+    return (0, 3) if trend.get('mode') == 'solo_group' else (0, 0)
+
+
 SOC_ACOES = ('acenar', 'abracar', 'dancar', 'respeito', 'bebida', 'elogio', 'visita')
 KZ_MAX, KZ_DIA = 5_000_000, 20_000_000
 IPSALT = os.environ.get('IP_SALT', 'pe3d-kianda-ao')   # sal para não guardar IPs em claro
@@ -649,6 +789,372 @@ def db():
     return pedb.connect(DB_PATH)
 
 
+def _home_json(raw):
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str) and raw:
+        try:
+            value = json.loads(raw)
+            return value if isinstance(value, dict) else None
+        except Exception:
+            return None
+    return None
+
+
+def _home_clone(value):
+    try:
+        return json.loads(json.dumps(value, ensure_ascii=False))
+    except Exception:
+        return None
+
+
+def _home_items(raw):
+    if not isinstance(raw, list):
+        return []
+    out, seen = [], set()
+    for item in raw:
+        if isinstance(item, str) and item in HOME_FURNITURE and item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def _home_active(save):
+    if not isinstance(save, dict):
+        return None, None
+    casa = save.get('casa') or {}
+    if not isinstance(casa, dict):
+        return None, None
+    tipo = str(casa.get('tipo') or '')
+    if tipo == 'arrendada':
+        home_id = str(casa.get('id') or '')
+        if home_id not in HOME_HOUSE_TIERS:
+            return None, None
+        return home_id, f'arrendada:{home_id}'
+    if tipo == 'propria':
+        imoveis = save.get('imoveis') if isinstance(save.get('imoveis'), list) else []
+        try:
+            idx = int(casa.get('idx'))
+        except (TypeError, ValueError):
+            return None, None
+        if idx < 0 or idx >= len(imoveis) or not isinstance(imoveis[idx], dict):
+            return None, None
+        home_id = str(imoveis[idx].get('id') or '')
+        if home_id not in HOME_HOUSE_TIERS:
+            return None, None
+        return home_id, f'propria:{idx}:{home_id}'
+    return None, None
+
+
+def _home_security(save):
+    v6 = save.get('v6') if isinstance(save, dict) else None
+    casa = v6.get('casa') if isinstance(v6, dict) and isinstance(v6.get('casa'), dict) else {}
+    points = (25 if _num(casa.get('fechadura'), 0, 1) > 0 else 0)
+    points += (35 if _num(casa.get('alarme'), 0, 1) > 0 else 0)
+    points += (20 if _num(casa.get('cctv'), 0, 1) > 0 else 0)
+    return max(0, min(80, points))
+
+
+def _home_rev(save):
+    if not isinstance(save, dict):
+        return 0
+    return int(_num(save.get('mpHomeRev'), 0, 1_000_000_000))
+
+
+def _home_signature(save):
+    if not isinstance(save, dict):
+        save = {}
+    v6 = save.get('v6') if isinstance(save.get('v6'), dict) else {}
+    v6home = v6.get('casa') if isinstance(v6.get('casa'), dict) else {}
+    doc = {
+        'identity': _home_active(save)[1],
+        'casa': save.get('casa') if isinstance(save.get('casa'), dict) else {},
+        'imoveis': save.get('imoveis') if isinstance(save.get('imoveis'), list) else [],
+        'moveis': _home_items(save.get('moveis')),
+        'stash': _home_items(save.get('moveisRoubo')),
+        'v6casa': v6home,
+    }
+    raw = json.dumps(doc, ensure_ascii=False, sort_keys=True, separators=(',', ':'), default=str)
+    return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+
+def _home_read_user(c, uid):
+    row = c.execute('SELECT id, nome, save FROM users WHERE id=?', (int(uid),)).fetchone()
+    if not row:
+        return None
+    return {'id': row['id'], 'nome': row['nome'], 'raw': row['save'], 'save': _home_json(row['save'])}
+
+
+def _home_door_key(uid):
+    return HOME_DOOR_PREFIX + str(int(uid))
+
+
+def _home_visit_key(visitor, owner):
+    return f'mp:home:visit:{int(visitor)}:{int(owner)}'
+
+
+def _home_read_door(c, uid):
+    row = c.execute('SELECT v FROM kv WHERE k=?', (_home_door_key(uid),)).fetchone()
+    if not row or not row[0]:
+        return None
+    try:
+        value = json.loads(row[0])
+        return value if isinstance(value, dict) else None
+    except Exception:
+        return None
+
+
+def _home_door_open(door, save):
+    home_id, identity = _home_active(save)
+    return bool(door and door.get('open') and home_id and identity and door.get('identity') == identity)
+
+
+def _home_close_door(c, uid):
+    c.execute('DELETE FROM kv WHERE k=?', (_home_door_key(uid),))
+    _home_invalidate(uid)
+
+
+def _home_invalidate(uid):
+    try:
+        owner = int(uid)
+        with HOME_ACCESS_LOCK:
+            HOME_ACCESS_CACHE.pop(owner, None)
+            for key in [key for key in HOME_VISIT_CACHE if key[1] == owner]:
+                HOME_VISIT_CACHE.pop(key, None)
+    except Exception:
+        pass
+
+
+def _home_snapshot(c, uid, user=None, cleanup=False):
+    user = user or _home_read_user(c, uid)
+    save = user.get('save') if user else None
+    home_id, identity = _home_active(save)
+    door = _home_read_door(c, uid)
+    opened = _home_door_open(door, save)
+    if cleanup and door and door.get('open') and not opened:
+        _home_close_door(c, uid)
+    return {
+        'owner': int(uid), 'nick': str(user.get('nome') if user else f'Jogador{uid}')[:24],
+        'homeId': home_id, 'identity': identity, 'tier': HOME_HOUSE_TIERS.get(home_id, 'bairro'),
+        'hasHome': bool(home_id), 'open': opened,
+        'moveis': _home_items(save.get('moveis') if isinstance(save, dict) else []),
+        'stash': _home_items(save.get('moveisRoubo') if isinstance(save, dict) else []),
+        'security': _home_security(save), 'rev': _home_rev(save),
+    }
+
+
+def _home_access_open(uid, now=None):
+    now = time.time() if now is None else now
+    uid = int(uid)
+    with HOME_ACCESS_LOCK:
+        cached = HOME_ACCESS_CACHE.get(uid)
+        if cached and now - cached[0] < 0.8:
+            return bool(cached[1])
+    opened = False
+    try:
+        with db() as c:
+            user = _home_read_user(c, uid)
+            opened = bool(user and _home_door_open(_home_read_door(c, uid), user.get('save')))
+    except Exception:
+        opened = False  # falha fechada: sem confirmar a porta, não há entrada
+    with HOME_ACCESS_LOCK:
+        HOME_ACCESS_CACHE[uid] = (now, opened)
+    return opened
+
+
+def _home_visit_valid(visitor, owner, ticket, now=None):
+    """Valida um passe de visita contra a porta aberta e a identidade actual da casa."""
+    now = time.time() if now is None else now
+    visitor, owner, ticket = int(visitor), int(owner), str(ticket or '')[:128]
+    if not ticket or visitor == owner:
+        return False
+    cache_key = (visitor, owner, ticket)
+    with HOME_ACCESS_LOCK:
+        cached = HOME_VISIT_CACHE.get(cache_key)
+        if cached and now - cached[0] < 0.8:
+            return bool(cached[1])
+    valid = False
+    try:
+        with db() as c:
+            user = _home_read_user(c, owner)
+            door = _home_read_door(c, owner)
+            row = c.execute('SELECT v FROM kv WHERE k=?', (_home_visit_key(visitor, owner),)).fetchone()
+            try:
+                visit = json.loads(row[0]) if row and row[0] else {}
+            except Exception:
+                visit = {}
+            save = user.get('save') if user else None
+            _, identity = _home_active(save)
+            valid = bool(
+                user and _home_door_open(door, save) and identity
+                and visit.get('ticket') == ticket
+                and float(visit.get('exp') or 0) > now
+                and visit.get('identity') == identity
+                and visit.get('doorToken') == door.get('token')
+            )
+    except Exception:
+        valid = False  # falha fechada: não confirmar um passe sem ler a BD
+    with HOME_ACCESS_LOCK:
+        if len(HOME_VISIT_CACHE) >= 20_000:
+            for key, value in list(HOME_VISIT_CACHE.items()):
+                if now - value[0] >= 1.6:
+                    HOME_VISIT_CACHE.pop(key, None)
+            if len(HOME_VISIT_CACHE) >= 20_000:
+                oldest = min(HOME_VISIT_CACHE, key=lambda key: HOME_VISIT_CACHE[key][0])
+                HOME_VISIT_CACHE.pop(oldest, None)
+        HOME_VISIT_CACHE[cache_key] = (now, valid)
+    return valid
+
+
+def _home_copy_critical(dst, src):
+    for key in ('casa', 'imoveis', 'moveis', 'moveisRoubo'):
+        if isinstance(src, dict) and key in src:
+            dst[key] = _home_clone(src[key])
+        else:
+            dst.pop(key, None)
+    src_v6 = src.get('v6') if isinstance(src, dict) and isinstance(src.get('v6'), dict) else {}
+    dst_v6 = dst.get('v6') if isinstance(dst.get('v6'), dict) else {}
+    dst_v6 = dict(dst_v6)
+    if 'casa' in src_v6:
+        dst_v6['casa'] = _home_clone(src_v6['casa'])
+    else:
+        dst_v6.pop('casa', None)
+    if dst_v6 or isinstance(dst.get('v6'), dict):
+        dst['v6'] = dst_v6
+    else:
+        dst.pop('v6', None)
+
+
+def _home_save_merge(c, uid, incoming):
+    user = _home_read_user(c, uid)
+    if not user:
+        raise RuntimeError('Conta inexistente.')
+    current = user.get('save')
+    if incoming is None:
+        if _home_active(current)[1]:
+            _home_close_door(c, uid)
+        c.execute('UPDATE users SET save=NULL WHERE id=?', (int(uid),))
+        _home_invalidate(uid)
+        return None
+    if not isinstance(incoming, dict):
+        raise ValueError('Save inválido.')
+    saved = _home_clone(incoming)
+    if not isinstance(saved, dict):
+        raise ValueError('Save inválido.')
+    current_rev = _home_rev(current)
+    client_rev = _home_rev(saved)
+    if client_rev != current_rev:
+        # /api/save é um save completo. Se a versão da mobília não coincide, só os
+        # campos residenciais são reidratados do servidor; o resto do progresso pode gravar.
+        _home_copy_critical(saved, current)
+        saved['mpHomeRev'] = current_rev
+    else:
+        old_identity = _home_active(current)[1]
+        new_identity = _home_active(saved)[1]
+        if old_identity != new_identity:
+            _home_close_door(c, uid)
+        saved['moveis'] = _home_items(saved.get('moveis'))
+        saved['moveisRoubo'] = _home_items(saved.get('moveisRoubo'))
+        next_rev = current_rev + (1 if _home_signature(saved) != _home_signature(current) else 0)
+        saved['mpHomeRev'] = next_rev
+    saved['moveis'] = _home_items(saved.get('moveis'))
+    saved['moveisRoubo'] = _home_items(saved.get('moveisRoubo'))
+    if not isinstance(saved.get('mpHomeRev'), int):
+        saved['mpHomeRev'] = _home_rev(saved)
+    c.execute('UPDATE users SET save=? WHERE id=?', (json.dumps(saved, ensure_ascii=False, separators=(',', ':')), int(uid)))
+    _home_invalidate(uid)
+    return saved
+
+
+def _home_pending(c):
+    out = []
+    rows = c.execute("SELECT k, v FROM kv WHERE k LIKE 'mp:home:transfer:%'").fetchall()
+    for row in rows:
+        try:
+            rec = json.loads(row[1])
+            if isinstance(rec, dict) and rec.get('state') == 'pending':
+                out.append((str(row[0]), rec))
+        except Exception:
+            continue
+    return out
+
+
+def _home_finish_transfer(c, key, rec):
+    owner, thief = int(rec.get('owner') or 0), int(rec.get('thief') or 0)
+    item = str(rec.get('item') or '')
+    if not owner or not thief or owner == thief or item not in HOME_FURNITURE:
+        c.execute('DELETE FROM kv WHERE k=?', (key,))
+        return None
+    owner_user, thief_user = _home_read_user(c, owner), _home_read_user(c, thief)
+    if not owner_user or not thief_user or not isinstance(owner_user.get('save'), dict) or not isinstance(thief_user.get('save'), dict):
+        raise RuntimeError('Não foi possível recuperar o save de uma transferência pendente.')
+    owner_save, thief_save = owner_user['save'], thief_user['save']
+    owner_items = _home_items(owner_save.get('moveis'))
+    if item in owner_items:
+        owner_items = [x for x in owner_items if x != item]
+        owner_save['moveis'] = owner_items
+        owner_save['moveisRoubo'] = _home_items(owner_save.get('moveisRoubo'))
+        owner_save['mpHomeRev'] = _home_rev(owner_save) + 1
+        c.execute('UPDATE users SET save=? WHERE id=?', (json.dumps(owner_save, ensure_ascii=False, separators=(',', ':')), owner))
+    thief_items = _home_items(thief_save.get('moveis'))
+    thief_stash = _home_items(thief_save.get('moveisRoubo'))
+    if item not in thief_items and item not in thief_stash:
+        if _home_active(thief_save)[0]:
+            thief_items.append(item)
+        else:
+            thief_stash.append(item)
+        thief_save['moveis'] = thief_items
+        thief_save['moveisRoubo'] = thief_stash
+        thief_save['mpHomeRev'] = _home_rev(thief_save) + 1
+        c.execute('UPDATE users SET save=? WHERE id=?', (json.dumps(thief_save, ensure_ascii=False, separators=(',', ':')), thief))
+    c.execute('DELETE FROM kv WHERE k=?', (key,))
+    _home_invalidate(owner); _home_invalidate(thief)
+    return {'owner': owner, 'thief': thief, 'item': item,
+            'ownerRev': _home_rev(owner_save), 'thiefRev': _home_rev(thief_save)}
+
+
+def _home_run_locked(uids, action):
+    """Run a home/save mutation after replaying any journal touching these accounts."""
+    lock_ids = {int(x) for x in uids if str(x).isdigit()}
+    for _ in range(8):
+        expand = set()
+        with db() as c:
+            pending = _home_pending(c)
+            for _, rec in pending:
+                participants = {int(rec.get('owner') or 0), int(rec.get('thief') or 0)}
+                if participants & lock_ids:
+                    lock_ids.update(x for x in participants if x)
+            with pedb.home_lock(c, lock_ids):
+                pending = _home_pending(c)
+                relevant = []
+                for key, rec in pending:
+                    participants = {int(rec.get('owner') or 0), int(rec.get('thief') or 0)}
+                    if participants & lock_ids:
+                        missing = {x for x in participants if x and x not in lock_ids}
+                        if missing:
+                            expand.update(missing)
+                        else:
+                            relevant.append((key, rec))
+                if not expand:
+                    for key, rec in relevant:
+                        _home_finish_transfer(c, key, rec)
+                    return action(c)
+        lock_ids.update(expand)
+    raise RuntimeError('Não foi possível bloquear a transferência da mobília. Tenta outra vez.')
+
+
+def _home_snapshot_for_save(save, uid, nick=''):
+    save = save if isinstance(save, dict) else {}
+    home_id, identity = _home_active(save)
+    v6 = save.get('v6') if isinstance(save.get('v6'), dict) else {}
+    return {'owner': int(uid), 'nick': str(nick or f'Jogador{uid}')[:24], 'homeId': home_id,
+            'identity': identity, 'tier': HOME_HOUSE_TIERS.get(home_id, 'bairro'), 'hasHome': bool(home_id),
+            'moveis': _home_items(save.get('moveis')), 'stash': _home_items(save.get('moveisRoubo')),
+            'casa': _home_clone(save.get('casa')), 'imoveis': _home_clone(save.get('imoveis') if isinstance(save.get('imoveis'), list) else []),
+            'v6Casa': _home_clone(v6.get('casa') if isinstance(v6.get('casa'), dict) else {}),
+            'security': _home_security(save), 'rev': _home_rev(save)}
+
+
 # ---------- arranque resiliente ----------
 # Se a base de dados (PostgreSQL) ainda não estiver pronta no deploy — ou cair
 # a meio — o processo NÃO morre: fica a servir /api/ping e responde 503 JSON
@@ -929,6 +1435,159 @@ class H(SimpleHTTPRequestHandler):
         TOKC[tok] = (r['id'], r['nome'], now)
         return TOKC[tok]
 
+    def home(self, d):
+        who = self.mp_uid()
+        if not who:
+            return self.send_json(401, {'ok': False, 'erro': 'Sessão inválida. Entra outra vez.'})
+        uid, account_name = int(who[0]), str(who[1])
+        now = time.time()
+        if KICK.get(uid, 0) > now:
+            return self.send_json(403, {'ok': False, 'erro': 'Foste expulso(a) da cidade.'})
+        op = str(d.get('op') or 'status')[:16]
+        try:
+            if op == 'status':
+                result = _home_run_locked([uid], lambda c: {'ok': True, 'home': _home_snapshot(c, uid, cleanup=True)})
+                return self.send_json(200, result)
+
+            if op == 'door':
+                is_open = d.get('open') is True
+                def set_door(c):
+                    user = _home_read_user(c, uid)
+                    home_id, identity = _home_active(user.get('save') if user else None)
+                    if is_open and not home_id:
+                        return {'ok': False, 'erro': 'Precisas de uma casa própria ou arrendada para abrir a porta.'}
+                    if is_open:
+                        record = {'open': True, 'homeId': home_id, 'identity': identity,
+                                  'token': secrets.token_urlsafe(18), 'at': time.time()}
+                        c.execute('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)',
+                                  (_home_door_key(uid), json.dumps(record, separators=(',', ':'))))
+                    else:
+                        c.execute('DELETE FROM kv WHERE k=?', (_home_door_key(uid),))
+                    _home_invalidate(uid)
+                    return {'ok': True, 'home': _home_snapshot(c, uid, user=user, cleanup=True)}
+                result = _home_run_locked([uid], set_door)
+                return self.send_json(200, result)
+
+            if op == 'list':
+                homes = []
+                with db() as c:
+                    rows = c.execute("SELECT k, v FROM kv WHERE k LIKE 'mp:home:door:%'").fetchall()
+                    for row in rows:
+                        key = str(row[0])
+                        tail = key[len(HOME_DOOR_PREFIX):] if key.startswith(HOME_DOOR_PREFIX) else ''
+                        if not tail.isdigit():
+                            continue
+                        owner = int(tail)
+                        if owner == uid:
+                            continue
+                        user = _home_read_user(c, owner)
+                        if not user:
+                            continue
+                        home = _home_snapshot(c, owner, user=user, cleanup=False)
+                        if not home['open'] or not home['hasHome']:
+                            continue
+                        homes.append(home)
+                        if len(homes) >= 50:
+                            break
+                return self.send_json(200, {'ok': True, 'homes': homes})
+
+            if op == 'visit':
+                owner = int(_num(d.get('owner'), 0, 1_000_000_000_000))
+                if not owner or owner == uid:
+                    return self.send_json(200, {'ok': False, 'erro': 'Escolhe a casa aberta de outro jogador.'})
+                def visit(c):
+                    user = _home_read_user(c, owner)
+                    if not user:
+                        return {'ok': False, 'erro': 'Essa casa já não está disponível.'}
+                    home = _home_snapshot(c, owner, user=user, cleanup=True)
+                    door = _home_read_door(c, owner)
+                    if not home['hasHome'] or not home['open'] or not door:
+                        return {'ok': False, 'erro': 'A porta já não está aberta.'}
+                    ticket = secrets.token_urlsafe(24)
+                    record = {'ticket': ticket, 'identity': home['identity'], 'doorToken': door.get('token'),
+                              'exp': time.time() + 1800}
+                    c.execute('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)',
+                              (_home_visit_key(uid, owner), json.dumps(record, separators=(',', ':'))))
+                    home['ticket'] = ticket
+                    return {'ok': True, 'home': home}
+                result = _home_run_locked([uid, owner], visit)
+                return self.send_json(200, result)
+
+            if op == 'steal':
+                owner = int(_num(d.get('owner'), 0, 1_000_000_000_000))
+                item = str(d.get('item') or '')[:32]
+                ticket = str(d.get('ticket') or '')[:128]
+                if not owner or owner == uid or item not in HOME_FURNITURE or not ticket:
+                    return self.send_json(200, {'ok': False, 'erro': 'Pedido de mobília inválido.'})
+                with HOME_ACCESS_LOCK:
+                    if now - HOME_STEAL_T.get(uid, 0) < .65:
+                        return self.send_json(200, {'ok': False, 'erro': 'Espera um instante antes de outra tentativa.'})
+                    HOME_STEAL_T[uid] = now
+                expected_room = f'casa#{owner}'
+                thief_nick = account_name
+                with MP_LOCK:
+                    st = PLAYERS.get(uid)
+                    if (not st or now - st.get('t', 0) > MP_TIMEOUT
+                            or _mp_room_base(st.get('room')) != expected_room):
+                        return self.send_json(200, {'ok': False, 'erro': 'Entra primeiro na casa aberta.'})
+                    thief_nick = str(st.get('nick') or account_name)[:24]
+
+                def steal(c):
+                    owner_user, thief_user = _home_read_user(c, owner), _home_read_user(c, uid)
+                    if not owner_user or not thief_user or not isinstance(owner_user.get('save'), dict) or not isinstance(thief_user.get('save'), dict):
+                        return {'ok': False, 'erro': 'Não foi possível carregar as duas casas.'}
+                    owner_save, thief_save = owner_user['save'], thief_user['save']
+                    home = _home_snapshot(c, owner, user=owner_user, cleanup=True)
+                    door = _home_read_door(c, owner)
+                    if not home['hasHome'] or not home['open'] or not door:
+                        return {'ok': False, 'erro': 'A porta já não está aberta.'}
+                    visit_row = c.execute('SELECT v FROM kv WHERE k=?', (_home_visit_key(uid, owner),)).fetchone()
+                    try:
+                        visit = json.loads(visit_row[0]) if visit_row and visit_row[0] else {}
+                    except Exception:
+                        visit = {}
+                    if (not visit or visit.get('ticket') != ticket or visit.get('exp', 0) <= time.time()
+                            or visit.get('identity') != home['identity'] or visit.get('doorToken') != door.get('token')):
+                        return {'ok': False, 'erro': 'A visita expirou. Sai e entra novamente na casa.'}
+                    owner_items = _home_items(owner_save.get('moveis'))
+                    if item not in owner_items:
+                        return {'ok': False, 'erro': 'Essa mobília já não está disponível.'}
+                    thief_items, thief_stash = _home_items(thief_save.get('moveis')), _home_items(thief_save.get('moveisRoubo'))
+                    if item in thief_items or item in thief_stash:
+                        return {'ok': False, 'erro': 'Já tens essa mobília.'}
+                    security = _home_security(owner_save)
+                    if security and random.random() < security / 100:
+                        home['security'] = security
+                        return {'ok': False, 'blocked': True, 'security': security, 'home': home}
+                    transfer_key = HOME_TRANSFER_PREFIX + secrets.token_hex(16)
+                    transfer = {'state': 'pending', 'owner': owner, 'thief': uid, 'item': item, 'created': time.time()}
+                    c.execute('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)',
+                              (transfer_key, json.dumps(transfer, separators=(',', ':'))))
+                    _home_finish_transfer(c, transfer_key, transfer)
+                    owner_after = _home_read_user(c, owner)
+                    thief_after = _home_read_user(c, uid)
+                    home = _home_snapshot(c, owner, user=owner_after, cleanup=False)
+                    thief_state = _home_snapshot_for_save(thief_after['save'], uid, thief_after['nome'])
+                    return {'ok': True, 'home': home, 'moveis': thief_state['moveis'],
+                            'stash': thief_state['stash'], 'rev': thief_state['rev']}
+
+                result = _home_run_locked([uid, owner], steal)
+                if result.get('blocked'):
+                    with MP_LOCK:
+                        _ev(owner, {'t': 'home_attempt', 'de': thief_nick, 'item': item, 'security': int(result.get('security') or 0)})
+                elif result.get('ok'):
+                    with MP_LOCK:
+                        _ev(owner, {'t': 'home_stolen', 'de': thief_nick, 'item': item,
+                                    'rev': int((result.get('home') or {}).get('rev') or 0)})
+                return self.send_json(200, result)
+
+            return self.send_json(400, {'ok': False, 'erro': 'Operação de casa desconhecida.'})
+        except ValueError as e:
+            return self.send_json(400, {'ok': False, 'erro': str(e) or 'Pedido inválido.'})
+        except Exception as e:
+            print(f'[home] {type(e).__name__}: {str(e)[:180]}', flush=True)
+            return self.send_json(503, {'ok': False, 'erro': 'A casa está temporariamente indisponível. Tenta outra vez.'})
+
     def mp(self, p, d):
         self._defer, self._out = True, None
         try:
@@ -997,6 +1656,15 @@ class H(SimpleHTTPRequestHandler):
                 evs = None
         if p == '/api/social' and str(d.get('op') or '') == 'perfil':
             return self.perfil(uid, int(_num(d.get('fid'), 0, 1e12)), now)
+        home_room_owner, home_room_allowed = 0, False
+        if p == '/api/mp':
+            hinted_room = _mp_room(d.get('room'), bool(ADMC.get(uid)))
+            hinted_match = re.fullmatch(r'casa#([1-9][0-9]*)', _mp_room_base(hinted_room))
+            if hinted_match:
+                home_room_owner = int(hinted_match.group(1))
+                home_room_allowed = (home_room_owner == int(uid) or
+                                     (_home_access_open(home_room_owner, now) and
+                                      _home_visit_valid(uid, home_room_owner, d.get('homeTicket'), now)))
         with MP_LOCK:
             _expire(now)
             if evs:
@@ -1013,6 +1681,21 @@ class H(SimpleHTTPRequestHandler):
                 nick = NICKC[uid][1]
                 is_admin = bool(ADMC.get(uid))
                 room = _mp_room(d.get('room'), is_admin)
+                home_denied = False
+                base_room = _mp_room_base(room)
+                if base_room.startswith('casa#'):
+                    match = re.fullmatch(r'casa#([1-9][0-9]*)', base_room)
+                    province = room.rsplit('@', 1)[1] if '@' in room else MP_ACTIVE_PROVINCE
+                    allowed = bool(match)
+                    if match:
+                        room_owner = int(match.group(1))
+                        allowed = (room_owner == int(uid) or
+                                   (home_room_owner == room_owner and home_room_allowed))
+                        if allowed:
+                            room = f'casa#{room_owner}@{province}'
+                    if not allowed:
+                        room = f'rua@{province}'
+                        home_denied = True
                 st = PLAYERS.get(uid)
                 if not st:
                     s0 = _shard(int(_num(d.get('sh'), 0, 99)))
@@ -1040,10 +1723,14 @@ class H(SimpleHTTPRequestHandler):
                     _batota(uid, nick, d.get('kz'), now)
                     st['kz'] = max(0, KZH[uid][1])
                 x, z = _mp_position(room, d.get('x'), d.get('z'))
+                emote = (str(d.get('em') or '')[:12] if d.get('em') else None)
                 st.update({'nick': nick, 'room': room,
                            'x': x, 'z': z,
                            'yaw': round(_num(d.get('yaw'), -100, 100), 3), 'mv': int(_num(d.get('mv'), 0, 2)),
-                           'em': (str(d.get('em'))[:12] if d.get('em') else None), 't': now})
+                           'em': emote, 't': now})
+                if emote in TREND_EMOTE_NAMES:
+                    seen_emotes = st.setdefault('trendEmotes', {})
+                    seen_emotes[emote] = {'t': now, 'room': room, 'x': x, 'z': z}
                 # identidade anti-multiconta: aparelho + hash do IP (grava só quando muda)
                 dv = str(d.get('dv') or '')[:32]
                 iph = _iph(self)
@@ -1120,6 +1807,7 @@ class H(SimpleHTTPRequestHandler):
                 ded = [x for x in DED if x['id'] > ds][-20:] if ds else list(DED)[-12:]
                 return self.send_json(200, {'me': uid, 'nick': nick, 'online': max(len(PLAYERS), CL['online']) if CLUSTER else len(PLAYERS), 'players': PS_MARCA, '_psj': psj, 'sh': sh, 'shOn': A['sh'].get(sh, 1),
                                             'shards': sorted(shc.items())[:30], 'shCap': SHARD_CAP, 'needCfg': not st.get('cfg'), 'sus': uid in SUS,
+                                            'homeDenied': bool(home_denied),
                                             'chat': chat, 'mute': max(0, round(MUTE.get(uid, 0) - now)),
                                             'srv': now, 'pm': POLL_MUL, 'chs': chs, 'ded': ded, 'adsV': ADS_V[0],
                                             'wl': cr['wl'], 'cad': max(0, round(cr['cad'] - now)), 'ev': EVQ.pop(uid, []),
@@ -1714,6 +2402,13 @@ class H(SimpleHTTPRequestHandler):
                                         'top': [{'n': r[0], 'kz': r[1]} for r in top if r[1] > 0],
                                         'fam': [{'n': r[0], 'f': r[2]} for r in fam if r[2] > 0]})
         if self.path == '/api/me':
+            who = self.mp_uid()
+            if not who:
+                return self.send_json(401, {'erro': 'Sessão inválida. Entra outra vez.'})
+            try:
+                _home_run_locked([int(who[0])], lambda c: None)  # recupera uma transferência interrompida antes de devolver o save
+            except Exception:
+                return self.send_json(503, {'erro': 'A conta está temporariamente indisponível. Tenta outra vez.'})
             with db() as c:
                 u = self.user(c)
                 if not u:
@@ -1953,44 +2648,58 @@ class H(SimpleHTTPRequestHandler):
                           (0, marca, json.dumps({'real': 1, 'pend': 1, 'fmt': fmt, 'tpl': 'classico', 't': tit, 's': txt, 'cta': cta, 'url': url, 'contacto': contacto, 'cor': cor, 'ico': 'megaphone', 'cat': 'real', 'dias': dias}, separators=(',', ':')), nowr, 0))
             REALAD_RL[ip] = nowr
             return self.send_json(200, {'ok': True})
+        if p == '/api/home':
+            return self.home(d)
         if p in ('/api/mp', '/api/chat', '/api/ded', '/api/ads/new', '/api/crime', '/api/prender', '/api/fianca', '/api/amigos', '/api/grupo', '/api/pol', '/api/social'):
             return self.mp(p, d)
-        if p == '/api/save':   # o pedido mais frequente depois do /api/mp: sessão em cache, 1 só UPDATE
+        if p == '/api/save':   # save completo: os campos residenciais são fundidos com revisão do servidor
             who = self.mp_uid()
             if not who:
                 return self.send_json(401, {'erro': 'Sessão inválida. Entra outra vez.'})
-            # limite de tamanho do save (anti-lixo / anti-enchimento da BD)
+            uid = int(who[0])
             try:
                 _sv = json.dumps(d.get('save') or {}, separators=(',', ':'))
                 _mt = json.dumps(d.get('meta') or {}, separators=(',', ':'))
                 if len(_sv) > 600_000 or len(_mt) > 200_000:
                     return self.send_json(413, {'erro': 'Save demasiado grande. Limpa o diário ou os bens.'})
             except Exception:
-                pass
-            sets, args = [], []
-            if 'save' in d:
-                sets.append('save=?'); args.append(json.dumps(d['save'], separators=(',', ':')) if d['save'] else None)
-            if 'meta' in d:
-                sets.append('meta=?'); args.append(json.dumps(d['meta'], separators=(',', ':')))
-            if sets:
-                with db() as c:
-                    c.execute(f"UPDATE users SET {', '.join(sets)} WHERE id=?", (*args, who[0]))
+                return self.send_json(400, {'erro': 'Save inválido.'})
+            if 'save' in d and d['save'] is not None and not isinstance(d['save'], dict):
+                return self.send_json(400, {'erro': 'Save inválido.'})
+            try:
+                def store_save(c):
+                    if 'save' in d:
+                        saved = _home_save_merge(c, uid, d.get('save'))
+                    else:
+                        user = _home_read_user(c, uid)
+                        saved = user.get('save') if user else None
+                    if 'meta' in d:
+                        c.execute('UPDATE users SET meta=? WHERE id=?', (json.dumps(d['meta'], ensure_ascii=False, separators=(',', ':')), uid))
+                    home = _home_snapshot_for_save(saved, uid, who[1])
+                    home['open'] = _home_door_open(_home_read_door(c, uid), saved)
+                    return {'ok': True, 'home': home}
+                response = _home_run_locked([uid], store_save)
+            except ValueError as e:
+                return self.send_json(400, {'erro': str(e) or 'Save inválido.'})
+            except Exception as e:
+                print(f'[save] {type(e).__name__}: {str(e)[:160]}', flush=True)
+                return self.send_json(503, {'erro': 'Não foi possível guardar agora. Tenta outra vez.'})
             try:   # quadro dos mais ricos/famosos para o telejornal e a rádio (a conta do Criador não entra: seria batota)
                 sv = d.get('save') or {}
-                adm = ADMC.get(who[0])
+                adm = ADMC.get(uid)
                 if adm is None:
                     try:
                         with db() as c:
-                            r = c.execute('SELECT adm FROM users WHERE id=?', (who[0],)).fetchone()
-                        adm = ADMC[who[0]] = 1 if (r and r['adm']) else 0
+                            r = c.execute('SELECT adm FROM users WHERE id=?', (uid,)).fetchone()
+                        adm = ADMC[uid] = 1 if (r and r['adm']) else 0
                     except Exception:
                         adm = 0
                 if not adm and isinstance(sv, dict) and ('dinheiro' in sv or 'stats' in sv):
-                    LEAD[who[0]] = [who[1], int(sv.get('dinheiro') or 0) + int(sv.get('poupanca') or 0),
-                                    int((sv.get('stats') or {}).get('fama') or 0)]
+                    LEAD[uid] = [who[1], int(sv.get('dinheiro') or 0) + int(sv.get('poupanca') or 0),
+                                 int((sv.get('stats') or {}).get('fama') or 0)]
             except Exception:
                 pass
-            return self.send_json(200, {'ok': True})
+            return self.send_json(200, response)
         if p == '/api/ano':   # cadência de idade: 3/dia e 20 min antes dos 18; 31 dias por ano depois
             who = self.mp_uid()
             if not who:
@@ -2107,6 +2816,11 @@ class H(SimpleHTTPRequestHandler):
                         falta = ' Podes voltar ' + (f'daqui a {round(secs/3600)} h.' if secs < 172800 else f'em {round(secs/86400)} dias.')
                     mot = (' Motivo: <b>' + str(ban.get('motivo'))[:140] + '</b>.') if ban.get('motivo') else ''
                     return self.send_json(403, {'erro': '🚫 Esta conta foi suspensa pela administração do jogo.' + mot + falta})
+                try:
+                    _home_run_locked([int(u['id'])], lambda c2: None)  # recuperar uma entrega pendente antes do primeiro save devolvido no login
+                except Exception:
+                    return self.send_json(503, {'erro': 'A conta está temporariamente indisponível. Tenta outra vez.'})
+                u = c.execute('SELECT * FROM users WHERE id=?', (u['id'],)).fetchone()
                 if (email in ADMIN_EMAILS or email == DEV_EMAIL) and not u['adm']:
                     c.execute('UPDATE users SET adm=1 WHERE id=?', (u['id'],))
                     ADMC.pop(u['id'], None)
@@ -2372,7 +3086,7 @@ class H(SimpleHTTPRequestHandler):
                         return self.send_json(400, {'erro': 'Essa conta ainda não tem vida criada.'})
                     sv = json.loads(r2['save'])
                     sv['dinheiro'] = max(0, int(_num(sv.get('dinheiro'), 0, 1e15)) + v)
-                    c.execute('UPDATE users SET save=? WHERE id=?', (json.dumps(sv, separators=(',', ':')), aid))
+                    _home_save_merge(c, aid, sv)  # preserva os campos da casa se houver uma transferência concorrente
                     _aud(u, f'{op} {abs(v)} -> #{aid} (offline)')
                     return self.send_json(200, {'ok': True, 'via': 'save'})
                 if op == 'soltar':
@@ -2451,6 +3165,8 @@ class H(SimpleHTTPRequestHandler):
                 elif op == 'zerar':
                     c.execute('UPDATE users SET save=NULL, meta=NULL WHERE id=?', (uid,))
                     c.execute('DELETE FROM sessions WHERE user_id=?', (uid,))
+                    c.execute('DELETE FROM kv WHERE k=?', (_home_door_key(uid),))
+                    _home_invalidate(uid)
                     PLAYERS.pop(uid, None)
                 elif op == 'promover':
                     c.execute('UPDATE users SET adm=1 WHERE id=?', (uid,))
@@ -2708,7 +3424,7 @@ class H(SimpleHTTPRequestHandler):
             return {'id': entry.get('id'), 'nick': str(entry.get('n') or 'Jogador')[:24],
                     'txt': str(entry.get('txt') or '')[:140], 'ts': float(entry.get('ts') or 0),
                     'likes': len(likes), 'ml': uid in likes, 'mine': entry.get('u') == uid,
-                    'with': str(entry.get('wn') or '')[:24]}
+                    'with': str(entry.get('wn') or '')[:80]}
 
         if op == 'submit':
             if MUTE.get(uid, 0) > now:
@@ -2722,23 +3438,88 @@ class H(SimpleHTTPRequestHandler):
                 return self.send_json(200, {'ok': True, 'duplicate': True, 'entry': view(existing)})
             if len(state) >= 600:
                 return self.send_json(429, {'ok': False, 'erro': 'O quadro de hoje está cheio. Volta amanhã para o próximo trend.'})
+
+            me = PLAYERS.get(uid)
+            place_id = str(trend.get('place') or '')
+            if place_id and not _trend_place_matches(place_id, me, now):
+                place = TREND_PLACES.get(place_id, {}).get('name', 'o local deste desafio')
+                return self.send_json(400, {'ok': False, 'ready': False,
+                                            'erro': f'📍 Para participar, vai primeiro a {place}.'})
+
             friend_id, friend_name = 0, ''
+            participant_ids = []
             if trend.get('friend'):
                 friend_id = int(_num(d.get('fid'), 0, 1e12))
                 if not friend_id or friend_id == uid:
                     return self.send_json(400, {'ok': False, 'erro': 'Escolhe um kamba da tua lista de amigos.'})
-                if not c.execute('SELECT 1 FROM amigos WHERE uid=? AND fid=? AND ok=1', (uid, friend_id)).fetchone() or not c.execute('SELECT 1 FROM amigos WHERE uid=? AND fid=? AND ok=1', (friend_id, uid)).fetchone():
-                    return self.send_json(400, {'ok': False, 'erro': 'Este desafio só pode ser feito com um kamba que já aceitou o pedido.'})
-                me = PLAYERS.get(uid)
-                pal = PLAYERS.get(friend_id)
-                if not me or not pal or me.get('room') != pal.get('room') or me.get('sh') != pal.get('sh'):
-                    return self.send_json(400, {'ok': False, 'erro': 'O teu kamba precisa de estar na mesma zona da cidade.'})
-                if _mp_is_street(me.get('room')) and (me.get('x', 0) - pal.get('x', 0)) ** 2 + (me.get('z', 0) - pal.get('z', 0)) ** 2 > 35 ** 2:
-                    return self.send_json(400, {'ok': False, 'erro': 'Aproxima-te a menos de 35 m do teu kamba para fazerem o desafio.'})
-                friend = c.execute('SELECT nome FROM users WHERE id=?', (friend_id,)).fetchone()
-                if not friend:
-                    return self.send_json(404, {'ok': False, 'erro': 'Esse kamba já não existe.'})
-                friend_name = str(friend['nome'])[:24]
+                participant_ids = [friend_id]
+            else:
+                raw_ids = d.get('participants', [])
+                if raw_ids is None:
+                    raw_ids = []
+                if not isinstance(raw_ids, list) or len(raw_ids) > 3:
+                    return self.send_json(400, {'ok': False, 'erro': 'A lista de participantes não é válida.'})
+                try:
+                    participant_ids = [int(x) for x in raw_ids]
+                except (TypeError, ValueError, OverflowError):
+                    return self.send_json(400, {'ok': False, 'erro': 'A lista de participantes não é válida.'})
+                if len(participant_ids) != len(set(participant_ids)):
+                    return self.send_json(400, {'ok': False, 'erro': 'Cada kamba só pode aparecer uma vez no grupo.'})
+                low, high = _trend_participant_limits(trend)
+                if not low <= len(participant_ids) <= high:
+                    if low == high == 1:
+                        message = 'Escolhe um kamba aceite para fazerem este desafio.'
+                    elif low:
+                        message = f'Este desafio precisa de {low} a {high} kambas contigo.'
+                    else:
+                        message = f'Este desafio aceita no máximo {high} kambas contigo.'
+                    return self.send_json(400, {'ok': False, 'erro': message})
+
+            if participant_ids:
+                if uid in participant_ids or any(pid <= 0 or pid > 1e12 for pid in participant_ids):
+                    return self.send_json(400, {'ok': False, 'erro': 'Escolhe outros jogadores como participantes.'})
+                if not me or now - float(me.get('t') or 0) > MP_TIMEOUT:
+                    return self.send_json(400, {'ok': False, 'erro': 'Entra na cidade online antes de fazer este desafio com kambas.'})
+                if not trend.get('friend') and trend.get('mode') not in ('group', 'solo_group'):
+                    return self.send_json(400, {'ok': False, 'erro': 'Este desafio é individual.'})
+                if not all(c.execute('SELECT 1 FROM amigos WHERE uid=? AND fid=? AND ok=1', (uid, pid)).fetchone()
+                           and c.execute('SELECT 1 FROM amigos WHERE uid=? AND fid=? AND ok=1', (pid, uid)).fetchone()
+                           for pid in participant_ids):
+                    return self.send_json(400, {'ok': False, 'erro': 'Só podes incluir kambas com amizade aceite dos dois lados.'})
+                if len(participant_ids) > 1 and not trend.get('group') and trend.get('mode') != 'solo_group':
+                    return self.send_json(400, {'ok': False, 'erro': 'Este desafio aceita apenas uma dupla.'})
+
+                names = []
+                verified_players = [me]
+                for pid in participant_ids:
+                    pal = PLAYERS.get(pid)
+                    if not pal or now - float(pal.get('t') or 0) > MP_TIMEOUT:
+                        return self.send_json(400, {'ok': False, 'erro': 'Todos os kambas precisam de estar online no desafio.'})
+                    if me.get('room') != pal.get('room') or me.get('sh') != pal.get('sh'):
+                        return self.send_json(400, {'ok': False, 'erro': 'Todos os kambas precisam de estar na mesma zona da cidade.'})
+                    if _mp_is_street(me.get('room')) and any(
+                            math.hypot(float(other.get('x') or 0) - float(pal.get('x') or 0),
+                                       float(other.get('z') or 0) - float(pal.get('z') or 0)) > 35
+                            for other in verified_players):
+                        return self.send_json(400, {'ok': False, 'erro': 'Aproximem-se a menos de 35 m uns dos outros para fazer o desafio.'})
+                    if place_id and not _trend_place_matches(place_id, pal, now):
+                        return self.send_json(400, {'ok': False, 'erro': 'Todos os kambas precisam de estar no local indicado no desafio.'})
+                    friend = c.execute('SELECT nome FROM users WHERE id=?', (pid,)).fetchone()
+                    if not friend:
+                        return self.send_json(404, {'ok': False, 'erro': 'Um dos kambas já não existe.'})
+                    names.append(str(friend['nome'])[:24])
+                    verified_players.append(pal)
+                friend_id = participant_ids[0] if len(participant_ids) == 1 else 0
+                friend_name = ', '.join(names)[:80]
+
+            required_emote = str(trend.get('emote') or '')
+            if required_emote:
+                actors = [me] + [PLAYERS.get(pid) for pid in participant_ids]
+                if not all(_trend_emote_recent(required_emote, actor, place_id, now) for actor in actors):
+                    action = TREND_EMOTE_NAMES.get(required_emote, 'a acção pedida')
+                    return self.send_json(400, {'ok': False, 'ready': False,
+                                                'erro': f'🎭 Faz primeiro {action} no local do desafio; fica validada por {TREND_EMOTE_WINDOW} segundos.'})
+
             txt = str(d.get('txt') or '').strip()[:140]
             limpo, hits, bloqueado, motivo = filtrar(txt)
             if bloqueado:
@@ -2749,11 +3530,13 @@ class H(SimpleHTTPRequestHandler):
             if tag.lower() not in limpo.lower():
                 limpo = (limpo + ' ' + tag)[:140]
             entry = {'id': secrets.token_urlsafe(9), 'trend': tid, 'u': uid, 'n': str(u['nome'])[:24],
-                     'txt': limpo, 'ts': now, 'likes': [], 'fid': friend_id or None, 'wn': friend_name}
+                     'txt': limpo, 'ts': now, 'likes': [], 'fid': friend_id or None,
+                     'pids': participant_ids, 'wn': friend_name}
             state.insert(0, entry)
             c.execute('INSERT OR REPLACE INTO kv VALUES(?, ?)', (key, json.dumps({'day': day, 'items': state}, ensure_ascii=False, separators=(',', ':'))))
-            if friend_id:
-                _ev(friend_id, {'t': 'trend', 'a': 'dupla', 'de': str(u['nome'])[:24], 'id': uid, 'tag': tag})
+            for pid in participant_ids:
+                _ev(pid, {'t': 'trend', 'a': 'grupo' if len(participant_ids) > 1 else 'dupla',
+                          'de': str(u['nome'])[:24], 'id': uid, 'tag': tag})
             return self.send_json(200, {'ok': True, 'duplicate': False, 'entry': view(entry)})
 
         if op == 'like':
@@ -2784,10 +3567,21 @@ class H(SimpleHTTPRequestHandler):
             entries = [x for x in state if x.get('trend') == trend['id']]
             entries.sort(key=lambda x: (-len(x.get('likes') or []), -float(x.get('ts') or 0)))
             mine = next((x for x in entries if x.get('u') == uid), None)
+            place_id = str(trend.get('place') or '')
+            place = TREND_PLACES.get(place_id)
+            low, high = _trend_participant_limits(trend)
             trends.append({'id': trend['id'], 'tag': trend['tag'], 'title': trend['title'], 'ico': trend['ico'],
-                           'prompt': trend['prompt'], 'friend': bool(trend.get('friend')),
-                           'travel': bool(trend.get('travel')), 'featured': trend['id'] in featured_ids,
-                           'count': len(entries), 'joined': bool(mine), 'entries': [view(x) for x in entries[:3]]})
+                           'prompt': trend['prompt'], 'format': trend.get('format', ''),
+                           'inspiration': trend.get('inspiration', ''), 'mode': trend.get('mode', 'solo'),
+                           'friend': bool(trend.get('friend')), 'travel': bool(trend.get('travel')),
+                           'placeId': place_id or None, 'place': place.get('name') if place else '',
+                           'atPlace': not place_id or _trend_place_matches(place_id, PLAYERS.get(uid), now),
+                           'action': trend.get('emote') or None,
+                           'actionName': TREND_EMOTE_NAMES.get(str(trend.get('emote') or ''), ''),
+                           'actionReady': not trend.get('emote') or _trend_emote_recent(trend.get('emote'), PLAYERS.get(uid), place_id, now),
+                           'groupMin': low, 'groupMax': high,
+                           'featured': trend['id'] in featured_ids, 'count': len(entries),
+                           'joined': bool(mine), 'entries': [view(x) for x in entries[:3]]})
         return self.send_json(200, {'ok': True, 'day': day, 'trends': trends})
 
 

@@ -459,9 +459,11 @@ const reqTxt = f => f.length ? '❌ Requer: ' + f.join(', ') : '✅ Cumpres os r
    ========================================================= */
 // ---- CASA
 function casaMain() {
+  if (typeof inInt !== 'undefined' && inInt && inInt.mpHome && typeof mpHomeInteriorUI === 'function') return mpHomeInteriorUI();
   if (G.casa.tipo === 'rua' && typeof v4RuaUI === 'function') return v4RuaUI();
   let h = energyBar();
   h += noteBox(`🏠 <b>${moradaTxt()}</b> · ${G.cidade.mun}, ${G.cidade.prov}<br>🧾 Custo de vida estimado: <b>${kzShort(Math.max(0, custoVida().c))}/ano</b>${G.casa.tipo === 'arrendada' ? ` (renda ${kzShort(casaT(G.casa.id).renda * cid().custo)})` : ''}`);
+  if (typeof mpHomeOwnUI === 'function') h += mpHomeOwnUI();
   h += list([
     btnItem('🗓️', 'Fechar o ano', 'Quando a barra do ano estiver cheia', 'ANO', 'closePanel();ageUpUI()'),
     btnItem('🛏️', 'Descansar', 'Dormir bem e recuperar forças', 'Grátis', "doAct(0,()=>'Dormiste bem e acordaste com energia. '+fx({saude:R(3,6),felicidade:R(1,3)}),'think')"),
@@ -766,7 +768,7 @@ function prisonUI() {
 function prisonStudy() { if (G.acoes <= 0) return toast('Sem energia este ano.'); G.acoes--; const t = 'Leste livros na biblioteca da cadeia. ' + fx({ inteligencia: R(2, 4) }); addLog(t); toast(strip(t)); save(); refresh(); }
 
 const PANELS = {
-  casa:    { ico: '🏠', t: 'A Minha Casa', sub: () => moradaTxt(), tabs: [['main', '🏠 Casa', casaMain], ['fam', '👨‍👩‍👧 Família', familiaUI], ['roupa', '👗 Guarda-roupa', roupaUI], ['diario', '📜 Diário', diarioUI]] },
+  casa:    { ico: '🏠', t: () => typeof inInt !== 'undefined' && inInt && inInt.mpHome ? `Casa de ${esc(inInt.mpHome.nick || 'outro jogador')}` : 'A Minha Casa', sub: () => typeof inInt !== 'undefined' && inInt && inInt.mpHome ? 'Visita · porta aberta' : moradaTxt(), tabs: [['main', '🏠 Casa', casaMain], ['fam', '👨‍👩‍👧 Família', familiaUI], ['roupa', '👗 Guarda-roupa', roupaUI], ['diario', '📜 Diário', diarioUI]] },
   emprego: { ico: '💼', t: 'Centro de Emprego', sub: 'O teu trabalho, vagas e currículo', tabs: [['eu', '💼 Trabalho', trabalhoUI], ['vagas', '📋 Vagas', vagasUI], ['cv', '📄 Currículo', cvUI]] },
   escola:  { ico: '🎓', t: 'Escola & Universidade', sub: 'Primária, secundário, universidade e cursos', tabs: [['est', '📚 Estudos', estudosUI], ['uni', '🏛️ Universidade', uniUI], ['tec', '🛠️ Técnicos & Carta', tecnicoUI]] },
   mercado: { ico: '🧺', t: 'Mercado do Roque', sub: 'Biscates, negócios e roupa', tabs: [['m', '🧺 Mercado', mercadoAtiv], ['neg', '🏪 Negócios', negociosUI], ['bout', '🛍️ Loja de Roupa', boutiqueUI]] },
@@ -790,7 +792,7 @@ function openLocation(id) {
   openPanel(id);
 }
 function openPanel(id, tab) {
-  if (id === 'casa' && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
+  if (id === 'casa' && !(typeof inInt !== 'undefined' && inInt && inInt.mpHome) && typeof locationAvailable === 'function' && !locationAvailable('casa') && locationAvailable('abrigo')) id = 'abrigo';
   if (G.preso > 0 && !['cela', 'diario'].includes(id)) { toast('🔒 Estás preso(a)!'); id = 'cela'; }
   closePhone();
   panelId = id; if (tab) panelTab[id] = tab; uiBlocked = true; renderPanel(false);
@@ -800,10 +802,12 @@ function setTab(t) { panelTab[panelId] = t; renderPanel(false); }
 function renderPanel(keepScroll) {
   const P = PANELS[panelId]; if (!P) return;
   const body = $('#pBody'); const st = body.scrollTop;
-  $('#pHead').innerHTML = `<div class="pico">${P.ico}</div><div style="min-width:0"><h3>${P.t}</h3><div class="psub">${typeof P.sub === 'function' ? P.sub() : P.sub}</div></div><button class="pclose" onclick="closePanel()" aria-label="Fechar">✕</button>`;
-  if (P.tabs) {
-    const cur = panelTab[panelId] || P.tabs[0][0]; const T_ = P.tabs.find(t => t[0] === cur) || P.tabs[0];
-    body.innerHTML = `<div class="tabs">${P.tabs.map(t => `<button class="tab ${t[0] === T_[0] ? 'on' : ''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('')}</div>` + T_[2]();
+  const title = typeof P.t === 'function' ? P.t() : P.t;
+  $('#pHead').innerHTML = `<div class="pico">${P.ico}</div><div style="min-width:0"><h3>${title}</h3><div class="psub">${typeof P.sub === 'function' ? P.sub() : P.sub}</div></div><button class="pclose" onclick="closePanel()" aria-label="Fechar">✕</button>`;
+  const tabs = panelId === 'casa' && typeof inInt !== 'undefined' && inInt && inInt.mpHome ? [['main', '🪑 Mobílias', casaMain]] : P.tabs;
+  if (tabs) {
+    const cur = panelTab[panelId] || tabs[0][0]; const T_ = tabs.find(t => t[0] === cur) || tabs[0];
+    body.innerHTML = `<div class="tabs">${tabs.map(t => `<button class="tab ${t[0] === T_[0] ? 'on' : ''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('')}</div>` + T_[2]();
   } else body.innerHTML = P.body();
   if (keepScroll) body.scrollTop = st; else body.scrollTop = 0;
 }

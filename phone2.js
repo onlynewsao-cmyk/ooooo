@@ -4,10 +4,17 @@
    Notas, Lanterna) e apps antigas com muito mais conteúdo.
    ========================================================= */
 const P2 = {
-  bankTab: 'card', newsTab: 0, newsOpen: null, rideCls: 'eco', lastRide: null,
+  bankTab: 'card', newsTab: 0, newsOpen: null, rideCls: 'eco', lastRide: null, pendingApp: null, pendingNeed: 0, smsSearchAuthorized: false,
   calc: { v: '0', acc: null, op: null, fresh: true }, game: null, camF: 0, foto: null, clockTab: 'mundo',
   sw: { on: false, t0: 0, acc: 0, laps: [] }, typing: null, track: null, torch: false, torchL: null, saudeAgua: 0,
 };
+const P2_DATA_DAY_MS = 24 * 60 * 60 * 1000;
+const P2_DATA_STARTER_MS = 30 * P2_DATA_DAY_MS;
+// Apps that rely on network services or live content. Local utilities/content stay usable offline.
+const P2_DATA_METERED_APPS = new Set([
+  'mensagens', 'bwe', 'kuia', 'banco', 'investir', 'emprego', 'yango', 'tupuca',
+  'loja', 'imoveis', 'aulas', 'musica', 'noticias', 'comunidade', 'unis', 'turnos', 'tv', 'dapulop',
+]);
 const P2_FILTROS = [['Normal', 'none'], ['P&B', 'grayscale(1) contrast(1.1)'], ['Sépia', 'sepia(.85) contrast(1.05)'], ['Vívido', 'saturate(1.7) contrast(1.1)'], ['Noite', 'brightness(.75) hue-rotate(190deg) saturate(1.3)'], ['Kianda', 'hue-rotate(-25deg) saturate(1.4) brightness(1.08)']];
 const p2Rnd = (s, n) => phHash(s) % n;
 const p2N1 = s => String(s || '').split(' ')[0];
@@ -18,7 +25,7 @@ const p2Tabs = (cur, tabs, fn) => `<div class="ptabs">${tabs.map(([k, l]) => `<b
 function p2Sig() {
   if (G.preso > 0) return 1;
   const n = nivelCidade(cid()); let b = n === 'rica' ? 4 : n === 'media' ? 3 : 2;
-  if (G.pacoteAno === G.ano) b = Math.min(4, b + 1);
+  if (p2AnnualLegacyActive()) b = Math.min(4, b + 1);
   return b;
 }
 function p2Net(b) { const hi = G.tel >= 3; return b >= 4 ? (hi ? '5G' : '4G') : b === 3 ? '4G' : (hi ? '4G' : '3G'); }
@@ -73,12 +80,6 @@ function p2Bar() {
       if (phoneApp === 'musica') p2VizStart();
       const ph = $('#ph'); if (ph) ph.classList.toggle('torch', phoneApp === 'lanterna' && P2.torch);
     } catch (e) { console.error(e); }
-    return r;
-  };
-  const _o = phoneOpen;
-  phoneOpen = function (id) {
-    const r = _o.apply(this, arguments);
-    if (phoneApp === id && G.tel >= 2) { G.dadosMB = (G.dadosMB || 0) + 4 + phHash(id + Date.now()) % 40; }
     return r;
   };
   setInterval(() => { try { if (phoneApp && G) { p2Bar(); p2Live(); } } catch (e) { } }, 1000);
@@ -175,7 +176,7 @@ chatView = function (k) {
   G.msgAno = G.msgAno || {};
   let quick = '';
   if (k === 'chefe' && G.emprego && !G.msgAno.chefe) quick = `<button class="pbtn" onclick="G.msgAno.chefe=1;G.emprego.desemp=clamp(G.emprego.desemp+3);toast('👍 O chefe gostou da tua prontidão.');save();renderPhone(true)">👍 Ok chefe, conte comigo!</button>`;
-  else if ((k === 'unitel' || k === 'darkcell') && G.pacoteAno !== G.ano) quick = `<button class="pbtn" onclick="phoneOpen('darkcell')">📶 Abrir a app DarkCell</button>`;
+  else if ((k === 'unitel' || k === 'darkcell') && !p2AnnualLegacyActive()) quick = `<button class="pbtn" onclick="phoneOpen('darkcell')">📶 Abrir a app DarkCell</button>`;
   const online = p ? (P2.typing === k ? '<span class="typing">a escrever…</span>' : (phHash(k + G.ano) % 3 ? 'online' : 'visto por último hoje')) : 'notificação do serviço';
   const conv = p2Chat(k);
   return `<div class="aphead chat"><button onclick="phoneBack()">‹</button><div class="cav sm">${p ? (k === 'par' ? '💕' : (p.g === 'F' || k === 'mae' ? '👩🏿' : '🧑🏿')) : '🏢'}</div><div style="flex:1;min-width:0"><h3>${esc(nome)}</h3><div class="apsub">${online}</div></div>${p ? `<button class="chcall" onclick="callPerson('${k}')" aria-label="Chamada simulada por texto" title="Sem áudio">📝</button>` : ''}</div>
@@ -245,17 +246,121 @@ PHONE_VIEWS.banco = () => {
    MBOTE — operadora (dados, pacotes, rede)
    ========================================================= */
 const P2_PAC = [
-  { id: 'dia', t: 'Diário 1 GB', mb: 1024, p: 500, d: 'Válido 24 h' },
-  { id: 'sem', t: 'Semanal 6 GB', mb: 6144, p: 2500, d: 'Válido 7 dias' },
-  { id: 'mes', t: 'Mensal 25 GB', mb: 25600, p: 6000, d: 'Válido 30 dias' },
-  { id: 'ilim', t: 'Ilimitado 5G · ano inteiro', mb: 0, p: 9900, d: 'Mais rede e velocidade máxima' },
+  { id: 'dia', t: 'Diário 1 GB', mb: 1024, p: 500, validMs: P2_DATA_DAY_MS, d: 'Válido 24 horas reais' },
+  { id: 'sem', t: 'Semanal 6 GB', mb: 6144, p: 2500, validMs: 7 * P2_DATA_DAY_MS, d: 'Válido 7 dias reais' },
+  { id: 'mes', t: 'Mensal 25 GB', mb: 25600, p: 6000, validMs: 30 * P2_DATA_DAY_MS, d: 'Válido 30 dias reais' },
 ];
+function p2AnnualLegacyActive() { return !!(G && G.pacoteAno != null && G.ano != null && G.pacoteAno === G.ano && G.pacoteAnoMigrado !== G.ano); }
+function p2DataRemaining(pack) { return Math.max(0, (Number(pack && pack.mb) || 0) - (Number(pack && pack.used) || 0)); }
+function p2DataSyncCap() {
+  if (!G) return 0;
+  G.dadosCap = (Array.isArray(G.dadosPacotes) ? G.dadosPacotes : []).reduce((sum, pack) => sum + (Number(pack && pack.mb) || 0), 0);
+  return G.dadosCap;
+}
+function p2DataEnsure(now = Date.now(), activateStarter = false) {
+  if (!G) return { packages: [], available: 0, total: 0, changed: false };
+  let changed = false;
+  if (!Array.isArray(G.dadosPacotes)) {
+    const oldCap = Number(G.dadosCap), cap = Number.isFinite(oldCap) && oldCap > 0 ? Math.floor(oldCap) : 2048;
+    const oldUsed = Math.max(0, Math.floor(Number(G.dadosMB) || 0));
+    const remaining = Math.max(0, cap - Math.min(cap, oldUsed));
+    const source = Number.isFinite(oldCap) && oldCap > 0 ? 'legacy' : 'starter';
+    G.dadosPacotes = remaining ? [{ id: source, source, mb: remaining, used: 0, boughtAt: 0, expiresAt: 0, pendingStart: true, durationMs: P2_DATA_STARTER_MS }] : [];
+    changed = true;
+  }
+  // Grandfathered annual passes convert once to the current 25 GB / 30 real-day monthly bundle.
+  if (G.pacoteAno != null && G.ano != null && G.pacoteAno === G.ano && G.pacoteAnoMigrado !== G.ano) {
+    G.dadosPacotes.push({ id: 'legacyAnnual', source: 'annual-conversion', mb: 25600, used: 0, boughtAt: 0, expiresAt: 0, pendingStart: true, durationMs: 30 * P2_DATA_DAY_MS });
+    G.pacoteAnoMigrado = G.ano;
+    changed = true;
+  }
+  const packages = [];
+  for (const raw of G.dadosPacotes) {
+    if (!raw || typeof raw !== 'object') { changed = true; continue; }
+    const mb = Math.max(0, Math.floor(Number(raw.mb) || 0));
+    if (!mb) { changed = true; continue; }
+    const used = Math.max(0, Math.min(mb, Math.floor(Number(raw.used) || 0)));
+    const expiresAt = Math.max(0, Number(raw.expiresAt) || 0);
+    if (expiresAt && expiresAt <= now) { changed = true; continue; }
+    const pack = Object.assign({}, raw, { mb, used, expiresAt, pendingStart: !!raw.pendingStart });
+    if (raw.mb !== mb || raw.used !== used || raw.expiresAt !== expiresAt || raw.pendingStart !== pack.pendingStart) changed = true;
+    if (activateStarter && pack.pendingStart) {
+      pack.expiresAt = now + (Number(pack.durationMs) > 0 ? Number(pack.durationMs) : P2_DATA_STARTER_MS);
+      pack.startedAt = now; pack.pendingStart = false; changed = true;
+    }
+    packages.push(pack);
+  }
+  G.dadosPacotes = packages;
+  const total = packages.reduce((sum, pack) => sum + pack.mb, 0);
+  const available = packages.reduce((sum, pack) => sum + p2DataRemaining(pack), 0);
+  if (G.dadosCap !== total) { G.dadosCap = total; changed = true; }
+  if (changed && typeof save === 'function') save();
+  return { packages, available, total, changed };
+}
+function p2DataAvailable(now = Date.now()) { return p2DataEnsure(now, false).available; }
+function p2DataCost(id, now = Date.now()) { return 4 + phHash(String(id) + String(now)) % 40; }
+function p2DataConsume(amount, now = Date.now()) {
+  const cost = Math.max(0, Math.floor(Number(amount) || 0)), state = p2DataEnsure(now, false);
+  if (!cost || state.available < cost) return false;
+  const byExpiry = state.packages.slice().sort((a, b) => {
+    const ax = a.pendingStart || !a.expiresAt ? Infinity : a.expiresAt;
+    const bx = b.pendingStart || !b.expiresAt ? Infinity : b.expiresAt;
+    return ax - bx || (Number(a.boughtAt) || 0) - (Number(b.boughtAt) || 0);
+  });
+  let left = cost;
+  for (const pack of byExpiry) {
+    const take = Math.min(p2DataRemaining(pack), left);
+    pack.used += take; left -= take;
+    if (!left) break;
+  }
+  if (left) return false;
+  G.dadosMB = Math.max(0, Math.floor(Number(G.dadosMB) || 0)) + cost;
+  p2DataSyncCap();
+  if (typeof save === 'function') save();
+  return true;
+}
+function p2BeforePhoneOpen(id) {
+  if (!G) return true;
+  if (P2.smsSearchAuthorized && id !== 'mensagens') P2.smsSearchAuthorized = false;
+  if (G.tel < 2 || !P2_DATA_METERED_APPS.has(id)) return true;
+  if (id === 'mensagens' && P2.smsSearchAuthorized) { P2.smsSearchAuthorized = false; return true; }
+  const now = Date.now(), cost = p2DataCost(id, now), state = p2DataEnsure(now, false);
+  if (state.available < cost || !p2DataConsume(cost, now)) {
+    P2.pendingApp = id; P2.pendingNeed = cost;
+    if (!phoneApp) openPhone();
+    phoneApp = 'semDados'; chatKey = null; phoneNavDir = 1; renderPhone();
+    return false;
+  }
+  P2.pendingApp = null; P2.pendingNeed = 0;
+  return true;
+}
+function p2DataExpiryText(pack, now = Date.now()) {
+  if (pack.pendingStart) return '30 dias a partir da primeira abertura da DarkCell';
+  if (!pack.expiresAt) return 'sem validade';
+  const left = pack.expiresAt - now;
+  if (left <= 0) return 'expirado';
+  const hours = Math.ceil(left / 3600000);
+  return hours < 48 ? `expira em ${hours} h` : `expira em ${Math.ceil(left / P2_DATA_DAY_MS)} dias`;
+}
+function p2DataPackTitle(pack) {
+  if (pack.source === 'starter') return 'Oferta inicial · 2 GB';
+  if (pack.source === 'legacy') return 'Saldo anterior convertido';
+  if (pack.source === 'annual-conversion') return 'Passe anual antigo convertido · 25 GB';
+  const plan = P2_PAC.find(x => x.id === pack.id);
+  return plan ? plan.t : 'Pacote de dados';
+}
+function p2RetryPendingApp() {
+  const id = P2.pendingApp;
+  if (!id) return phoneHome();
+  return phoneOpen(id);
+}
 function p2Pac(id) {
   const P = P2_PAC.find(x => x.id === id); if (!P) return;
-  if (id === 'ilim' && G.pacoteAno === G.ano) return toast('📶 Já tens o Ilimitado este ano.');
   if (!pay(P.p)) return;
-  if (id === 'ilim') { G.pacoteAno = G.ano; fx({ felicidade: 1 }); } else G.dadosCap = (G.dadosCap || 2048) + P.mb;
-  toast(`📶 Pacote ${P.t} ativado!`); SND.play('good'); save(); refresh(); renderPhone(true);
+  const now = Date.now(); p2DataEnsure(now, true);
+  G.dadosPacotes.push({ id: P.id, source: 'purchase', mb: P.mb, used: 0, boughtAt: now, expiresAt: now + P.validMs, pendingStart: false });
+  p2DataSyncCap();
+  toast(`📶 Pacote ${P.t} ativado! A validade conta em tempo real.`); SND.play('good'); save(); refresh(); renderPhone(true);
 }
 function p2TextCallDialog() {
   const people = contacts().filter(c => c.call), byNum = new Map();
@@ -268,25 +373,40 @@ function p2TextCallDialog() {
 function p2TextCall(key) {
   closeModal();
   if (String(key).startsWith('p')) {
-    const num = String(key).slice(1);
-    smsSendTxt(num, '📝 Chamada de texto: olá! Queres conversar por mensagens?').then(ok => { if (ok) { phoneApp = 'mensagens'; chatKey = 'p' + num; phoneNavDir = 1; renderPhone(); } });
+    const num = String(key).slice(1), conversation = 'p' + num;
+    if (!p2OpenApp('mensagens', conversation)) return;
+    smsSendTxt(num, '📝 Chamada de texto: olá! Queres conversar por mensagens?').then(ok => { if (ok && phoneApp === 'mensagens' && chatKey === conversation) renderPhone(true); });
     return;
   }
   if (!personByKey(key)) return toast('Este contacto já não está disponível.');
   callPerson(key);
 }
 PHONE_VIEWS.darkcell = () => {
-  const ilim = G.pacoteAno === G.ano, cap = G.dadosCap || 2048, used = Math.min(cap, G.dadosMB || 0), s = p2Sig();
-  const pct = ilim ? 100 : Math.max(0, 100 - used / cap * 100);
-  const nv = nivelCidade(cid());
+  const state = p2DataEnsure(Date.now(), true), ilim = p2AnnualLegacyActive(), s = p2Sig();
+  const pct = ilim ? 100 : state.total ? Math.max(0, Math.min(100, state.available / state.total * 100)) : 0;
+  const nv = nivelCidade(cid()), active = state.packages.filter(p => p2DataRemaining(p) > 0);
+  const app = P2.pendingApp && APPS.find(a => a.id === P2.pendingApp);
+  const resume = app && state.available > 0 ? `<button class="pbtn" onclick="p2RetryPendingApp()">↗️ Continuar para ${esc(app.t)}</button>` : '';
+  const packRows = active.map(p => `<div class="item"><div class="ico">📶</div><div class="tx"><div class="t1">${esc(p2DataPackTitle(p))}</div><div class="t2">${p2DataRemaining(p).toLocaleString('pt-PT')} MB restantes · ${esc(p2DataExpiryText(p))}</div></div></div>`).join('');
   return apHead('DarkCell', 'DarkCell · a tua rede', `<span class="aibadge" style="background:#b3261e">${p2Net(s)}</span>`)
-    + `<div class="mbring" style="--p:${pct}"><div><b>${ilim ? '∞' : ((cap - used) / 1024).toFixed(1) + ' GB'}</b><small>${ilim ? 'Ilimitado 5G' : 'dados restantes'}</small></div></div>`
-    + `<div class="grid2p"><div><small>Rede em ${esc(G.cidade.mun)}</small><b>${p2SigSVG(s)} ${['', 'Fraca', 'Razoável', 'Boa', 'Excelente'][s]}</b></div><div><small>Usados este ano</small><b>${((G.dadosMB || 0) / 1024).toFixed(2)} GB</b></div></div>`
+    + `<div class="mbring" style="--p:${pct}"><div><b>${ilim ? '∞' : (state.available / 1024).toFixed(1) + ' GB'}</b><small>${ilim ? 'passe anual antigo activo' : 'dados restantes'}</small></div></div>`
+    + `<div class="grid2p"><div><small>Rede em ${esc(G.cidade.mun)}</small><b>${p2SigSVG(s)} ${['', 'Fraca', 'Razoável', 'Boa', 'Excelente'][s]}</b></div><div><small>Usados no total</small><b>${((G.dadosMB || 0) / 1024).toFixed(2)} GB</b></div></div>`
     + `<div class="apnote" style="text-align:center">📞 O teu número DarkCell: <b>${typeof fmtTel === 'function' ? fmtTel(G.telNum || '—') : (G.telNum || '—')}</b> · partilha com outros jogadores para receberes SMS!</div>`
-    + (nv === 'pobre' && !ilim ? '<div class="apwarn">📶 A rede é fraca nas províncias pobres. O Ilimitado 5G melhora o sinal.</div>' : '')
-    + (!ilim && used >= cap ? '<div class="apwarn">⚠️ Ficaste sem dados! Compra um pacote.</div>' : '')
-    + `<div class="apsec">Pacotes</div><div class="list">${P2_PAC.map(P => btnItem(P.id === 'ilim' ? '🚀' : '📶', P.t + (P.id === 'ilim' && ilim ? ' <span class="tag">ativo</span>' : ''), P.d, P.p.toLocaleString('pt-PT') + ' Kz', `p2Pac('${P.id}')`, P.id === 'ilim' && ilim)).join('')}</div>`
+    + (ilim ? '<div class="apok">📶 Passe ilimitado antigo activo até ao fim do ano de vida. Este passe já não está à venda.</div>' : '')
+    + (nv === 'pobre' && !ilim ? '<div class="apwarn">📶 A rede é fraca nesta província; os pacotes aumentam a franquia, não a cobertura.</div>' : '')
+    + (!ilim && state.available <= 0 ? '<div class="apwarn">⚠️ Sem dados móveis. As apps offline continuam disponíveis; compra um pacote para voltar a usar serviços online.</div>' : '')
+    + `<div class="apsec">Franquias activas</div>${packRows || (ilim ? '<div class="apnote">O passe antigo cobre os serviços online até ao fim do ano de vida.</div>' : '<div class="apnote">Não tens franquias activas.</div>')}`
+    + `${resume}<div class="apsec">Pacotes DarkCell · validade em tempo real</div><div class="list">${P2_PAC.map(P => btnItem('📶', P.t, P.d, P.p.toLocaleString('pt-PT') + ' Kz', `p2Pac('${P.id}')`, G.dinheiro < P.p)).join('')}</div>`
+    + `<p class="apnote">Cada pacote expira separadamente; os dados da franquia que expira primeiro são usados antes. A oferta inicial de 2 GB começa os 30 dias quando abres esta app pela primeira vez.</p>`
     + `<div class="apsec">DarkCell Money</div><div class="list">${G.mae.vivo ? btnItem('💸', 'Enviar dinheiro à mãe', 'Transferência por telemóvel', '', "helpParent('mae')") : ''}${G.pai.vivo ? btnItem('💸', 'Enviar dinheiro ao pai', 'Transferência por telemóvel', '', "helpParent('pai')") : ''}${btnItem('💬', 'Chamada de texto', 'Convida um contacto para uma conversa por mensagens. Sem áudio.', 'Grátis', 'p2TextCallDialog()')}</div>`;
+};
+PHONE_VIEWS.semDados = () => {
+  const app = APPS.find(a => a.id === P2.pendingApp), state = p2DataEnsure();
+  return apHead('Sem dados móveis', 'DarkCell · ligação necessária')
+    + `<div class="apwarn">📶 ${app ? `${esc(app.t)} precisa de dados móveis.` : 'Esta acção precisa de dados móveis.'} Tens <b>${state.available.toLocaleString('pt-PT')} MB</b> disponíveis${P2.pendingNeed ? `; esta abertura pode usar até <b>${P2.pendingNeed} MB</b>` : ''}.</div>`
+    + '<p class="apnote">Calculadora, Relógio, Notas, Lanterna, Câmara, Galeria, Jogos locais e outras apps offline continuam disponíveis.</p>'
+    + '<button class="pbtn" onclick="p2OpenApp(\'darkcell\')">📶 Abrir DarkCell e comprar dados</button>'
+    + '<button class="pbtn" style="background:#262630" onclick="phoneHome()">⌂ Voltar ao início</button>';
 };
 
 /* =========================================================
@@ -738,7 +858,9 @@ function p2Banner(ico, de, txt, act) {
   SND.play('notif'); SND.vib([30, 40, 30]);
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 5200);
 }
-function p2OpenApp(id, ck) { if (!G || G.tel < 2) return; if (!phoneApp) openPhone(); phoneApp = id; chatKey = ck || null; renderPhone(); }
+function p2OpenApp(id, ck) {
+  return typeof phoneOpenViaLauncher === 'function' ? phoneOpenViaLauncher(id, ck) : false;
+}
 function p2RandomNotif() {
   if (!G || G.tel < 2 || phoneApp || (typeof mode !== 'undefined' && mode !== 'game') || (typeof modalOpen !== 'undefined' && modalOpen) || (typeof panelId !== 'undefined' && panelId) || (typeof dying !== 'undefined' && dying)) return;
   const cs = contacts(), c = cs.length ? pick(cs) : null;
@@ -747,7 +869,7 @@ function p2RandomNotif() {
     () => ['🔥', 'Kuia', 'Há desafios diários novos na comunidade.', () => p2OpenApp('kuia')],
     () => ['🛵', 'Txova', pick(['Fome? Muamba com entrega grátis hoje! 🍲', 'Pizza familiar com 20% de desconto 🍕', 'O teu restaurante favorito está aberto']), () => p2OpenApp('tupuca')],
     () => ['📰', 'Notícias', strip(p2News()[R(0, 3)][1][0]?.t || 'Últimas notícias de Angola'), () => { P2.newsOpen = null; p2OpenApp('noticias'); }],
-    () => ['📶', 'DarkCell', (G.telNum ? 'Número: ' + (typeof fmtTel === 'function' ? fmtTel(G.telNum) : G.telNum) + ' · ' : '') + (G.pacoteAno === G.ano ? 'Semana Bwé ativa 🚀' : 'Ativa a Semana Bwé e tem rede em todo o lado!'), () => p2OpenApp('darkcell')],
+    () => ['📶', 'DarkCell', (G.telNum ? 'Número: ' + (typeof fmtTel === 'function' ? fmtTel(G.telNum) : G.telNum) + ' · ' : '') + (p2AnnualLegacyActive() ? 'Passe anual antigo activo 🚀' : 'Consulta os pacotes de dados disponíveis.'), () => p2OpenApp('darkcell')],
     () => { const T = SND.RADIO.TRACKS[R(0, SND.RADIO.TRACKS.length - 1)]; return ['🎶', 'Kizomba FM', `A tocar agora: ${T.t} — ${T.a}`, () => p2OpenApp('musica')]; },
     G.passos > 5000 && !G.metaPassos ? (() => ['👟', 'Saúde', `Já deste ${Math.round(G.passos).toLocaleString('pt-PT')} passos. Faltam ${(10000 - Math.round(G.passos)).toLocaleString('pt-PT')} para a meta!`, () => p2OpenApp('saude')]) : null,
     G.mercado ? (() => ['📈', 'Invest AO', `Bolsa de Luanda ${G.mercado.bodiva >= 0 ? 'em alta' : 'em queda'}: ${G.mercado.bodiva >= 0 ? '+' : ''}${Math.round(G.mercado.bodiva * 100)}%`, () => p2OpenApp('investir')]) : null,

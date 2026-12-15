@@ -451,6 +451,13 @@ const MOVEIS = [
 const movelT = id => MOVEIS.find(m => m.id === id);
 const precoMovel = M => Math.round(M.p * cid().custo / 1000) * 1000;
 const temMovel = id => (G.moveis || []).includes(id);
+function recolherMobisRoubo() {
+  if (!G || !Array.isArray(G.moveisRoubo) || !G.moveisRoubo.length) return 0;
+  const antes = Array.isArray(G.moveis) ? G.moveis : [];
+  const novos = G.moveisRoubo.filter(id => movelT(id) && !antes.includes(id));
+  G.moveis = [...antes, ...novos]; G.moveisRoubo = [];
+  return novos.length;
+}
 /* Comprar à distância custa mais do que ir à loja: entrega/tratamento cobra taxa.
    Na loja (perto ou dentro) paga-se o preço normal. */
 const naLoja = id => typeof vrNearLoc === 'function' ? vrNearLoc(id, 34) : true;
@@ -485,8 +492,8 @@ const BENS = [
   { id: 'ps5', cat: 'Tecnologia', t: 'Consola KZ Station 5', ico: '🎮', p: 650000, d: 'Futebol e corridas com a malta', ef: { felicidade: 6 } },
   { id: 'smarttv', cat: 'Tecnologia', t: 'Smart TV 65" 4K', ico: '📺', p: 900000, d: 'Filmes, canais e a Liga Mwangolé em grande', ef: { felicidade: 5 } },
   // Casa
-  { id: 'gerador', cat: 'Casa', t: 'Gerador (contra o apagão)', ico: '🔌', p: 400000, d: 'Adeus apagões', ef: { felicidade: 3 } },
-  { id: 'solar', cat: 'Casa', t: 'Painéis solares + bateria', ico: '☀️', p: 2500000, d: 'Energia limpa e grátis, sem apagões', ef: { felicidade: 4, karma: 3 } },
+  { id: 'gerador', cat: 'Casa', t: 'Gerador de reserva (bem pessoal)', ico: '🔌', p: 400000, d: 'Protege contra eventos gerais de apagão; não instala o gerador da casa nem altera contas ou cortes domésticos.', ef: { felicidade: 3 } },
+  { id: 'solar', cat: 'Casa', t: 'Kit solar + bateria (bem pessoal)', ico: '☀️', p: 2500000, d: 'Protege contra eventos gerais de apagão; a instalação solar doméstica é comprada à parte em Contas da Casa.', ef: { felicidade: 4, karma: 3 } },
   { id: 'ac', cat: 'Casa', t: 'Ar condicionado', ico: '❄️', p: 350000, d: 'Dormir bem no calor de Luanda', ef: { felicidade: 3, saude: 1 } },
   // Veículos
   { id: 'bike', cat: 'Veículos', t: 'Bicicleta', ico: '🚲', p: 60000, d: 'Transporte e saúde', ef: { saude: 2 } },
@@ -679,7 +686,7 @@ function newLife(persona, previousLife) {
     edu: 0, estudo: null, area: null, curso: null, cursosFeitos: [], tecnicos: [], mestrado: false, notaMedia: 0, notas: [],
     carta: false, cadastro: false, treinos: 0,
     emprego: null, historico: [], reformado: false,
-    casa: { tipo: 'rua' }, origem: rua ? 'rua' : 'familia', fundo, imoveis: [], bens: [], negocios: [], moveis: [], telNum: null,
+    casa: { tipo: 'rua' }, origem: rua ? 'rua' : 'familia', fundo, imoveis: [], bens: [], negocios: [], moveis: [], moveisRoubo: [], mpHomeRev: 0, telNum: null,
     tel: 0,
     pai, mae, irmaos, amigos: [], parceiro: null, filhos: [], ex: 0,
     roupa: null, roupas: ['casual', 'luanda', 'bata'],
@@ -1213,7 +1220,7 @@ function breakUp() {
       if (chance(.5)) {
         const iv = G.imoveis.splice(G.casa.idx, 1)[0];
         const c = casaT(iv.id);
-        G.casa = { tipo: 'arrendada', id: c.id }; G.moveis = [];
+        G.casa = { tipo: 'arrendada', id: c.id }; G.moveis = []; recolherMobisRoubo();
         t += `A casa (${c.t}) ficou para ${p.nome.split(' ')[0]} e voltaste para uma casa arrendada, sem mobília. `;
       } else t += `A casa ficou contigo, mas pagaste a parte dele(a) na partilha. `;
     } else if (G.moveis && G.moveis.length) {
@@ -1257,6 +1264,7 @@ function rentHouse(id) {
   if (!canAct()) return; if (!pay(caucao + taxaCasa)) return; G.acoes--;
   if (G.casa.tipo === 'propria') G.imoveis[G.casa.idx].mora = false;
   G.casa = { tipo: 'arrendada', id };
+  recolherMobisRoubo();
   if (G.parceiro && G.parceiro.casado) G.parceiro.juntos = true;
   after(`🔑 Arrendaste: <b>${C.t}</b> (${kzShort(C.renda * cid().custo / 12)}/mês). Pagaste ${kzShort(caucao)} de caução${taxaCasa ? ` + ${kzShort(taxaCasa)} de taxa de tratamento à distância` : ''}. ` + fx({ felicidade: 6 + C.conforto }), 'good', 'cheer');
 }
@@ -1285,6 +1293,7 @@ function buyHouse(id, credito) {
 function moveInto(idx, silent) {
   if (G.casa.tipo === 'propria' && G.imoveis[G.casa.idx]) G.imoveis[G.casa.idx].mora = false;
   const im = G.imoveis[idx]; im.mora = true; im.inq = false; G.casa = { tipo: 'propria', idx };
+  recolherMobisRoubo();
   if (G.parceiro && (G.parceiro.casado || G.parceiro.juntos)) G.parceiro.juntos = true;
   if (!silent) { addLog(`🏠 Mudaste-te para ${casaT(im.id).t}.`); save(); refresh(); }
 }
@@ -1538,8 +1547,8 @@ const EVENTS = [
   // Vida adulta
   { ico: '👮', t: 'Gasosa na Estrada', cond: () => G.idade >= 18, txt: () => 'Um agente manda parar o carro onde vais e diz que os documentos "têm problema". Quer uma gasosa.',
     ch: [['Pagar 5.000 Kz', 'Rápido', () => fx({ dinheiro: -5000, karma: -2 }) + ' Ele sorriu e deixou passar.'], ['Recusar e argumentar', 'Os documentos estão em dia!', () => chance(.5) ? 'Ele desistiu. ' + fx({ karma: 4, felicidade: 4 }) : 'Perdeste o dia na esquadra. ' + fx({ felicidade: -8, dinheiro: -15000 })]] },
-  { ico: '🔌', t: 'Apagão!', cond: () => !G.bens.includes('gerador') && !G.bens.includes('solar') && G.idade >= 14, txt: () => 'A luz foi cortada há 3 dias. A comida está a estragar e o calor é insuportável.',
-    ch: [['Comprar um gerador (400 mil)', '', () => G.dinheiro >= 400000 ? (G.bens.push('gerador'), fx({ dinheiro: -400000, felicidade: 5 }) + ' Agora tens gerador!') : 'Não tinhas kumbu... ' + fx({ felicidade: -8 })], ['Aguentar com velas', '', () => fx({ felicidade: -6 })]] },
+  { ico: '🔌', t: 'Apagão (evento geral)', cond: () => !G.bens.includes('gerador') && !G.bens.includes('solar') && G.idade >= 14, txt: () => 'A luz foi cortada no bairro há 3 dias. Este é um evento geral; as contas e os cortes da tua casa são simulados separadamente em Contas da Casa.',
+    ch: [['Comprar um gerador de reserva (400 mil)', 'Protege contra futuros eventos gerais; não instala o gerador doméstico.', () => G.dinheiro >= 400000 ? (G.bens.push('gerador'), fx({ dinheiro: -400000, felicidade: 5 }) + ' Agora tens um gerador de reserva para os eventos gerais.') : 'Não tinhas kumbu... ' + fx({ felicidade: -8 })], ['Aguentar com velas', '', () => fx({ felicidade: -6 })]] },
   { ico: '🦟', t: 'Paludismo', txt: () => 'Febre alta, dores no corpo e calafrios. Parece paludismo (malária)...',
     ch: [['Ir ao hospital', '50.000 Kz', () => fx({ dinheiro: -50000, saude: -5 }) + ' Fizeste o tratamento e recuperaste.'], ['Tratamento caseiro', 'Chá e repouso', () => { if (chance(talento('saude') ? .2 : .45)) { G.doente = true; return 'Pioraste muito! ' + fx({ saude: -25 }); } return 'Recuperaste. ' + fx({ saude: -10 }); }]] },
   { ico: '🔪', t: 'Assalto!', cond: () => G.idade >= 14, txt: () => 'Dois meliantes de motorizada encostam-te e exigem o telemóvel e o dinheiro.',
@@ -1696,7 +1705,11 @@ function ageUpLogic() {
   // viver na rua desgasta
   if (G.casa.tipo === 'rua' && !G.preso) {
     addLog('🥶 Mais um ano sem casa: noites frias, pouca comida e sempre em alerta. ' + fx({ saude: -R(3, 7), felicidade: -R(4, 8), aparencia: -R(1, 3) }), 'bad');
-    if (G.dinheiro > 20000 && chance(.25)) { const v = Math.round(G.dinheiro * .3); G.dinheiro -= v; addLog(`👛 Enquanto dormias, roubaram-te ${kzShort(v)}. Guarda o dinheiro no banco!`, 'bad'); }
+    if (G.dinheiro > 20000 && chance(.25)) {
+      const v = Math.round(G.dinheiro * .3); G.dinheiro -= v;
+      const recuperado = typeof luxRecoverStreetRobbery === 'function' ? luxRecoverStreetRobbery(v) : 0;
+      if (!recuperado) addLog(`👛 Enquanto dormias, roubaram-te ${kzShort(v)}. Guarda o dinheiro no banco!`, 'bad');
+    }
   }
   if (G.casa.tipo === 'pais' && G.idade >= 28) fx({ felicidade: -2 });
   // empréstimo

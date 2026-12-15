@@ -383,12 +383,12 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .kpi{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:11px;color:var(--mut)}
 .kpi b{display:block;font-size:15px;color:#fff;margin-top:2px}
 /* PHONE */
-#phone{position:fixed;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);animation:fadein .2s;height:100vh;height:100dvh;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
-.ph{--frame:#1b1b1f;box-sizing:border-box;width:min(372px,94vw);height:min(770px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:min(480px,calc(100dvh - 20px));background:#000;border-radius:52px;border:11px solid var(--frame);box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #444,inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;overflow:hidden;position:relative;animation:phup .35s cubic-bezier(.2,.9,.3,1.2)}
+#phone{position:fixed;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);animation:fadein .2s;height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
+.ph{--frame:#1b1b1f;box-sizing:border-box;width:min(372px,calc(100vw - 16px));height:auto;aspect-ratio:372/770;max-height:min(770px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:min(480px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:#000;border-radius:52px;border:11px solid var(--frame);box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #444,inset 0 0 0 1px rgba(255,255,255,.07);display:flex;flex-direction:column;overflow:hidden;position:relative;animation:phup .35s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes phup{from{transform:translateY(60px) scale(.94);opacity:0}to{transform:none;opacity:1}}
 .ph.m3{--frame:#46494f;box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #7b7f86}
 .ph.m4{--frame:#bfa98a;border-radius:58px;box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #e3d3bb}
-.ph.m5{--frame:#26262b;width:min(580px,96vw);border-radius:34px;box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #555}
+.ph.m5{--frame:#26262b;width:min(372px,calc(100vw - 16px));border-radius:34px;box-shadow:0 30px 90px rgba(0,0,0,.75),0 0 0 2px #555}
 .ph.m5 .phhome{grid-template-columns:repeat(6,1fr)}.ph.m5 .dock{grid-template-columns:repeat(4,1fr)}
 .phisland{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:13px;height:13px;background:#000;border-radius:50%;z-index:4;box-shadow:0 0 0 2px #111}
 .ph.m3 .phisland{width:11px;height:11px}
@@ -531,7 +531,7 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .walls{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.walls button{aspect-ratio:9/16;border-radius:8px;border:2px solid transparent}.walls button.on{border-color:#0a84ff}
 .phscreen .item{background:#121218;border-color:#22222c}.phscreen .info{background:#121218}
 /* Nokia */
-.ph.m1{--frame:#1d2b4a;width:min(290px,90vw);height:min(600px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:44px 44px 60px 60px;border-width:16px;background:#1d2b4a}
+.ph.m1{--frame:#1d2b4a;width:min(292px,calc(100vw - 32px));height:auto;aspect-ratio:292/600;max-height:min(600px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:44px 44px 60px 60px;border-width:16px;background:#1d2b4a}
 .ph.m1 .phbar{position:static;color:#1f2a12;text-shadow:none;background:#b8cf8a;padding:6px 10px;font-family:ui-monospace,monospace;font-size:11px;border-radius:8px 8px 0 0}
 .ph.m1 .phscreen{flex:none;height:44%;background:#b8cf8a!important;color:#1f2a12;padding:4px 10px 10px;font-family:ui-monospace,monospace;font-size:13px;border-radius:0 0 8px 8px;box-shadow:inset 0 0 18px rgba(0,0,0,.25)}
 .nkh{text-align:center;font-weight:800;border-bottom:2px solid #1f2a12;margin-bottom:6px;padding-bottom:2px}
@@ -542,12 +542,9 @@ button.item:disabled{opacity:.42;cursor:not-allowed}
 .phkeys{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 8px 10px}
 .phkeys button{background:#2c3e66;border-radius:14px;font-size:12px;font-weight:700;color:#dde6ff;height:36px}.phkeys .nkd{border-radius:50%;background:#3c5288}
 .phkeys i{font-style:normal;background:#2c3e66;border-radius:12px;color:#c7d3f5;font-size:12px;display:grid;place-items:center;height:32px}
-@media (max-width:820px){.ph{height:min(720px,calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));width:min(372px,96vw);border-radius:42px}.phnav{height:48px}.phscreen{padding-bottom:60px}}
-@media (max-height:560px){.ph{height:calc(100dvh - 12px);border-radius:28px}.phbar{padding-top:7px}.phscreen{padding-top:36px}.ph.m4 .phscreen{padding-top:42px}.phscreen.appv{padding-top:34px}}
+@media (max-width:820px){.ph{height:auto;aspect-ratio:372/770;width:min(372px,calc(100vw - 16px));border-radius:42px}.ph.m1{height:auto;aspect-ratio:292/600;width:min(292px,calc(100vw - 32px));border-radius:44px 44px 60px 60px}.phnav{height:48px}.phscreen{padding-bottom:60px}}
+@media (max-height:800px){.ph{height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));width:auto;aspect-ratio:372/770;max-width:calc(100vw - 16px);max-height:none;min-height:0;border-radius:28px}.ph.m1{height:min(600px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));width:auto;aspect-ratio:292/600;max-width:min(292px,calc(100vw - 32px));max-height:none;min-height:0}.ph.m5{width:auto}.phbar{padding-top:7px}.phscreen{padding-top:36px}.ph.m4 .phscreen{padding-top:42px}.phscreen.appv{padding-top:34px}}
 @media (prefers-reduced-motion:reduce){.ph,.phscreen,.phpages,.app i{animation:none!important;transition:none!important}}
-/* O telemóvel é um ecrã de app em ecrã inteiro em qualquer dispositivo. */
-body.phone-open #phone{pointer-events:auto;align-items:stretch;justify-content:stretch;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#000;backdrop-filter:none;animation:none}
-body.phone-open #phone>.ph{pointer-events:auto;width:100%;height:100%;min-height:0;max-height:none;border:0;border-radius:0;box-shadow:none;animation:none}
 .cred{text-align:center}.cred .logo{font-size:40px;margin:6px 0 10px}
 .cred .who{font-size:13px;letter-spacing:4px;text-transform:uppercase;color:var(--mut);margin-top:16px}
 .cred .who b{display:block;font-size:26px;letter-spacing:2px;color:var(--red);font-weight:900;margin-top:6px}
@@ -883,6 +880,62 @@ button.mlon{background:none;color:#aaa;font-size:inherit;padding:0 2px;cursor:po
 .ph:has(.phscreen.appv) .phbar{background:linear-gradient(#0b0b10 70%,rgba(11,11,16,0));padding-bottom:12px}
 .phscreen.appv .aphead{top:-6px;box-shadow:0 8px 12px -8px #0b0b10}
 .ph:has(.wxpage) .phbar{background:none}
+/* ===== Hardware, launcher e navegação específicos de cada modelo ===== */
+.phnav .ph-back,.phnav .ph-recents{display:none}
+.ph.os-tijolinho{--frame:#1d2b4a;background:#14203b;border-width:16px;border-radius:44px 44px 60px 60px;box-shadow:0 26px 72px #000b,0 0 0 2px #51678f}
+.ph.os-tijolinho .phbar{background:#b8cf8a;color:#1f2a12}
+.ph.os-faisca{--frame:#183b4a;border-width:10px;border-radius:44px;box-shadow:0 28px 80px #000b,0 0 0 2px #4e8192}
+.ph.os-faisca .phisland{width:13px;height:13px;background:#050a0c;box-shadow:0 0 0 2px #0d2028}
+.ph.os-nova-s25{--frame:#656a70;border-width:9px;border-radius:42px;box-shadow:0 30px 90px #000c,0 0 0 2px #9fa5aa,inset 0 0 0 1px #ffffff18}
+.ph.os-nova-s25 .phisland{width:10px;height:10px;background:#020305;box-shadow:0 0 0 2px #16191c}
+.ph.os-lumi-17{--frame:#c6ad8c;border-width:9px;border-radius:54px;box-shadow:0 30px 90px #000b,0 0 0 2px #f0dfc6,inset 0 0 0 1px #ffffff55}
+.ph.os-lumi-17 .phisland{width:104px;height:30px;border-radius:18px;top:10px;background:#050505;box-shadow:0 1px 1px #fff3}
+.ph.os-nova-dobra{--frame:#36363c;border-width:11px;border-radius:34px;box-shadow:0 30px 90px #000c,0 0 0 2px #6b6b73,inset 0 0 0 1px #ffffff12}
+.ph.os-nova-dobra .phisland{width:13px;height:13px;background:#030305;box-shadow:0 0 0 2px #16161a}
+.ph.os-nova-dobra::before{content:"";position:absolute;z-index:4;top:48px;bottom:50px;left:50%;width:5px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(0,0,0,.22) 32%,rgba(255,255,255,.1) 50%,rgba(0,0,0,.2) 72%,transparent);pointer-events:none}
+.lock-device{margin:12px 0 -20px;padding:5px 10px;border:1px solid #ffffff28;border-radius:14px;background:#ffffff12;font-size:9px;font-weight:800;letter-spacing:.45px;opacity:.78}
+.ph.os-faisca .phscreen.appv .aphead button{color:#56d9c3}.ph.os-nova-s25 .phscreen.appv .aphead button{color:#83b8ff}.ph.os-lumi-17 .phscreen.appv .aphead button{color:#e6c9a4}.ph.os-nova-dobra .phscreen.appv .aphead button{color:#a9caff}
+.launcher-shell{min-height:100%;padding:2px 0 8px}
+.launcher-brand{display:flex;align-items:center;gap:10px;min-height:42px;margin:0 4px 12px}
+.launcher-brand>div{flex:1;min-width:0}.launcher-brand small{display:block;font-size:9px;font-weight:900;letter-spacing:1px;opacity:.68}.launcher-brand b{display:block;font-size:17px;line-height:1.2}.launcher-brand .model-clock{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;opacity:.8}
+.faisca-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(140deg,#7af4d4,#168c9a);color:#08232c;font-size:22px;box-shadow:0 5px 14px #00a6a044}
+.launcher-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 4px 12px}
+.launcher-action{min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:rgba(255,255,255,.075);color:#fff}
+.launcher-action span{font-size:17px}.launcher-action small{font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph.os-faisca .launcher-brand{padding:7px 10px;border:1px solid #48cdbb28;border-radius:16px;background:linear-gradient(110deg,#0e454d88,#16283c8c)}
+.ph.os-faisca .widget{border-color:#61d6c523;border-radius:17px;background:linear-gradient(145deg,#114c5085,#101a2b9c)}
+.ph.os-faisca .app i{border-radius:15px;box-shadow:0 5px 13px #0006,inset 0 1px 0 #ffffff55}
+.ph.os-faisca .dock{background:rgba(21,109,112,.32);border:1px solid #76eddb30;border-radius:24px}
+.ph.os-faisca .phnav{justify-content:space-between;padding:0 48px 0 8px;background:linear-gradient(180deg,transparent,#07191feF 45%)}
+.ph.os-faisca .phnav .ph-back,.ph.os-faisca .phnav .ph-recents{display:grid;place-items:center;width:38px;height:42px;border:0;background:transparent;color:#d5f7f0;font-size:24px;font-weight:600}
+.ph.os-faisca .phnav .ph-homebar{width:42px;height:42px;border:0;background:transparent}
+.ph.os-faisca .phnav .ph-homebar::after{width:14px;height:14px;border:2px solid #d5f7f0;background:transparent;border-radius:50%}
+.ph.os-faisca .phnav .ph-close{right:3px;bottom:2px}
+.ph.os-nova-s25 .phscreen{padding-left:16px;padding-right:16px}
+.ph.os-nova-s25 .app i{width:50px;height:50px;border-radius:17px;box-shadow:0 4px 12px #0007,inset 0 1px 0 #ffffff55}
+.ph.os-nova-s25 .app{gap:4px;font-size:9.5px}
+.ph.os-nova-s25 .phhome{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(68px,auto);gap:9px 2px}
+.ph.os-nova-s25 .widget{border-radius:18px;background:linear-gradient(145deg,#17191fdd,#07090fe8);border-color:#aeb8c11b}
+.ph.os-nova-s25 .dock{border-radius:21px;background:rgba(196,205,214,.16);border:1px solid #ffffff1b}
+.ph.os-nova-s25 .nova-brief{display:grid;grid-template-columns:1.15fr .9fr;gap:8px;margin:0 4px 12px;padding:13px;border-radius:20px;background:linear-gradient(135deg,#243441,#121820 68%,#263241);border:1px solid #c7d7e222;box-shadow:0 10px 24px #0005}
+.nova-brief>div{min-width:0}.nova-brief small{display:block;font-size:8.5px;letter-spacing:.8px;font-weight:900;color:#aab7c5}.nova-brief b{display:block;font-size:19px;margin:4px 0}.nova-brief span{display:block;font-size:10px;color:#b6c1cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nova-brief .nova-city{border-left:1px solid #ffffff20;padding-left:10px}.nova-brief .nova-city b{font-size:13px}.nova-weather{padding:7px 10px;border-radius:16px;background:#ffffff18;font-weight:800;font-size:13px}
+.ph.os-nova-s25 .launcher-actions{margin-bottom:10px}.ph.os-nova-s25 .launcher-action{border-radius:16px;background:#ffffff0b;border-color:#ffffff18}
+.ph.os-lumi-17 .phscreen{padding-left:16px;padding-right:16px}
+.launcher-lumi{display:flex;flex-direction:column}
+.lumi-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:3px 4px 13px;padding:12px 14px;border-radius:23px;background:linear-gradient(135deg,#393342d9,#171922e8);border:1px solid #ffffff18}
+.lumi-clock small,.lumi-clock span,.lumi-weather small{display:block;font-size:10px;opacity:.7}.lumi-clock b{display:block;font-size:32px;line-height:1.05;letter-spacing:-1px;font-variant-numeric:tabular-nums}.lumi-clock span{margin-top:3px}.lumi-weather{text-align:right;min-width:76px}.lumi-weather span{font-size:26px}.lumi-weather b{font-size:17px;margin-left:3px}.lumi-weather small{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph.os-lumi-17 .widget{border-radius:21px;background:rgba(255,255,255,.12);border-color:#ffffff20}
+.ph.os-lumi-17 .app i{border-radius:18px;box-shadow:0 5px 12px #0005,inset 0 1px 0 #ffffff55}
+.ph.os-lumi-17 .dock{border-radius:27px;background:rgba(240,237,244,.19);border:1px solid #ffffff26;margin-top:auto}
+.launcher-lumi #phoneHomeResults{display:contents}.launcher-lumi .widgets{order:1}.launcher-lumi .phsearch-meta{order:2}.launcher-lumi .phhome-pager{order:3}.launcher-lumi .phdots{order:4}.launcher-lumi .phsearch-empty{order:3}.launcher-lumi .phsearch{order:5;margin:7px 4px 8px}.launcher-lumi .dock{order:6}
+.ph.os-nova-dobra .phscreen{padding-left:14px;padding-right:14px}
+.fold-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:1px 4px 10px}.fold-top small{display:block;font-size:8px;font-weight:900;letter-spacing:.7px;color:#b6c4d4}.fold-top b{display:block;font-size:15px;margin-top:3px}.fold-state{padding:6px 8px;border:1px solid #92bcff30;border-radius:12px;background:#92bcff12;color:#bcd5ff;font-size:10px;font-weight:800;white-space:nowrap}
+.fold-widgets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 4px 11px}.fold-card{min-width:0;padding:10px;border-radius:17px;background:linear-gradient(145deg,#1b2635,#11141b);border:1px solid #b8c9df20}.fold-card small{display:block;font-size:8px;letter-spacing:.7px;color:#aabbd0;font-weight:900}.fold-card b{display:block;font-size:15px;margin:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fold-card span{display:block;font-size:9px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ph.os-nova-dobra .phhome{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(68px,auto);gap:9px 3px}.ph.os-nova-dobra .app i{width:52px;height:52px;border-radius:18px}.ph.os-nova-dobra .dock{background:rgba(144,171,207,.18);border:1px solid #c5d7f022;border-radius:20px}
+.recent-shell{min-height:100%;padding:4px 0}.recent-header{display:flex;align-items:center;justify-content:space-between;margin:0 4px 14px}.recent-header small{font-size:9px;font-weight:900;letter-spacing:1px;color:#71d7c6}.recent-header h2{margin:3px 0;font-size:21px}.recent-header>span{font-size:25px;color:#9ce7df}.recent-list{display:flex;flex-direction:column;gap:8px}.recent-card{display:flex;align-items:center;gap:11px;width:100%;padding:10px;border-radius:16px;background:#ffffff0c;border:1px solid #ffffff12;text-align:left;color:#fff}.recent-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:22px}.recent-card>span:nth-child(2){flex:1;min-width:0}.recent-card b,.recent-card small{display:block}.recent-card small{font-size:10px;color:#aab4bd;margin-top:2px}.recent-card i{font-size:22px;color:#80d9ce;font-style:normal}.recent-clear{display:block;width:100%;padding:10px;margin-top:12px;border-radius:13px;background:#ffffff0a;color:#b9e5df;font-size:12px;font-weight:800}
+.ph.m1 .phkeys{align-content:center;padding:12px 8px 10px}.ph.m1 .phkeys .nknum{height:34px;background:linear-gradient(#394d76,#20345d);border:1px solid #7085ad55;border-radius:12px;color:#dbe5fa;box-shadow:inset 0 1px 0 #ffffff18}.ph.m1 .phkeys .nknum:active{background:#b8cf8a;color:#1f2a12}
+.ph.m1 .nkbrand{display:flex;align-items:center;justify-content:space-between;padding:1px 3px 5px;color:#1f2a12;font-family:ui-monospace,monospace}.ph.m1 .nkbrand b{font-size:10px;letter-spacing:2px}.ph.m1 .nkbrand span{font-size:9px;opacity:.75}.ph.m1 .nkh{letter-spacing:1px}.ph.m1 .nk{display:flex;align-items:center;justify-content:space-between;padding:4px 7px;border-bottom:1px solid #7f946044}.ph.m1 .nk span{display:flex;align-items:center;gap:7px}.ph.m1 .nk small{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#1f2a12;color:#b8cf8a;font-size:9px}.ph.m1 .nk>b{font-size:17px}.ph.m1 .phkeys{flex:1;grid-template-columns:repeat(3,1fr);gap:7px}
+@media (max-width:820px){.ph.os-faisca,.ph.os-nova-s25,.ph.os-nova-dobra{border-radius:40px}.ph.os-lumi-17{border-radius:50px}}
+@media (max-height:560px){.ph.os-lumi-17 .phscreen{padding-top:42px}.launcher-shell{padding-top:0}}
 .lvbadge{background:#e53935!important;animation:lvpulse 1.6s infinite}
 @keyframes lvpulse{50%{opacity:.6}}
 .lvnow{border-radius:20px;padding:14px;margin-bottom:6px;background:linear-gradient(150deg,var(--c1),var(--c2));box-shadow:0 10px 30px rgba(0,0,0,.4)}
@@ -1396,7 +1449,7 @@ body.v5cine>*:not(#stage):not(#v5cin){visibility:hidden!important}
 </div>
 
 <div id="panel" class="hidden"><div id="pHead"></div><div id="pBody"></div></div>
-<div id="phone" class="hidden" onclick="if(event.target.id==='phone')closePhone()"><div class="ph" id="ph"><div class="phisland"></div><div class="phbar" id="phBar"></div><div class="phscreen" id="phBody"></div><div class="phnav" id="phNav"><button class="ph-homebar" onclick="phoneHome()" aria-label="Início"></button><button class="ph-close" onclick="closePhone()" aria-label="Fechar telemóvel">✕</button></div><div class="phkeys hidden" id="phKeys"><button onclick="nokiaKey('menu')">Menu</button><button class="nkd" onclick="nokiaKey('menu')">●</button><button onclick="nokiaKey('back')">Voltar</button><i>1</i><i>2 abc</i><i>3 def</i><i>4 ghi</i><i>5 jkl</i><i>6 mno</i><i>7 pqrs</i><i>8 tuv</i><i>9 wxyz</i></div></div></div>
+<div id="phone" class="hidden" onclick="if(event.target.id==='phone')closePhone()"><div class="ph" id="ph"><div class="phisland"></div><div class="phbar" id="phBar"></div><div class="phscreen" id="phBody"></div><div class="phnav" id="phNav"><button class="ph-back" onclick="phoneBack()" aria-label="Voltar">‹</button><button class="ph-homebar" onclick="phoneHome()" aria-label="Início"></button><button class="ph-recents" onclick="phoneShowRecents()" aria-label="Aplicações recentes">▢</button><button class="ph-close" onclick="closePhone()" aria-label="Fechar telemóvel">✕</button></div><div class="phkeys hidden" id="phKeys"><button onclick="nokiaKey('menu')">Menu</button><button class="nkd" onclick="nokiaKey('menu')">●</button><button onclick="nokiaKey('back')">Voltar</button><button class="nknum" onclick="nokiaDigit('1')" aria-label="1">1</button><button class="nknum" onclick="nokiaDigit('2')" aria-label="2">2 abc</button><button class="nknum" onclick="nokiaDigit('3')" aria-label="3">3 def</button><button class="nknum" onclick="nokiaDigit('4')" aria-label="4">4 ghi</button><button class="nknum" onclick="nokiaDigit('5')" aria-label="5">5 jkl</button><button class="nknum" onclick="nokiaDigit('6')" aria-label="6">6 mno</button><button class="nknum" onclick="nokiaDigit('7')" aria-label="7">7 pqrs</button><button class="nknum" onclick="nokiaDigit('8')" aria-label="8">8 tuv</button><button class="nknum" onclick="nokiaDigit('9')" aria-label="9">9 wxyz</button></div></div></div>
 <div id="modal" class="hidden"><div id="modalBox"></div></div>
 <div id="death" class="hidden"></div>
 <div id="fade"></div>

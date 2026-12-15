@@ -99,7 +99,7 @@ function lvGotDed(x, old) {
   if (old) return;
   const st = lvStation(x.ch); if (!st) return;
   if (typeof mpSys === 'function') mpSys(`📻 ${st.n}: ${x.nick} dedicou uma música a ${x.para}`);
-  if (LIVE.st === x.ch && typeof p2Banner === 'function' && !phoneApp) p2Banner('📻', `${st.n} · ao vivo`, `${x.nick} dedica a ${x.para}: “${x.txt || 'com carinho'}”`, () => { if (!phoneApp) openPhone(); phoneApp = 'musica'; renderPhone(); });
+  if (LIVE.st === x.ch && typeof p2Banner === 'function' && !phoneApp) p2Banner('📻', `${st.n} · ao vivo`, `${x.nick} dedica a ${x.para}: “${x.txt || 'com carinho'}”`, () => { if (!phoneApp) openPhone(); phoneOpen('musica'); });
   if (phoneApp === 'musica' && !lvBusyUI()) renderPhone(true);
 }
 async function lvSendDed() {

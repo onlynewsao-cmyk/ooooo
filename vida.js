@@ -81,10 +81,14 @@ function vrOnMp(d) {
 function vrEvent(e) {
   const v = vrG();
   if (e.t === 'roubado') {
-    const perda = Math.min(e.v, Math.max(0, G.dinheiro)); G.dinheiro -= perda; v.roubado += perda;
-    const t = `${e.tipo === 'assalto' ? '🔪' : '👛'} <b>${esc(e.de)}</b> ${e.tipo === 'assalto' ? 'assaltou-te' : 'roubou-te a carteira'} e levou ${kz(perda)}! ` + fx({ felicidade: -5 }) +
-      ` <i>Razão: estavas sozinho(a) ao lado de um jogador. Anda com amigos, perto de agentes, ou guarda o dinheiro no banco.</i> ${esc(e.de)} está agora procurado(a).`;
-    addLog(t, 'bad'); flash(`👛 Foste roubado(a) por ${esc(e.de)}!`); if (typeof SND !== 'undefined') SND.play('err'); save(); refresh();
+    const bruto = Math.min(e.v, Math.max(0, G.dinheiro));
+    const recuperado = typeof luxRobberyRecovered === 'function' ? Math.min(bruto, luxRobberyRecovered(bruto)) : 0;
+    const perda = bruto - recuperado; G.dinheiro -= perda; v.roubado += perda;
+    const t = recuperado
+      ? `💂 O teu guarda-costas protegeu-te de <b>${esc(e.de)}</b>: interceptou o ${e.tipo === 'assalto' ? 'assalto' : 'roubo'}, recuperou ${kz(recuperado)} e perdeste ${kz(perda)}. ` + fx({ felicidade: -5 }) + ` ${esc(e.de)} está agora procurado(a).`
+      : `${e.tipo === 'assalto' ? '🔪' : '👛'} <b>${esc(e.de)}</b> ${e.tipo === 'assalto' ? 'assaltou-te' : 'roubou-te a carteira'} e levou ${kz(perda)}! ` + fx({ felicidade: -5 }) +
+        ` <i>Razão: estavas sozinho(a) ao lado de um jogador. Anda com amigos, perto de agentes, ou guarda o dinheiro no banco.</i> ${esc(e.de)} está agora procurado(a).`;
+    addLog(t, recuperado ? 'good' : 'bad'); flash(recuperado ? '💂 O teu guarda-costas interrompeu o roubo!' : `👛 Foste roubado(a) por ${esc(e.de)}!`); if (typeof SND !== 'undefined') SND.play(recuperado ? 'notif' : 'err'); save(); refresh();
   } else if (e.t === 'tentativa') toast(`🛡 ${esc(e.de)} tentou roubar-te, mas falhou! Agora é procurado(a).`);
   else if (e.t === 'preso') vrJail(e.s, `Foste preso(a) pelo(a) agente ${esc(e.por)} (${e.wl} ${e.wl === 1 ? 'estrela' : 'estrelas'} de procurado)`);
   else if (e.t === 'alerta') {
@@ -104,6 +108,7 @@ function vrEvent(e) {
   else if (e.t === 'grupo_entrou') { toast(`👥 ${esc(e.de)} entrou no teu grupo!`); VR.fetchT.grupo = 0; }
   else if (e.t === 'expulso') { addLog(`👥 Foste expulso(a) do grupo ${esc(e.g)}.`, 'bad'); v.gtag = v.gtipo = null; VR.grupo = null; }
   else if (e.t === 'eleito') { addLog(`🗳 Ganhaste a eleição com ${e.v} voto(s)! És Governador(a) de Luanda: o teu orçamento e o teu IVA valem para todos os jogadores.`, 'gold'); fx({ fama: 12 }); flash('🗳 És o(a) novo(a) Governador(a)!'); save(); refresh(); }
+  else if (e.t === 'home_stolen' || e.t === 'home_attempt') { if (typeof mpHomeOnEvent === 'function') mpHomeOnEvent(e); }
 }
 function vrBadge(on) { const b = document.getElementById('vrBadge'); if (b) b.classList.toggle('hidden', !on); }
 
@@ -636,12 +641,14 @@ PANELS.cidade = {
       const serv = G.vr && G.vr.servico;
       for (const o of MP.others.values()) {
         if (!o.wl) continue;
-        let X = W / 2 + (o.x - playerPos.x) * S, Z = H / 2 + (o.z - playerPos.z) * S; X = Math.max(6, Math.min(W - 6, X)); Z = Math.max(6, Math.min(H - 6, Z));
+        const X = W / 2 + (o.x - playerPos.x) * S, Z = H / 2 + (o.z - playerPos.z) * S;
+        if (!minimapMarkerVisible(X, Z, W, H, 12)) continue;
         c.strokeStyle = `rgba(255,40,40,${.5 + .5 * Math.sin(t / 150)})`; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Z, 8 + (serv ? 3 : 0), 0, 7); c.stroke();
       }
       if (serv) for (const a of VR.alertas) {
         const age = (t - a.at) / 1000; if (age > 40 || !mpIsStreet(a.room)) continue;
-        let X = W / 2 + (a.x - playerPos.x) * S, Z = H / 2 + (a.z - playerPos.z) * S; X = Math.max(8, Math.min(W - 8, X)); Z = Math.max(8, Math.min(H - 8, Z));
+        const X = W / 2 + (a.x - playerPos.x) * S, Z = H / 2 + (a.z - playerPos.z) * S;
+        if (!minimapMarkerVisible(X, Z, W, H, 22)) continue;
         c.fillStyle = `rgba(255,30,30,${.25 * (1 - age / 40)})`; c.beginPath(); c.arc(X, Z, 12 + (t / 60 % 10), 0, 7); c.fill();
       }
     } catch (e) { }
