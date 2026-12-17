@@ -101,7 +101,15 @@ check('a base guarda registo do token, não o token em claro', bool(saved) and t
 # O remetente é substituído em memória; nenhuma ligação SMTP externa é feita.
 with patch.object(app.smtplib, 'SMTP', FakeSMTP):
     app._send_password_reset_email(email, reset_url, cfg)
-check('mensagem SMTP inclui link e prazo', len(FakeSMTP.messages) == 1 and reset_url in FakeSMTP.messages[0].get_content() and '30 minutos' in FakeSMTP.messages[0].get_content())
+message = FakeSMTP.messages[-1]
+plain_part = message.get_body(preferencelist=('plain',))
+html_part = message.get_body(preferencelist=('html',))
+plain_body = plain_part.get_content() if plain_part else ''
+html_body = html_part.get_content() if html_part else ''
+check('email tem alternativas texto simples e HTML', message.get_content_type() == 'multipart/alternative' and bool(plain_part) and bool(html_part))
+check('texto simples inclui link, validade e instrução para ignorar', reset_url in plain_body and '30 minutos' in plain_body and 'ignora' in plain_body.lower())
+check('HTML tem botão, link de recurso e prazo', 'Criar nova senha' in html_body and f'href="{reset_url}"' in html_body and '30 minutos' in html_body)
+check('HTML não depende de imagens externas de tracking', '<img' not in html_body.lower() and 'src="http' not in html_body.lower())
 
 status, body = app._password_reset(FakeHandler(), {'token': token, 'password': 'SenhaNovaSegura123'})
 check('link válido altera a senha', status == 200 and body.get('ok'))

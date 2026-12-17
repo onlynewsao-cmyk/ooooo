@@ -65,7 +65,7 @@
       requestForm.hidden = true;
       resetForm.hidden = false;
       document.getElementById('title').textContent = 'Escolher nova senha';
-      document.getElementById('description').textContent = 'Define uma nova senha para a tua conta. O link é de uso único e expira em 30 minutos.';
+      document.getElementById('description').textContent = 'Este link é de uso único e expira em 30 minutos. Escolhe e guarda uma nova senha; a atual só muda quando confirmares. Depois terás de iniciar sessão novamente.';
       document.getElementById('password').focus();
     }
     async function postJSON(path, body) {
@@ -130,7 +130,7 @@
         resetToken = '';
         resetForm.hidden = true;
         document.getElementById('title').textContent = 'Senha actualizada';
-        document.getElementById('description').textContent = data.mensagem || 'Já podes entrar com a tua nova senha.';
+        document.getElementById('description').textContent = data.mensagem || 'A senha foi alterada e as sessões anteriores foram terminadas. Entra novamente com a nova senha.';
       } catch (error) {
         resetMessage.classList.add('error');
         resetMessage.textContent = error.message;

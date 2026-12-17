@@ -32,6 +32,7 @@ API (JSON):
 """
 import gzip, hashlib, hmac, json, math, os, random, re, secrets, signal, smtplib, sqlite3, ssl, sys, threading, time
 from email.message import EmailMessage
+from html import escape as _html_escape
 from urllib.parse import quote, urlsplit
 import pedb
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -1333,7 +1334,7 @@ def _rl_ok(rota, ip, maxn, win):
 
 RESET_TOKEN_TTL = 30 * 60
 RESET_KV_PREFIX = 'password-reset:'
-RESET_GENERIC_MESSAGE = 'Se existir uma conta com este e-mail, receberás um link de recuperação. O link expira em 30 minutos.'
+RESET_GENERIC_MESSAGE = 'Se existir uma conta com este e-mail, receberás um link de recuperação. Verifica também a pasta de spam; o link expira em 30 minutos.'
 DEFAULT_PUBLIC_BASE_URL = 'https://web--pe-game--f5dq7fptkmfj.code.run'
 
 
@@ -1370,17 +1371,74 @@ def _smtp_settings():
             'from': sender, 'use_ssl': use_ssl, 'timeout': timeout, 'base_url': base_url}
 
 
+def _password_reset_email_bodies(reset_url):
+    """Texto simples + HTML compatível com clientes de e-mail, sem imagens externas/tracking."""
+    safe_url = _html_escape(reset_url, quote=True)
+    text = (
+        'PRÓXIMA ENCARNAÇÃO — SEGURANÇA DA CONTA\n\n'
+        'Recebemos um pedido para redefinir a senha da tua conta.\n\n'
+        'Para escolher uma nova senha, abre este link:\n'
+        f'{reset_url}\n\n'
+        'O link é de utilização única e expira em 30 minutos.\n\n'
+        'Se não pediste esta alteração, ignora esta mensagem. A tua senha actual continua válida; '
+        'ela só muda depois de escolheres e guardares uma nova senha no site.\n\n'
+        'Por segurança, não partilhes este link com ninguém.\n\n'
+        'Próxima Encarnação · Luanda, Angola\n'
+        'Mensagem automática — não respondas a este e-mail.'
+    )
+    html_body = f'''<!doctype html>
+<html lang="pt-AO">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background-color:#f1f2f5;font-family:Arial,Helvetica,sans-serif;color:#20212a;">
+  <div style="display:none;font-size:1px;color:#f1f2f5;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
+    O link seguro expira em 30 minutos. Se não pediste, ignora esta mensagem.
+  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f1f2f5;padding:28px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #e5e5e9;border-radius:16px;overflow:hidden;">
+        <tr><td style="background-color:#8f1025;padding:25px 28px;border-bottom:4px solid #ffcb00;">
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
+            <td width="46" height="46" align="center" valign="middle" style="width:46px;height:46px;background-color:#ffcb00;border-radius:12px;color:#5c0b19;font-size:16px;font-weight:bold;letter-spacing:1px;">PE</td>
+            <td style="padding-left:13px;color:#ffffff;font-size:18px;font-weight:bold;letter-spacing:.3px;">PRÓXIMA ENCARNAÇÃO<br><span style="font-size:10px;font-weight:normal;letter-spacing:2px;color:#f5d9df;">SEGURANÇA DA CONTA</span></td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="padding:32px 28px 22px;">
+          <p style="margin:0 0 9px;color:#8f1025;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;">Pedido de recuperação</p>
+          <h1 style="margin:0 0 16px;color:#20212a;font-size:27px;line-height:1.25;">Redefine a tua senha</h1>
+          <p style="margin:0 0 18px;color:#4b4c55;font-size:16px;line-height:1.65;">Recebemos um pedido para criar uma nova senha para a tua conta da Próxima Encarnação.</p>
+          <p style="margin:0 0 24px;color:#4b4c55;font-size:16px;line-height:1.65;">Clica no botão abaixo para escolher uma nova senha:</p>
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;"><tr><td align="center" bgcolor="#c8102e" style="border-radius:10px;">
+            <a href="{safe_url}" target="_blank" style="display:inline-block;padding:15px 25px;border:1px solid #c8102e;border-radius:10px;background-color:#c8102e;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">Criar nova senha</a>
+          </td></tr></table>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 21px;background-color:#fff8e5;border:1px solid #f0dfad;border-radius:10px;"><tr><td style="padding:13px 15px;color:#5b4a20;font-size:14px;line-height:1.55;">
+            <strong>Link de uso único · válido por 30 minutos.</strong><br>Por segurança, não partilhes este link. A senha actual só muda depois de guardares uma nova no site.
+          </td></tr></table>
+          <p style="margin:0 0 7px;color:#6a6b73;font-size:13px;line-height:1.6;">Se o botão não funcionar, copia e cola este endereço no navegador:</p>
+          <p style="margin:0 0 22px;word-break:break-all;color:#8f1025;font-size:12px;line-height:1.6;"><a href="{safe_url}" style="color:#8f1025;text-decoration:underline;">{safe_url}</a></p>
+          <p style="margin:0;color:#4b4c55;font-size:14px;line-height:1.65;">Se não pediste a recuperação, ignora esta mensagem. Não alteraremos a tua senha sem que concluas o processo.</p>
+        </td></tr>
+        <tr><td style="padding:18px 28px;background-color:#f7f7f9;border-top:1px solid #e9e9ed;color:#777882;font-size:12px;line-height:1.6;">
+          <strong style="color:#4b4c55;">Próxima Encarnação</strong> · Luanda, Angola<br>Mensagem automática — não respondas a este e-mail.
+        </td></tr>
+      </table>
+      <p style="margin:15px 0 0;color:#858690;font-size:11px;line-height:1.5;">Se não pediste esta alteração, podes apagar esta mensagem com segurança.</p>
+    </td></tr>
+  </table>
+</body>
+</html>'''
+    return text, html_body
+
+
 def _send_password_reset_email(recipient, reset_url, cfg):
+    text_body, html_body = _password_reset_email_bodies(reset_url)
     msg = EmailMessage()
-    msg['Subject'] = 'Recuperação da conta — Próxima Encarnação'
+    msg['Subject'] = 'Redefine a tua senha — Próxima Encarnação'
     msg['From'] = cfg['from']
     msg['To'] = recipient
     msg['Auto-Submitted'] = 'auto-generated'
-    msg.set_content(
-        'Recebemos um pedido para redefinir a senha da tua conta da Próxima Encarnação.\n\n'
-        f'Abre este link para escolher uma nova senha (válido por 30 minutos):\n{reset_url}\n\n'
-        'Se não pediste esta alteração, ignora esta mensagem. A senha actual não será alterada.'
-    )
+    msg['X-Auto-Response-Suppress'] = 'All'
+    msg.set_content(text_body)
+    msg.add_alternative(html_body, subtype='html')
     conn = None
     try:
         if cfg['use_ssl']:
