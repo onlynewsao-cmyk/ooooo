@@ -92,6 +92,16 @@ http {{
     location = /healthz {{ return 200 "ok\\n"; default_type text/plain; }}
     location = / {{ try_files /index.html =404; expires 2m; add_header Cache-Control "public"; }}
     location = /index.html {{ try_files $uri =404; expires 2m; add_header Cache-Control "public"; }}
+    # A página de recuperação contém um token no fragmento: nunca a guardar em cache nem a indexar.
+    location = /recuperar.html {{
+      try_files $uri =404;
+      expires off;
+      add_header Cache-Control "no-store" always;
+      add_header Referrer-Policy "no-referrer" always;
+      add_header X-Robots-Tag "noindex, nofollow" always;
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header X-Frame-Options "SAMEORIGIN" always;
+    }}
     location = /3d {{ return 301 /$is_args$args; }}
     location = /3d/ {{ return 301 /$is_args$args; }}
     location = /3d/index.html {{ return 301 /$is_args$args; }}
