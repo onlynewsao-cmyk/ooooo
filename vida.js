@@ -108,6 +108,31 @@ function vrEvent(e) {
   else if (e.t === 'grupo_entrou') { toast(`👥 ${esc(e.de)} entrou no teu grupo!`); VR.fetchT.grupo = 0; }
   else if (e.t === 'expulso') { addLog(`👥 Foste expulso(a) do grupo ${esc(e.g)}.`, 'bad'); v.gtag = v.gtipo = null; VR.grupo = null; }
   else if (e.t === 'eleito') { addLog(`🗳 Ganhaste a eleição com ${e.v} voto(s)! És Governador(a) de Luanda: o teu orçamento e o teu IVA valem para todos os jogadores.`, 'gold'); fx({ fama: 12 }); flash('🗳 És o(a) novo(a) Governador(a)!'); save(); refresh(); }
+  else if (e.t === 'community_invite') {
+    toast(`👥 <b>${esc(e.from || 'Um jogador')}</b> convidou-te para <b>${esc(e.name || 'uma comunidade')}</b>. Abre o telemóvel → Comunidades → Convites.`);
+    if (typeof SND !== 'undefined') SND.play('notif');
+    if (typeof COMMUNITY_APP_STATE !== 'undefined') { COMMUNITY_APP_STATE.loadedAt=0; if (typeof phoneApp!=='undefined'&&phoneApp==='comunidade'&&COMMUNITY_APP_STATE.homeTab==='invites') commLoadHome(true); }
+  }
+  else if (e.t === 'community_join') {
+    toast(`👥 <b>${esc(e.nick || 'Um jogador')}</b> entrou numa das tuas comunidades.`);
+    if (typeof SND !== 'undefined') SND.play('notif');
+    if (typeof COMMUNITY_APP_STATE !== 'undefined'&&Number(COMMUNITY_APP_STATE.currentId)===Number(e.communityId)) commOpen(e.communityId,true);
+  }
+  else if (e.t === 'community_join_request') {
+    toast(`🔒 <b>${esc(e.nick || 'Um jogador')}</b> pediu para entrar em <b>${esc(e.name || 'uma comunidade')}</b>.`);
+    if (typeof SND !== 'undefined') SND.play('notif');
+    if (typeof COMMUNITY_APP_STATE !== 'undefined'&&Number(COMMUNITY_APP_STATE.currentId)===Number(e.communityId)) { COMMUNITY_APP_STATE.requestsLoaded=false; if (COMMUNITY_APP_STATE.tab==='requests') commLoadRequests(); }
+  }
+  else if (e.t === 'community_join_response') {
+    if (e.approved) {
+      toast(`✅ O teu pedido para entrar em <b>${esc(e.name || 'uma comunidade')}</b> foi aprovado.`);
+      if (typeof COMMUNITY_APP_STATE !== 'undefined'&&Number(COMMUNITY_APP_STATE.currentId)===Number(e.communityId)) { COMMUNITY_APP_STATE.tab='feed'; commOpen(e.communityId,true); }
+    } else {
+      toast(`ℹ️ O teu pedido para entrar em <b>${esc(e.name || 'uma comunidade')}</b> não foi aprovado.`);
+      if (typeof COMMUNITY_APP_STATE !== 'undefined'&&Number(COMMUNITY_APP_STATE.currentId)===Number(e.communityId)) { COMMUNITY_APP_STATE.requestStatus='rejected'; COMMUNITY_APP_STATE.requestReady=false; COMMUNITY_APP_STATE.requestWait=86400; commRender(); }
+    }
+    if (typeof SND !== 'undefined') SND.play('notif');
+  }
   else if (e.t === 'home_stolen' || e.t === 'home_attempt') { if (typeof mpHomeOnEvent === 'function') mpHomeOnEvent(e); }
 }
 function vrBadge(on) { const b = document.getElementById('vrBadge'); if (b) b.classList.toggle('hidden', !on); }
@@ -637,7 +662,7 @@ PANELS.cidade = {
     _dm.apply(this, arguments);
     try {
       const c = minimapCtx; if (!c || !G || !mpIsStreet(MP.room)) return;
-      const W = c.canvas.width, H = c.canvas.height, S = 1.05, t = performance.now();
+      const W = c.canvas.width, H = c.canvas.height, S = minimapScale(), t = performance.now();
       const serv = G.vr && G.vr.servico;
       for (const o of MP.others.values()) {
         if (!o.wl) continue;

@@ -559,7 +559,7 @@ if (typeof drawMinimap === 'function') {
     _dm.apply(this, arguments);
     try {
       if (!mpIsStreet(MP.room) || !MP.others.size || !minimapCtx) return;
-      const c = minimapCtx, W = c.canvas.width, H = c.canvas.height, S = 1.05;
+      const c = minimapCtx, W = c.canvas.width, H = c.canvas.height, S = minimapScale();
       c.globalAlpha = 1;
       for (const o of MP.others.values()) {
         const X = W / 2 + (o.x - playerPos.x) * S, Z = H / 2 + (o.z - playerPos.z) * S;

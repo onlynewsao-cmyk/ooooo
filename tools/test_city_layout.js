@@ -94,6 +94,22 @@ assert.equal(sandbox.minimapMarkerColor('welcome'), '#12805c', 'Welcome has a di
 const drawMinimapSource = city.slice(city.indexOf('function drawMinimap()'));
 assert.match(drawMinimapSource, /minimapMarkerVisible\(X, Z, W, H, 12\)/);
 assert.doesNotMatch(drawMinimapSource, /Math\.max\(9, Math\.min\(W - 9/);
+const zoomMatch = city.match(/const MINIMAP_ZOOM_LEVELS = Object\.freeze\((\[[^\]]+\])\)/);
+assert.ok(zoomMatch, 'the minimap exposes bounded zoom levels');
+sandbox.MINIMAP_ZOOM_LEVELS = vm.runInNewContext(zoomMatch[1]);
+sandbox.MINIMAP_ZOOM_INDEX = 1;
+vm.runInContext(extractFunction(city, 'minimapScale'), sandbox);
+assert.equal(sandbox.minimapScale(), 1.05, 'default zoom preserves the previous minimap scale');
+sandbox.MINIMAP_ZOOM_INDEX = 0;
+assert.equal(sandbox.minimapScale(), 0.66, 'zoom-out reveals more of the surrounding city');
+sandbox.MINIMAP_ZOOM_INDEX = 3;
+assert.equal(sandbox.minimapScale(), 2, 'zoom-in focuses on nearby streets');
+assert.match(drawMinimapSource, /S = minimapScale\(\)/, 'the basemap uses the selected zoom');
+for (const [label, source] of [['multiplayer', mp], ['wanted players and alerts', vida], ['missions', extra]]) {
+  assert.match(source, /S = minimapScale\(\)/, `${label} markers stay aligned with the selected zoom`);
+}
+const mundo = fs.readFileSync(path.join(root, 'mundo.js'), 'utf8');
+assert.match(mundo, /S = minimapScale\(\)/, 'world events use the same selected zoom');
 assert.match(mp, /minimapMarkerVisible\(X, Z, W, H, 6\)/, 'multiplayer markers disappear beyond the map viewport');
 assert.doesNotMatch(mp, /Math\.max\(5, Math\.min\(W - 5/);
 assert.match(vida, /minimapMarkerVisible\(X, Z, W, H, 12\)/, 'wanted-player markers stay on-screen');

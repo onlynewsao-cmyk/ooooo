@@ -1004,6 +1004,27 @@ function buildWorld() {
 }
 
 /* ---------- Minimapa (radar centrado no jogador) ---------- */
+const MINIMAP_ZOOM_LEVELS = Object.freeze([0.66, 1.05, 1.5, 2.0]);
+let MINIMAP_ZOOM_INDEX = 1;
+try {
+  const savedZoom = Number.parseInt(localStorage.getItem('pe:minimap-zoom:v1') || '', 10);
+  if (Number.isInteger(savedZoom)) MINIMAP_ZOOM_INDEX = Math.max(0, Math.min(MINIMAP_ZOOM_LEVELS.length - 1, savedZoom));
+} catch (_) { }
+function minimapScale() { return MINIMAP_ZOOM_LEVELS[MINIMAP_ZOOM_INDEX] || MINIMAP_ZOOM_LEVELS[1]; }
+function minimapZoomSet(delta) {
+  const next = Math.max(0, Math.min(MINIMAP_ZOOM_LEVELS.length - 1, MINIMAP_ZOOM_INDEX + Math.sign(Number(delta) || 0)));
+  if (next !== MINIMAP_ZOOM_INDEX) {
+    MINIMAP_ZOOM_INDEX = next;
+    try { localStorage.setItem('pe:minimap-zoom:v1', String(next)); } catch (_) { }
+  }
+  const label = document.getElementById('minimapZoomLabel');
+  if (label) label.textContent = (minimapScale() / 1.05).toFixed(1) + '×';
+  const out = document.getElementById('minimapZoomOut'), inside = document.getElementById('minimapZoomIn');
+  if (out) out.disabled = next === 0;
+  if (inside) inside.disabled = next === MINIMAP_ZOOM_LEVELS.length - 1;
+  if (typeof drawMinimap === 'function') drawMinimap();
+}
+minimapZoomSet(0);
 function minimapMarkerVisible(X, Z, W, H, margin = 11) {
   return Number.isFinite(X) && Number.isFinite(Z) && X >= margin && X <= W - margin && Z >= margin && Z <= H - margin;
 }
@@ -1017,7 +1038,7 @@ function minimapMarkerColor(id) {
   return '#936b27';
 }
 function drawMinimap() {
-  const c = minimapCtx; if (!c) return; const W = c.canvas.width, H = c.canvas.height, S = 1.05, px = playerPos.x, pz = playerPos.z;
+  const c = minimapCtx; if (!c) return; const W = c.canvas.width, H = c.canvas.height, S = minimapScale(), px = playerPos.x, pz = playerPos.z;
   const sx = x => W / 2 + (x - px) * S, sz = z => H / 2 + (z - pz) * S;
   c.fillStyle = '#c9b99e'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#667f52'; [[64, 64, 176, 106], [-176, -84, -124, -44], [-176, 114, -64, 150]].forEach(([a, b, d, e]) => c.fillRect(sx(a), sz(b), (d - a) * S, (e - b) * S));

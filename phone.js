@@ -40,7 +40,7 @@ const APPS = [
   { id: 'definicoes', ico: '⚙️', t: 'Definições', bg: 'linear-gradient(#9a9aa0,#55555b)', tel: 0 },
 ];
 // Atalhos usados com mais frequência aparecem primeiro; apps menos comuns ficam depois.
-const PHONE_APP_ORDER = ['yango', 'tupuca', 'banco', 'loja', 'mapa', 'musica', 'noticias', 'tempo', 'imoveis', 'emprego', 'investir', 'kuia', 'aulas', 'saude', 'jogos', 'galeria', 'kamba', 'ia', 'vida', 'diario', 'definicoes'];
+const PHONE_APP_ORDER = ['yango', 'tupuca', 'banco', 'loja', 'mapa', 'comunidade', 'musica', 'noticias', 'tempo', 'imoveis', 'emprego', 'investir', 'kuia', 'aulas', 'saude', 'jogos', 'galeria', 'kamba', 'ia', 'vida', 'diario', 'definicoes'];
 const PHONE_MODEL_INFO = Object.freeze({
   0: { slug: 'sem-tel', name: 'Sem telemóvel', system: '—', family: 'none' },
   1: { slug: 'tijolinho', name: 'Tijolinho 105', system: 'DarkCell 105', family: 'classic' },

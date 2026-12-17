@@ -56,6 +56,119 @@ CREATE INDEX IF NOT EXISTS ads_exp ON ads(exp);
 CREATE INDEX IF NOT EXISTS users_nome_lower ON users(lower(nome));
 CREATE TABLE IF NOT EXISTS sms(id INTEGER PRIMARY KEY AUTOINCREMENT, de INTEGER, para INTEGER, txt TEXT, ts REAL);
 CREATE INDEX IF NOT EXISTS sms_para ON sms(para);
+CREATE TABLE IF NOT EXISTS communities(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  visibility TEXT NOT NULL DEFAULT 'public',
+  owner_uid INTEGER NOT NULL,
+  capacity INTEGER NOT NULL DEFAULT 200,
+  created REAL NOT NULL,
+  updated REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX IF NOT EXISTS communities_visibility_created ON communities(visibility,status,created);
+CREATE TABLE IF NOT EXISTS community_access_codes(
+  community_id INTEGER PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS community_join_requests(
+  community_id INTEGER NOT NULL,
+  uid INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  message TEXT NOT NULL DEFAULT '',
+  created REAL NOT NULL,
+  updated REAL NOT NULL,
+  reviewer_uid INTEGER NOT NULL DEFAULT 0,
+  reviewed REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY(community_id,uid));
+CREATE INDEX IF NOT EXISTS community_join_requests_queue ON community_join_requests(community_id,status,created);
+CREATE INDEX IF NOT EXISTS community_join_requests_uid ON community_join_requests(uid,status,created);
+CREATE TABLE IF NOT EXISTS community_members(
+  community_id INTEGER NOT NULL,
+  uid INTEGER NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member',
+  status TEXT NOT NULL DEFAULT 'active',
+  joined REAL NOT NULL,
+  PRIMARY KEY(community_id,uid));
+CREATE INDEX IF NOT EXISTS community_members_uid ON community_members(uid,status);
+CREATE TABLE IF NOT EXISTS community_invites(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  community_id INTEGER NOT NULL,
+  inviter_uid INTEGER NOT NULL,
+  invitee_uid INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created REAL NOT NULL,
+  updated REAL NOT NULL,
+  UNIQUE(community_id,invitee_uid));
+CREATE INDEX IF NOT EXISTS community_invites_inbox ON community_invites(invitee_uid,status,created);
+CREATE TABLE IF NOT EXISTS community_posts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  community_id INTEGER NOT NULL,
+  uid INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  created REAL NOT NULL,
+  updated REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX IF NOT EXISTS community_posts_feed ON community_posts(community_id,status,created);
+CREATE TABLE IF NOT EXISTS community_comments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  post_id INTEGER NOT NULL,
+  community_id INTEGER NOT NULL,
+  uid INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  created REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX IF NOT EXISTS community_comments_post ON community_comments(post_id,status,created);
+CREATE TABLE IF NOT EXISTS community_reactions(
+  community_id INTEGER NOT NULL,
+  post_id INTEGER NOT NULL,
+  uid INTEGER NOT NULL,
+  reaction TEXT NOT NULL,
+  created REAL NOT NULL,
+  PRIMARY KEY(community_id,post_id,uid));
+CREATE TABLE IF NOT EXISTS community_messages(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  community_id INTEGER NOT NULL,
+  uid INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  created REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX IF NOT EXISTS community_messages_feed ON community_messages(community_id,status,id);
+CREATE TABLE IF NOT EXISTS community_reports(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  community_id INTEGER NOT NULL,
+  reporter_uid INTEGER NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id INTEGER NOT NULL DEFAULT 0,
+  target_uid INTEGER NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  created REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  reviewer_uid INTEGER NOT NULL DEFAULT 0,
+  reviewed REAL NOT NULL DEFAULT 0,
+  UNIQUE(reporter_uid,target_type,target_id));
+CREATE INDEX IF NOT EXISTS community_reports_queue ON community_reports(community_id,status,created);
+CREATE TABLE IF NOT EXISTS community_voice_presence(
+  community_id INTEGER NOT NULL,
+  uid INTEGER NOT NULL,
+  joined REAL NOT NULL,
+  updated REAL NOT NULL,
+  PRIMARY KEY(community_id,uid));
+CREATE INDEX IF NOT EXISTS community_voice_recent ON community_voice_presence(community_id,updated);
+CREATE TABLE IF NOT EXISTS community_voice_signals(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  community_id INTEGER NOT NULL,
+  from_uid INTEGER NOT NULL,
+  to_uid INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  created REAL NOT NULL);
+CREATE INDEX IF NOT EXISTS community_voice_inbox ON community_voice_signals(community_id,to_uid,id);
+CREATE TABLE IF NOT EXISTS community_email_prefs(
+  uid INTEGER PRIMARY KEY,
+  categories TEXT NOT NULL DEFAULT '{}',
+  updated REAL NOT NULL);
 '''
 
 SCHEMA_PG = '''
@@ -84,6 +197,119 @@ CREATE INDEX IF NOT EXISTS users_nome_lower ON users(lower(nome));
 CREATE INDEX IF NOT EXISTS grupos_nome_lower ON grupos(lower(nome));
 CREATE TABLE IF NOT EXISTS sms(id BIGSERIAL PRIMARY KEY, de BIGINT, para BIGINT, txt TEXT, ts DOUBLE PRECISION);
 CREATE INDEX IF NOT EXISTS sms_para ON sms(para);
+CREATE TABLE IF NOT EXISTS communities(
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  visibility TEXT NOT NULL DEFAULT 'public',
+  owner_uid BIGINT NOT NULL,
+  capacity INTEGER NOT NULL DEFAULT 200,
+  created DOUBLE PRECISION NOT NULL,
+  updated DOUBLE PRECISION NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX IF NOT EXISTS communities_visibility_created ON communities(visibility,status,created);
+CREATE TABLE IF NOT EXISTS community_access_codes(
+  community_id BIGINT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS community_join_requests(
+  community_id BIGINT NOT NULL,
+  uid BIGINT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  message TEXT NOT NULL DEFAULT '',
+  created DOUBLE PRECISION NOT NULL,
+  updated DOUBLE PRECISION NOT NULL,
+  reviewer_uid BIGINT NOT NULL DEFAULT 0,
+  reviewed DOUBLE PRECISION NOT NULL DEFAULT 0,
+  PRIMARY KEY(community_id,uid));
+CREATE INDEX IF NOT EXISTS community_join_requests_queue ON community_join_requests(community_id,status,created);
+CREATE INDEX IF NOT EXISTS community_join_requests_uid ON community_join_requests(uid,status,created);
+CREATE TABLE IF NOT EXISTS community_members(
+  community_id BIGINT NOT NULL,
+  uid BIGINT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member',
+  status TEXT NOT NULL DEFAULT 'active',
+  joined DOUBLE PRECISION NOT NULL,
+  PRIMARY KEY(community_id,uid));
+CREATE INDEX IF NOT EXISTS community_members_uid ON community_members(uid,status);
+CREATE TABLE IF NOT EXISTS community_invites(
+  id BIGSERIAL PRIMARY KEY,
+  community_id BIGINT NOT NULL,
+  inviter_uid BIGINT NOT NULL,
+  invitee_uid BIGINT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created DOUBLE PRECISION NOT NULL,
+  updated DOUBLE PRECISION NOT NULL,
+  UNIQUE(community_id,invitee_uid));
+CREATE INDEX IF NOT EXISTS community_invites_inbox ON community_invites(invitee_uid,status,created);
+CREATE TABLE IF NOT EXISTS community_posts(
+  id BIGSERIAL PRIMARY KEY,
+  community_id BIGINT NOT NULL,
+  uid BIGINT NOT NULL,
+  body TEXT NOT NULL,
+  created DOUBLE PRECISION NOT NULL,
+  updated DOUBLE PRECISION NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX IF NOT EXISTS community_posts_feed ON community_posts(community_id,status,created);
+CREATE TABLE IF NOT EXISTS community_comments(
+  id BIGSERIAL PRIMARY KEY,
+  post_id BIGINT NOT NULL,
+  community_id BIGINT NOT NULL,
+  uid BIGINT NOT NULL,
+  body TEXT NOT NULL,
+  created DOUBLE PRECISION NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX IF NOT EXISTS community_comments_post ON community_comments(post_id,status,created);
+CREATE TABLE IF NOT EXISTS community_reactions(
+  community_id BIGINT NOT NULL,
+  post_id BIGINT NOT NULL,
+  uid BIGINT NOT NULL,
+  reaction TEXT NOT NULL,
+  created DOUBLE PRECISION NOT NULL,
+  PRIMARY KEY(community_id,post_id,uid));
+CREATE TABLE IF NOT EXISTS community_messages(
+  id BIGSERIAL PRIMARY KEY,
+  community_id BIGINT NOT NULL,
+  uid BIGINT NOT NULL,
+  body TEXT NOT NULL,
+  created DOUBLE PRECISION NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX IF NOT EXISTS community_messages_feed ON community_messages(community_id,status,id);
+CREATE TABLE IF NOT EXISTS community_reports(
+  id BIGSERIAL PRIMARY KEY,
+  community_id BIGINT NOT NULL,
+  reporter_uid BIGINT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id BIGINT NOT NULL DEFAULT 0,
+  target_uid BIGINT NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  created DOUBLE PRECISION NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  reviewer_uid BIGINT NOT NULL DEFAULT 0,
+  reviewed DOUBLE PRECISION NOT NULL DEFAULT 0,
+  UNIQUE(reporter_uid,target_type,target_id));
+CREATE INDEX IF NOT EXISTS community_reports_queue ON community_reports(community_id,status,created);
+CREATE TABLE IF NOT EXISTS community_voice_presence(
+  community_id BIGINT NOT NULL,
+  uid BIGINT NOT NULL,
+  joined DOUBLE PRECISION NOT NULL,
+  updated DOUBLE PRECISION NOT NULL,
+  PRIMARY KEY(community_id,uid));
+CREATE INDEX IF NOT EXISTS community_voice_recent ON community_voice_presence(community_id,updated);
+CREATE TABLE IF NOT EXISTS community_voice_signals(
+  id BIGSERIAL PRIMARY KEY,
+  community_id BIGINT NOT NULL,
+  from_uid BIGINT NOT NULL,
+  to_uid BIGINT NOT NULL,
+  kind TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  created DOUBLE PRECISION NOT NULL);
+CREATE INDEX IF NOT EXISTS community_voice_inbox ON community_voice_signals(community_id,to_uid,id);
+CREATE TABLE IF NOT EXISTS community_email_prefs(
+  uid BIGINT PRIMARY KEY,
+  categories TEXT NOT NULL DEFAULT '{}',
+  updated DOUBLE PRECISION NOT NULL);
 '''
 
 # ---------------------------------------------------------------- tradução SQLite -> PostgreSQL
@@ -92,7 +318,7 @@ _UPSERT = {   # tabela: (colunas, chave)
     'amigos': (('uid', 'fid', 'ok', 'criado'), ('uid', 'fid')),
     'membros': (('uid', 'gid', 'cargo', 'desde'), ('uid',)),
 }
-_SERIAL = ('users', 'ads', 'grupos', 'evq')
+_SERIAL = ('users', 'ads', 'grupos', 'evq', 'communities', 'community_invites', 'community_posts', 'community_comments', 'community_messages', 'community_reports', 'community_voice_signals')
 _TR = {}
 
 

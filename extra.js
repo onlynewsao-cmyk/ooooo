@@ -433,7 +433,7 @@ MX_TIERS.forEach(([k, ico, t, lv, dsc]) => lv.forEach((x, i) => CONQ.push({ id: 
     try {
       if (!MX.task || (typeof inInt !== 'undefined' && inInt)) return;
       const c = minimapCtx, p = MX.task.pts[MX.task.i]; if (!c || !p) return;
-      const W = c.canvas.width, H = c.canvas.height, S = 1.05;
+      const W = c.canvas.width, H = c.canvas.height, S = minimapScale();
       const X = W / 2 + (p.x - playerPos.x) * S, Z = H / 2 + (p.z - playerPos.z) * S;
       if (!minimapMarkerVisible(X, Z, W, H, 8)) return;
       c.fillStyle = '#2bff88'; c.strokeStyle = '#063'; c.lineWidth = 2; c.beginPath(); c.arc(X, Z, 6 + Math.sin(performance.now() / 200) * 1.5, 0, 7); c.fill(); c.stroke();

@@ -65,6 +65,7 @@ function p2Bar() {
     { id: 'notas', ico: '📝', t: 'Notas', bg: 'linear-gradient(#ffe066,#f4b400)', tel: 2 },
     { id: 'lanterna', ico: '🔦', t: 'Lanterna', bg: 'linear-gradient(#5c6b7a,#1f2933)', tel: 2 },
     { id: 'dapulop', ico: '👋', t: 'Dá um Pulo', bg: 'linear-gradient(145deg,#28c76f,#087f5b)', tel: 2 },
+    { id: 'comunidade', ico: '👥', t: 'Comunidades', bg: 'linear-gradient(145deg,#6e44ff,#3b20a0)', tel: 2 },
   );
 })();
 

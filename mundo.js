@@ -449,7 +449,7 @@ addEventListener('keydown', e => { if (LIVE.watch && (e.code === 'Escape' || e.c
   drawMinimap = function () {
     const hid = []; MU_TVS.forEach(t => { const L = LOC_POS[t.id]; if (L && Math.hypot(L.x - playerPos.x, L.z - playerPos.z) > 60) { hid.push([t.id, L]); delete LOC_POS[t.id]; } });
     try { _dm.apply(this, arguments); } finally { hid.forEach(([k, L]) => LOC_POS[k] = L); }
-    const c = minimapCtx; if (!c) return; const W = c.canvas.width, H = c.canvas.height, S = 1.05, sx = x => W / 2 + (x - playerPos.x) * S, sz = z => H / 2 + (z - playerPos.z) * S;
+    const c = minimapCtx; if (!c) return; const W = c.canvas.width, H = c.canvas.height, S = minimapScale(), sx = x => W / 2 + (x - playerPos.x) * S, sz = z => H / 2 + (z - playerPos.z) * S;
     c.save(); c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#4a4a4e'; c.fillRect(sx(-178), sz(MU_AV) - 4, 356 * S, 8); CITY_XS.forEach(x => c.fillRect(sx(x) - 4, sz(148), 8, 12 * S)); c.restore();
   };
 })();

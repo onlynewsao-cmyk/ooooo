@@ -30,7 +30,7 @@ API (JSON):
   POST /api/grupo     {op: lista|meu|criar|entrar|sair|expulsar, ...}   gangues, empresas, clubes, partidos, famílias
   POST /api/pol       {op: estado|candidatar|votar|desistir, ...}       eleições para Governador(a) de Luanda
 """
-import gzip, hashlib, hmac, json, math, os, random, re, secrets, signal, smtplib, sqlite3, ssl, sys, threading, time
+import gzip, hashlib, hmac, json, math, os, random, re, secrets, signal, smtplib, sqlite3, ssl, sys, threading, time, unicodedata
 from email.message import EmailMessage
 from html import escape as _html_escape
 from urllib.parse import quote, urlsplit
@@ -1573,6 +1573,795 @@ def _password_reset(handler, data):
     return handler.send_json(200, {'ok': True, 'mensagem': 'Senha alterada. Já podes iniciar sessão novamente.'})
 
 
+COMMUNITY_EMAIL_DEFAULTS = {
+    'community_invites': False,
+    'game_updates': False,
+    'birthday_messages': False,
+    'community_activity': False,
+    'game_alerts': False,
+}
+COMMUNITY_REACTIONS = frozenset(('👍', '❤️', '😂', '🔥', '👏', '🙏', '🎉'))
+COMMUNITY_VOICE_LOCK = threading.Lock()
+
+
+def _community_name_key(value):
+    plain = unicodedata.normalize('NFKD', str(value or '')).encode('ascii', 'ignore').decode('ascii').lower()
+    return re.sub(r'[^a-z0-9]+', ' ', plain).strip()
+
+
+def _community_member(c, cid, uid):
+    return c.execute('SELECT role,status FROM community_members WHERE community_id=? AND uid=?',
+                     (cid, uid)).fetchone()
+
+
+def _community_is_admin(c, uid):
+    row = c.execute('SELECT adm FROM users WHERE id=?', (uid,)).fetchone()
+    return bool(row and row[0])
+
+
+def _community_can_moderate(c, cid, uid):
+    member = _community_member(c, cid, uid)
+    return bool((member and member['status'] == 'active' and member['role'] in ('owner', 'moderator'))
+                or _community_is_admin(c, uid))
+
+
+def _community_clean(value, limit, label):
+    raw = str(value or '').strip()[:limit]
+    if not raw:
+        return '', f'Escreve {label}.'
+    clean, hits, blocked, reason = filtrar(raw)
+    if hits or blocked:
+        return '', 'Esse texto foi recusado pelo filtro de segurança.'
+    clean = str(clean or '').strip()[:limit]
+    if not clean:
+        return '', f'Escreve {label}.'
+    return clean, ''
+
+
+def _community_email_preferences(c, uid):
+    row = c.execute('SELECT categories FROM community_email_prefs WHERE uid=?', (uid,)).fetchone()
+    prefs = dict(COMMUNITY_EMAIL_DEFAULTS)
+    if row:
+        try:
+            saved = json.loads(row[0] or '{}')
+            if isinstance(saved, dict):
+                for key in prefs:
+                    if type(saved.get(key)) is bool:
+                        prefs[key] = saved[key]
+        except Exception:
+            pass
+    return prefs
+
+
+def _community_invite_email_worker(uid, community_name, inviter_name):
+    """Deliver only when the player opted into community invitation emails."""
+    try:
+        with db() as c:
+            row = c.execute('SELECT u.email,p.categories FROM users u LEFT JOIN community_email_prefs p ON p.uid=u.id WHERE u.id=?',
+                            (uid,)).fetchone()
+            if not row or not row['email']:
+                return
+            try:
+                prefs = json.loads(row['categories'] or '{}') if row['categories'] else {}
+            except Exception:
+                prefs = {}
+            if prefs.get('community_invites') is not True:
+                return
+            recipient = str(row['email'])
+        cfg = _smtp_settings()
+        if not cfg:
+            return
+        msg = EmailMessage()
+        msg['Subject'] = f'Convite para {community_name[:48]} — Próxima Encarnação'
+        msg['From'] = cfg['from']
+        msg['To'] = recipient
+        msg['Auto-Submitted'] = 'auto-generated'
+        msg.set_content(
+            f'{inviter_name[:24]} convidou-te para a comunidade "{community_name[:48]}" no jogo.\n\n'
+            'Abre o Próxima Encarnação, entra na app Comunidades e aceita o convite.\n'
+            'Se não esperavas este convite, podes ignorar esta mensagem.'
+        )
+        safe_name = _html_escape(community_name[:48])
+        safe_inviter = _html_escape(inviter_name[:24])
+        safe_url = _html_escape(cfg['base_url'] + '/', quote=True)
+        msg.add_alternative(
+            '<!doctype html><html lang="pt-AO"><meta charset="utf-8">'
+            '<body style="margin:0;background:#f1f2f5;font-family:Arial,sans-serif;color:#20212a">'
+            '<div style="max-width:560px;margin:24px auto;background:#fff;border:1px solid #e5e5e9;border-radius:16px;overflow:hidden">'
+            '<header style="padding:22px 26px;background:#8f1025;border-bottom:4px solid #ffcb00;color:#fff;font-weight:bold">'
+            'PRÓXIMA ENCARNAÇÃO · COMUNIDADES</header><main style="padding:28px">'
+            f'<p>{safe_inviter} convidou-te para <strong>{safe_name}</strong>.</p>'
+            '<p>Abre o jogo, entra na app Comunidades e aceita o convite. Se não esperavas este convite, ignora esta mensagem.</p>'
+            f'<p><a href="{safe_url}" style="display:inline-block;padding:13px 19px;border-radius:9px;background:#c8102e;color:#fff;text-decoration:none;font-weight:bold">Abrir o jogo</a></p>'
+            '</main><footer style="padding:16px 26px;background:#f7f7f9;color:#777882;font-size:12px">'
+            'Só receberás convites por e-mail se tiveres ativado essa preferência no jogo.</footer></div></body></html>',
+            subtype='html')
+        conn = None
+        try:
+            if cfg['use_ssl']:
+                conn = smtplib.SMTP_SSL(cfg['host'], cfg['port'], timeout=cfg['timeout'], context=ssl.create_default_context())
+            else:
+                conn = smtplib.SMTP(cfg['host'], cfg['port'], timeout=cfg['timeout'])
+                conn.ehlo()
+                conn.starttls(context=ssl.create_default_context())
+                conn.ehlo()
+            if cfg['user']:
+                conn.login(cfg['user'], cfg['password'])
+            conn.send_message(msg)
+        finally:
+            if conn is not None:
+                try:
+                    conn.quit()
+                except Exception:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+        print('[email] convite de comunidade aceite pelo relay SMTP', flush=True)
+    except Exception as exc:
+        print(f'[email] convite de comunidade falhou ({type(exc).__name__})', flush=True)
+
+
+def _community_api(handler, data, uid, nick, now=None):
+    """Community spaces are independent from gameplay guilds; every operation is member-checked."""
+    if not isinstance(data, dict):
+        return handler.send_json(400, {'ok': False, 'erro': 'Pedido inválido.'})
+    now = float(now or time.time())
+    op = str(data.get('op') or '').strip()[:32]
+    ok = lambda **payload: handler.send_json(200, {'ok': True, **payload})
+    err = lambda message: handler.send_json(200, {'ok': False, 'erro': message})
+
+    def limited(action, count, window):
+        return _rl_ok('community:' + action, 'uid:' + str(uid), count, window)
+
+    def cid_value():
+        return int(_num(data.get('community_id', data.get('id')), 1, 1e12))
+
+    def active_member(c, cid):
+        member = _community_member(c, cid, uid)
+        if not member or member['status'] != 'active':
+            return None
+        return member
+
+    def community_row(c, cid):
+        return c.execute("SELECT * FROM communities WHERE id=? AND status='active'", (cid,)).fetchone()
+
+    def summary(c, row, role=None):
+        cid = int(row['id'])
+        count = c.execute("SELECT COUNT(*) FROM community_members WHERE community_id=? AND status='active'", (cid,)).fetchone()[0]
+        return {'id': cid, 'name': row['name'], 'description': row['description'],
+                'visibility': row['visibility'], 'members': int(count), 'owner': _nome(c, row['owner_uid']),
+                'role': role, 'capacity': int(row['capacity'])}
+
+    try:
+        if op == 'list':
+            q = _community_name_key(str(data.get('q') or '')[:64])
+            with db() as c:
+                rows = c.execute("SELECT x.*, (SELECT COUNT(*) FROM community_members m WHERE m.community_id=x.id AND m.status='active') AS member_count, (SELECT role FROM community_members mine WHERE mine.community_id=x.id AND mine.uid=? AND mine.status='active') AS my_role FROM communities x WHERE x.status='active' AND x.visibility='public' AND x.name_key LIKE ? ORDER BY x.updated DESC LIMIT 50",
+                                 (uid, '%' + q + '%')).fetchall()
+                items = [{'id': int(r['id']), 'name': r['name'], 'description': r['description'],
+                          'visibility': r['visibility'], 'members': int(r['member_count'] or 0),
+                          'owner': _nome(c, r['owner_uid']), 'role': r['my_role'],
+                          'capacity': int(r['capacity'])} for r in rows]
+            return ok(communities=items)
+
+        if op == 'mine':
+            with db() as c:
+                rows = c.execute("SELECT x.*,m.role,(SELECT COUNT(*) FROM community_members n WHERE n.community_id=x.id AND n.status='active') AS member_count FROM communities x JOIN community_members m ON m.community_id=x.id WHERE m.uid=? AND m.status='active' AND x.status='active' ORDER BY x.updated DESC LIMIT 50",
+                                 (uid,)).fetchall()
+                items = [{'id': int(r['id']), 'name': r['name'], 'description': r['description'],
+                          'visibility': r['visibility'], 'members': int(r['member_count'] or 0),
+                          'owner': _nome(c, r['owner_uid']), 'role': r['role'],
+                          'capacity': int(r['capacity'])} for r in rows]
+            return ok(communities=items)
+
+        if op == 'invites':
+            with db() as c:
+                rows = c.execute("SELECT i.id,i.community_id,i.inviter_uid,i.created,x.name,x.description,x.visibility FROM community_invites i JOIN communities x ON x.id=i.community_id WHERE i.invitee_uid=? AND i.status='pending' AND x.status='active' ORDER BY i.created DESC LIMIT 40",
+                                 (uid,)).fetchall()
+                items = [{'id': int(r['id']), 'community_id': int(r['community_id']),
+                          'name': r['name'], 'description': r['description'],
+                          'visibility': r['visibility'], 'from': _nome(c, r['inviter_uid']),
+                          'created': float(r['created'])} for r in rows]
+            return ok(invites=items)
+
+        if op == 'create':
+            if not limited('create', 4, 86400):
+                return err('Já criaste várias comunidades hoje. Tenta amanhã.')
+            name, problem = _community_clean(data.get('name'), 32, 'um nome para a comunidade')
+            if problem:
+                return err(problem)
+            key = _community_name_key(name)
+            if len(key) < 3:
+                return err('O nome precisa de pelo menos 3 letras ou números.')
+            description = str(data.get('description') or '').strip()[:220]
+            if description:
+                description, problem = _community_clean(description, 220, 'uma descrição válida')
+                if problem:
+                    return err(problem)
+            visibility = str(data.get('visibility') or 'public').lower()
+            if visibility not in ('public', 'private'):
+                return err('Escolhe uma comunidade pública ou privada.')
+            with db() as c:
+                created = c.execute("SELECT COUNT(*) FROM communities WHERE owner_uid=? AND status='active'", (uid,)).fetchone()[0]
+                if created >= 4:
+                    return err('Cada jogador pode criar até 4 comunidades ativas.')
+                if c.execute('SELECT 1 FROM communities WHERE name_key=?', (key,)).fetchone():
+                    return err('Já existe uma comunidade com esse nome.')
+                cur = c.execute('INSERT INTO communities(name,name_key,description,visibility,owner_uid,capacity,created,updated,status) VALUES(?,?,?,?,?,?,?,?,?)',
+                                (name, key, description, visibility, uid, 200, now, now, 'active'))
+                community_id = int(cur.lastrowid or 0)
+                if not community_id:
+                    raise RuntimeError('community id unavailable')
+                c.execute('INSERT INTO community_members(community_id,uid,role,status,joined) VALUES(?,?,?,?,?)',
+                          (community_id, uid, 'owner', 'active', now))
+                if visibility == 'private':
+                    access_code = secrets.token_hex(8).upper()
+                    c.execute('INSERT INTO community_access_codes(community_id,code) VALUES(?,?)',
+                              (community_id, access_code))
+            return ok(community_id=community_id, message='Comunidade criada.')
+
+        if op == 'open':
+            access_code = str(data.get('join_code') or '').strip()[:32]
+            with db() as c:
+                if access_code:
+                    row = c.execute("SELECT x.* FROM communities x JOIN community_access_codes a ON a.community_id=x.id WHERE upper(a.code)=upper(?) AND x.status='active'", (access_code,)).fetchone()
+                    if not row:
+                        return err('Código de comunidade inválido. Confirma-o com quem te convidou.')
+                    cid = int(row['id'])
+                else:
+                    cid = cid_value()
+                    row = community_row(c, cid)
+                if not row:
+                    return err('Comunidade não encontrada.')
+                member = active_member(c, cid)
+                any_member = _community_member(c, cid, uid)
+                if row['visibility'] == 'private' and not member:
+                    if not access_code:
+                        return err('Comunidade privada: precisas do código partilhado pelo líder.')
+                    if any_member and any_member['status'] == 'banned':
+                        return err('Não podes pedir entrada nesta comunidade.')
+                    req = c.execute('SELECT status,updated FROM community_join_requests WHERE community_id=? AND uid=?', (cid, uid)).fetchone()
+                    info = summary(c, row)
+                    request_status = req['status'] if req else ''
+                    retry_in = max(0, 86400 - int(now - float(req['updated'] or 0))) if req and request_status == 'rejected' else 0
+                    request_ready = request_status != 'pending' and retry_in <= 0
+                    return ok(community=info, posts=[], members=[], can_join=False,
+                              can_request=True, request_ready=request_ready,
+                              request_retry_in=retry_in, request_status=request_status)
+                info = summary(c, row, member['role'] if member else None)
+                if not member:
+                    return ok(community=info, posts=[], members=[], can_join=True)
+                if row['visibility'] == 'private' and member['role'] == 'owner':
+                    code_row = c.execute('SELECT code FROM community_access_codes WHERE community_id=?', (cid,)).fetchone()
+                    if not code_row:
+                        code = secrets.token_hex(8).upper()
+                        c.execute('INSERT INTO community_access_codes(community_id,code) VALUES(?,?)', (cid, code))
+                        info['join_code'] = code
+                    else:
+                        info['join_code'] = code_row['code']
+                post_rows = c.execute("SELECT p.id,p.uid,p.body,p.created,u.nome AS nickname FROM community_posts p LEFT JOIN users u ON u.id=p.uid WHERE p.community_id=? AND p.status='active' ORDER BY p.id DESC LIMIT 20",
+                                      (cid,)).fetchall()
+                ids = [int(r['id']) for r in post_rows]
+                comments_by_post, reactions_by_post, my_reactions = {}, {}, {}
+                if ids:
+                    marks = ','.join('?' for _ in ids)
+                    crs = c.execute(f"SELECT x.id,x.post_id,x.uid,x.body,x.created,u.nome AS nickname FROM community_comments x LEFT JOIN users u ON u.id=x.uid WHERE x.community_id=? AND x.status='active' AND x.post_id IN ({marks}) ORDER BY x.id DESC LIMIT 100",
+                                    (cid, *ids)).fetchall()
+                    for r in crs:
+                        arr = comments_by_post.setdefault(int(r['post_id']), [])
+                        if len(arr) < 3:
+                            arr.append({'id': int(r['id']), 'uid': int(r['uid']), 'nick': str(r['nickname'] or f'Jogador{r["uid"]}')[:24],
+                                        'body': r['body'], 'created': float(r['created'])})
+                    rrs = c.execute(f'SELECT post_id,reaction,COUNT(*) AS n FROM community_reactions WHERE community_id=? AND post_id IN ({marks}) GROUP BY post_id,reaction',
+                                    (cid, *ids)).fetchall()
+                    for r in rrs:
+                        reactions_by_post.setdefault(int(r['post_id']), {})[r['reaction']] = int(r['n'])
+                    mrs = c.execute(f'SELECT post_id,reaction FROM community_reactions WHERE community_id=? AND uid=? AND post_id IN ({marks})',
+                                    (cid, uid, *ids)).fetchall()
+                    my_reactions = {int(r['post_id']): r['reaction'] for r in mrs}
+                posts = [{'id': int(r['id']), 'uid': int(r['uid']),
+                          'nick': str(r['nickname'] or f'Jogador{r["uid"]}')[:24],
+                          'body': r['body'], 'created': float(r['created']),
+                          'comments': comments_by_post.get(int(r['id']), []),
+                          'reactions': reactions_by_post.get(int(r['id']), {}),
+                          'my_reaction': my_reactions.get(int(r['id']), '')} for r in post_rows]
+                member_rows = c.execute("SELECT m.uid,m.role,u.nome AS nickname FROM community_members m LEFT JOIN users u ON u.id=m.uid WHERE m.community_id=? AND m.status='active' ORDER BY m.joined ASC LIMIT 60",
+                                         (cid,)).fetchall()
+                members = [{'id': int(r['uid']), 'nick': str(r['nickname'] or f'Jogador{r["uid"]}')[:24],
+                            'role': r['role']} for r in member_rows]
+                info['can_invite'] = member['role'] in ('owner', 'moderator') or row['visibility'] == 'public'
+                info['can_manage'] = _community_can_moderate(c, cid, uid)
+            return ok(community=info, posts=posts, members=members, can_join=False)
+
+        if op == 'join':
+            cid = cid_value()
+            with db() as c:
+                row = community_row(c, cid)
+                if not row or row['visibility'] != 'public':
+                    return err('Esta comunidade não está aberta para entrada pública.')
+                existing = _community_member(c, cid, uid)
+                if existing and existing['status'] == 'banned':
+                    return err('Não podes entrar nesta comunidade.')
+                if existing and existing['status'] == 'active':
+                    return ok(joined=True, community_id=cid)
+                count = c.execute("SELECT COUNT(*) FROM community_members WHERE community_id=? AND status='active'", (cid,)).fetchone()[0]
+                if count >= int(row['capacity']):
+                    return err('Esta comunidade está cheia.')
+                c.execute("INSERT INTO community_members(community_id,uid,role,status,joined) VALUES(?,?,?,?,?) ON CONFLICT(community_id,uid) DO UPDATE SET role='member',status='active',joined=excluded.joined",
+                          (cid, uid, 'member', 'active', now))
+                c.execute('UPDATE communities SET updated=? WHERE id=?', (now, cid))
+                _ev(int(row['owner_uid']), {'t': 'community_join', 'communityId': cid, 'nick': str(nick)[:24]})
+            return ok(joined=True, community_id=cid)
+
+        if op == 'join_request':
+            if not limited('join-request', 3, 3600):
+                return err('Já enviaste pedidos suficientes. Tenta outra vez mais tarde.')
+            access_code = str(data.get('join_code') or '').strip()[:32]
+            if not access_code:
+                return err('Escreve o código partilhado pelo líder da comunidade.')
+            manager_ids = []
+            with db() as c:
+                row = c.execute("SELECT x.* FROM communities x JOIN community_access_codes a ON a.community_id=x.id WHERE upper(a.code)=upper(?) AND x.status='active'", (access_code,)).fetchone()
+                if not row or row['visibility'] != 'private':
+                    return err('Código inválido ou comunidade indisponível.')
+                cid = int(row['id'])
+                existing = _community_member(c, cid, uid)
+                if existing and existing['status'] == 'active':
+                    return err('Já és membro desta comunidade.')
+                if existing and existing['status'] == 'banned':
+                    return err('Não podes pedir entrada nesta comunidade.')
+                previous = c.execute('SELECT status,updated FROM community_join_requests WHERE community_id=? AND uid=?', (cid, uid)).fetchone()
+                if previous and previous['status'] == 'pending':
+                    return ok(requested=True, pending=True, community_id=cid)
+                if previous and previous['status'] == 'rejected' and now - float(previous['updated'] or 0) < 86400:
+                    return err('O teu último pedido foi recusado. Podes voltar a pedir entrada amanhã.')
+                c.execute("INSERT INTO community_join_requests(community_id,uid,status,message,created,updated,reviewer_uid,reviewed) VALUES(?,?,'pending','',?,?,0,0) ON CONFLICT(community_id,uid) DO UPDATE SET status='pending',message='',created=excluded.created,updated=excluded.updated,reviewer_uid=0,reviewed=0",
+                          (cid, uid, now, now))
+                manager_ids = [int(r['uid']) for r in c.execute("SELECT uid FROM community_members WHERE community_id=? AND status='active' AND role IN ('owner','moderator') LIMIT 20", (cid,)).fetchall()]
+                event = {'t': 'community_join_request', 'communityId': cid, 'name': str(row['name'])[:32], 'nick': str(nick)[:24]}
+            for manager_uid in manager_ids:
+                _ev(manager_uid, event)
+            return ok(requested=True, pending=True, community_id=cid)
+
+        if op == 'join_request_cancel':
+            cid = cid_value()
+            with db() as c:
+                cur = c.execute("UPDATE community_join_requests SET status='cancelled',updated=? WHERE community_id=? AND uid=? AND status='pending'", (now, cid, uid))
+                if not cur.rowcount:
+                    return err('Não tens um pedido pendente para cancelar.')
+            return ok(cancelled=True)
+
+        if op == 'join_requests':
+            cid = cid_value()
+            with db() as c:
+                if not _community_can_moderate(c, cid, uid):
+                    return err('Só líderes e moderadores podem ver os pedidos de entrada.')
+                rows = c.execute("SELECT r.uid,r.message,r.created,u.nome AS nickname FROM community_join_requests r LEFT JOIN users u ON u.id=r.uid WHERE r.community_id=? AND r.status='pending' ORDER BY r.created ASC LIMIT 80", (cid,)).fetchall()
+                requests = [{'uid': int(r['uid']), 'nick': str(r['nickname'] or f'Jogador{r["uid"]}')[:24],
+                             'message': str(r['message'] or '')[:180], 'created': float(r['created'])} for r in rows]
+            return ok(requests=requests)
+
+        if op == 'join_request_review':
+            cid = cid_value()
+            target_uid = int(_num(data.get('target_uid'), 1, 1e12))
+            decision = str(data.get('decision') or '')
+            if decision not in ('approve', 'reject'):
+                return err('Escolhe aprovar ou recusar o pedido.')
+            with db() as c:
+                if not _community_can_moderate(c, cid, uid):
+                    return err('Não tens permissões para analisar pedidos nesta comunidade.')
+                row = community_row(c, cid)
+                request = c.execute("SELECT * FROM community_join_requests WHERE community_id=? AND uid=? AND status='pending'", (cid, target_uid)).fetchone()
+                if not row or not request:
+                    return err('Este pedido já foi resolvido ou não existe.')
+                if decision == 'approve':
+                    existing = _community_member(c, cid, target_uid)
+                    if existing and existing['status'] == 'banned':
+                        return err('Este jogador está impedido de entrar na comunidade.')
+                    count = c.execute("SELECT COUNT(*) FROM community_members WHERE community_id=? AND status='active'", (cid,)).fetchone()[0]
+                    if count >= int(row['capacity']):
+                        return err('A comunidade está cheia. Liberta espaço antes de aprovar novos membros.')
+                    c.execute("INSERT INTO community_members(community_id,uid,role,status,joined) VALUES(?,?,'member','active',?) ON CONFLICT(community_id,uid) DO UPDATE SET role='member',status='active',joined=excluded.joined", (cid, target_uid, now))
+                    new_status = 'approved'
+                else:
+                    new_status = 'rejected'
+                c.execute('UPDATE community_join_requests SET status=?,updated=?,reviewer_uid=?,reviewed=? WHERE community_id=? AND uid=?',
+                          (new_status, now, uid, now, cid, target_uid))
+                c.execute('UPDATE communities SET updated=? WHERE id=?', (now, cid))
+                target_name = _nome(c, target_uid)
+                community_name = str(row['name'])[:32]
+            _ev(target_uid, {'t': 'community_join_response', 'communityId': cid, 'name': community_name,
+                             'approved': decision == 'approve', 'by': str(nick)[:24]})
+            return ok(reviewed=True, approved=decision == 'approve', nick=target_name)
+
+        if op in ('invite_accept', 'invite_decline'):
+            invite_id = int(_num(data.get('invite_id'), 1, 1e12))
+            with db() as c:
+                invite = c.execute("SELECT i.*,x.status AS community_status,x.capacity,x.owner_uid FROM community_invites i JOIN communities x ON x.id=i.community_id WHERE i.id=? AND i.invitee_uid=? AND i.status='pending'",
+                                   (invite_id, uid)).fetchone()
+                if not invite or invite['community_status'] != 'active':
+                    return err('Este convite já não está disponível.')
+                if op == 'invite_decline':
+                    c.execute("UPDATE community_invites SET status='declined',updated=? WHERE id=?", (now, invite_id))
+                    return ok(declined=True)
+                count = c.execute("SELECT COUNT(*) FROM community_members WHERE community_id=? AND status='active'", (invite['community_id'],)).fetchone()[0]
+                if count >= int(invite['capacity']):
+                    return err('A comunidade está cheia. Pede ao líder para libertar espaço.')
+                existing = _community_member(c, int(invite['community_id']), uid)
+                if existing and existing['status'] == 'banned':
+                    return err('Não podes entrar nesta comunidade.')
+                c.execute("INSERT INTO community_members(community_id,uid,role,status,joined) VALUES(?,?,?,?,?) ON CONFLICT(community_id,uid) DO UPDATE SET role='member',status='active',joined=excluded.joined",
+                          (invite['community_id'], uid, 'member', 'active', now))
+                c.execute("UPDATE community_invites SET status='accepted',updated=? WHERE id=?", (now, invite_id))
+                c.execute("UPDATE community_join_requests SET status='approved',updated=?,reviewer_uid=?,reviewed=? WHERE community_id=? AND uid=? AND status='pending'",
+                          (now, int(invite['owner_uid']), now, invite['community_id'], uid))
+                c.execute('UPDATE communities SET updated=? WHERE id=?', (now, invite['community_id']))
+                _ev(int(invite['owner_uid']), {'t': 'community_join', 'communityId': int(invite['community_id']), 'nick': str(nick)[:24]})
+            return ok(joined=True, community_id=int(invite['community_id']))
+
+        if op == 'invite':
+            if not limited('invite', 10, 3600):
+                return err('Atingiste o limite de convites por agora.')
+            cid = cid_value()
+            target_name = str(data.get('nickname') or '').strip()[:32]
+            if len(target_name) < 2:
+                return err('Escreve o nickname exato do jogador.')
+            invite_email = None
+            invite_event = None
+            with db() as c:
+                row = community_row(c, cid)
+                member = active_member(c, cid)
+                if not row or not member:
+                    return err('Só membros ativos podem convidar.')
+                if row['visibility'] == 'private' and member['role'] not in ('owner', 'moderator'):
+                    return err('Numa comunidade privada, só o líder ou moderador pode convidar.')
+                target = c.execute('SELECT id,nome,email FROM users WHERE lower(nome)=lower(?) LIMIT 1', (target_name,)).fetchone()
+                if not target:
+                    for candidate_uid, (_, cached_nick) in list(NICKC.items()):
+                        if str(cached_nick).lower() == target_name.lower():
+                            target = c.execute('SELECT id,nome,email FROM users WHERE id=?', (candidate_uid,)).fetchone()
+                            if target:
+                                break
+                if not target:
+                    return err('Não encontrei esse jogador. Confirma o nickname e tenta outra vez.')
+                target_uid = int(target['id'])
+                if target_uid == uid:
+                    return err('Já és membro desta comunidade.')
+                if _community_member(c, cid, target_uid) and _community_member(c, cid, target_uid)['status'] == 'active':
+                    return err('Esse jogador já é membro.')
+                c.execute("INSERT INTO community_invites(community_id,inviter_uid,invitee_uid,status,created,updated) VALUES(?,?,?,'pending',?,?) ON CONFLICT(community_id,invitee_uid) DO UPDATE SET inviter_uid=excluded.inviter_uid,status='pending',created=excluded.created,updated=excluded.updated",
+                          (cid, uid, target_uid, now, now))
+                invite_event = (target_uid, {'t': 'community_invite', 'communityId': cid,
+                                             'name': str(row['name'])[:32], 'from': str(nick)[:24]})
+                prefs = _community_email_preferences(c, target_uid)
+                if prefs.get('community_invites') and target['email']:
+                    invite_email = (target_uid, str(row['name']), str(nick))
+            if invite_event:
+                _ev(*invite_event)
+            if invite_email:
+                try:
+                    threading.Thread(target=_community_invite_email_worker, args=invite_email,
+                                     daemon=True, name='community-invite-email').start()
+                except Exception:
+                    pass
+            return ok(invited=True)
+
+        if op in ('leave', 'delete'):
+            cid = cid_value()
+            with db() as c:
+                row = community_row(c, cid)
+                member = active_member(c, cid)
+                if not row or not member:
+                    return err('Não és membro desta comunidade.')
+                if op == 'delete':
+                    if member['role'] != 'owner' and not _community_is_admin(c, uid):
+                        return err('Só o líder pode encerrar a comunidade.')
+                    c.execute("UPDATE communities SET status='closed',updated=? WHERE id=?", (now, cid))
+                    c.execute('DELETE FROM community_voice_presence WHERE community_id=?', (cid,))
+                    c.execute('DELETE FROM community_voice_signals WHERE community_id=?', (cid,))
+                    return ok(closed=True)
+                if member['role'] == 'owner':
+                    successor = c.execute("SELECT uid FROM community_members WHERE community_id=? AND status='active' AND uid<>? ORDER BY joined ASC LIMIT 1",
+                                          (cid, uid)).fetchone()
+                    if not successor:
+                        return err('És o único membro e líder. Encerra a comunidade se não quiseres mantê-la.')
+                    c.execute('UPDATE communities SET owner_uid=?,updated=? WHERE id=?', (successor[0], now, cid))
+                    c.execute("UPDATE community_members SET role='owner' WHERE community_id=? AND uid=?", (cid, successor[0]))
+                c.execute('DELETE FROM community_members WHERE community_id=? AND uid=?', (cid, uid))
+                c.execute('DELETE FROM community_voice_presence WHERE community_id=? AND uid=?', (cid, uid))
+                c.execute('DELETE FROM community_voice_signals WHERE community_id=? AND (from_uid=? OR to_uid=?)', (cid, uid, uid))
+            return ok(left=True)
+
+        if op == 'post':
+            if not limited('post', 5, 300):
+                return err('Espera alguns minutos antes de publicares outra vez.')
+            cid = cid_value()
+            body, problem = _community_clean(data.get('body'), 1200, 'uma publicação')
+            if problem:
+                return err(problem)
+            with db() as c:
+                if not community_row(c, cid) or not active_member(c, cid):
+                    return err('Só membros podem publicar nesta comunidade.')
+                cur = c.execute("INSERT INTO community_posts(community_id,uid,body,created,updated,status) VALUES(?,?,?,?,?,'active')",
+                                (cid, uid, body, now, now))
+                post_id = int(cur.lastrowid or 0)
+                c.execute('UPDATE communities SET updated=? WHERE id=?', (now, cid))
+            return ok(post_id=post_id)
+
+        if op == 'comment':
+            if not limited('comment', 20, 300):
+                return err('Espera um pouco antes de comentar novamente.')
+            cid = cid_value()
+            post_id = int(_num(data.get('post_id'), 1, 1e12))
+            body, problem = _community_clean(data.get('body'), 500, 'um comentário')
+            if problem:
+                return err(problem)
+            with db() as c:
+                if not active_member(c, cid):
+                    return err('Só membros podem comentar.')
+                post = c.execute("SELECT id FROM community_posts WHERE id=? AND community_id=? AND status='active'", (post_id, cid)).fetchone()
+                if not post:
+                    return err('A publicação já não está disponível.')
+                c.execute("INSERT INTO community_comments(post_id,community_id,uid,body,created,status) VALUES(?,?,?,?,?,'active')",
+                          (post_id, cid, uid, body, now))
+                c.execute('UPDATE communities SET updated=? WHERE id=?', (now, cid))
+            return ok(commented=True)
+
+        if op == 'react':
+            cid = cid_value()
+            post_id = int(_num(data.get('post_id'), 1, 1e12))
+            reaction = str(data.get('reaction') or '')[:8]
+            with db() as c:
+                if not active_member(c, cid):
+                    return err('Só membros podem reagir.')
+                post = c.execute("SELECT id FROM community_posts WHERE id=? AND community_id=? AND status='active'", (post_id, cid)).fetchone()
+                if not post:
+                    return err('A publicação já não está disponível.')
+                if not reaction:
+                    c.execute('DELETE FROM community_reactions WHERE community_id=? AND post_id=? AND uid=?', (cid, post_id, uid))
+                elif reaction in COMMUNITY_REACTIONS:
+                    c.execute('INSERT INTO community_reactions(community_id,post_id,uid,reaction,created) VALUES(?,?,?,?,?) ON CONFLICT(community_id,post_id,uid) DO UPDATE SET reaction=excluded.reaction,created=excluded.created',
+                              (cid, post_id, uid, reaction, now))
+                else:
+                    return err('Reação não suportada.')
+                counts = c.execute('SELECT reaction,COUNT(*) AS n FROM community_reactions WHERE community_id=? AND post_id=? GROUP BY reaction',
+                                   (cid, post_id)).fetchall()
+            return ok(reactions={r['reaction']: int(r['n']) for r in counts})
+
+        if op == 'message':
+            if not limited('message', 30, 60):
+                return err('Estás a enviar mensagens demasiado depressa.')
+            cid = cid_value()
+            body, problem = _community_clean(data.get('body'), 500, 'uma mensagem')
+            if problem:
+                return err(problem)
+            with db() as c:
+                if not community_row(c, cid) or not active_member(c, cid):
+                    return err('Só membros ativos podem conversar.')
+                cur = c.execute("INSERT INTO community_messages(community_id,uid,body,created,status) VALUES(?,?,?,?,'active')",
+                                (cid, uid, body, now))
+                message_id = int(cur.lastrowid or 0)
+                c.execute('UPDATE communities SET updated=? WHERE id=?', (now, cid))
+            return ok(message={'id': message_id, 'uid': uid, 'nick': str(nick)[:24], 'body': body, 'created': now})
+
+        if op == 'messages':
+            cid = cid_value()
+            after = int(_num(data.get('after'), 0, 1e12))
+            with db() as c:
+                if not active_member(c, cid):
+                    return err('Só membros podem ler a conversa.')
+                if after:
+                    rows = c.execute("SELECT m.id,m.uid,m.body,m.created,u.nome AS nickname FROM community_messages m LEFT JOIN users u ON u.id=m.uid WHERE m.community_id=? AND m.status='active' AND m.id>? ORDER BY m.id ASC LIMIT 50",
+                                     (cid, after)).fetchall()
+                else:
+                    rows = c.execute("SELECT m.id,m.uid,m.body,m.created,u.nome AS nickname FROM community_messages m LEFT JOIN users u ON u.id=m.uid WHERE m.community_id=? AND m.status='active' ORDER BY m.id DESC LIMIT 40",
+                                     (cid,)).fetchall()[::-1]
+                messages = [{'id': int(r['id']), 'uid': int(r['uid']),
+                             'nick': str(r['nickname'] or f'Jogador{r["uid"]}')[:24],
+                             'body': r['body'], 'created': float(r['created'])} for r in rows]
+            return ok(messages=messages)
+
+        if op == 'report':
+            if not limited('report', 5, 3600):
+                return err('Já enviaste várias denúncias. Aguarda antes de enviar outra.')
+            cid = cid_value()
+            target_type = str(data.get('target_type') or '')
+            target_id = int(_num(data.get('target_id'), 0, 1e12))
+            target_uid = int(_num(data.get('target_uid'), 0, 1e12))
+            reason = str(data.get('reason') or '')[:32]
+            allowed_reasons = {'spam', 'harassment', 'offensive', 'impersonation', 'other'}
+            if target_type not in {'community', 'post', 'comment', 'message', 'member'} or reason not in allowed_reasons:
+                return err('Escolhe um motivo válido para a denúncia.')
+            details = str(data.get('details') or '').strip()[:240]
+            if details:
+                details, problem = _community_clean(details, 240, 'uma explicação válida')
+                if problem:
+                    return err(problem)
+            with db() as c:
+                if not community_row(c, cid) or not active_member(c, cid):
+                    return err('Só membros ativos podem denunciar nesta comunidade.')
+                if target_type == 'community':
+                    target_id, target_uid = cid, 0
+                elif target_type == 'member':
+                    target_id = target_uid
+                    if not _community_member(c, cid, target_uid):
+                        return err('Esse membro não foi encontrado.')
+                else:
+                    table = {'post': 'community_posts', 'comment': 'community_comments', 'message': 'community_messages'}[target_type]
+                    target = c.execute(f'SELECT uid FROM {table} WHERE id=? AND community_id=?', (target_id, cid)).fetchone()
+                    if not target:
+                        return err('O conteúdo não foi encontrado nesta comunidade.')
+                    target_uid = int(target[0])
+                if target_uid == uid and target_type != 'community':
+                    return err('Não podes denunciar o teu próprio conteúdo.')
+                c.execute("INSERT OR IGNORE INTO community_reports(community_id,reporter_uid,target_type,target_id,target_uid,reason,details,created,status) VALUES(?,?,?,?,?,?,?,?,'open')",
+                          (cid, uid, target_type, target_id, target_uid, reason, details, now))
+            return ok(reported=True, message='Denúncia enviada à equipa de moderação.')
+
+        if op == 'reports':
+            cid = cid_value()
+            with db() as c:
+                if not _community_can_moderate(c, cid, uid):
+                    return err('Só moderadores e líderes podem ver as denúncias.')
+                rows = c.execute("SELECT r.*,a.nome AS reporter_name,t.nome AS target_name FROM community_reports r LEFT JOIN users a ON a.id=r.reporter_uid LEFT JOIN users t ON t.id=r.target_uid WHERE r.community_id=? AND r.status='open' ORDER BY r.created ASC LIMIT 80",
+                                 (cid,)).fetchall()
+                reports = [{'id': int(r['id']), 'type': r['target_type'], 'target_id': int(r['target_id']),
+                            'target_uid': int(r['target_uid']), 'reporter': str(r['reporter_name'] or f'Jogador{r["reporter_uid"]}')[:24],
+                            'target': str(r['target_name'] or '')[:24], 'reason': r['reason'],
+                            'details': r['details'], 'created': float(r['created'])} for r in rows]
+            return ok(reports=reports)
+
+        if op == 'moderate':
+            cid = cid_value()
+            report_id = int(_num(data.get('report_id'), 1, 1e12))
+            action = str(data.get('action') or '')
+            with db() as c:
+                if not _community_can_moderate(c, cid, uid):
+                    return err('Não tens permissões de moderação nesta comunidade.')
+                report = c.execute("SELECT * FROM community_reports WHERE id=? AND community_id=? AND status='open'", (report_id, cid)).fetchone()
+                if not report:
+                    return err('A denúncia já foi resolvida ou não existe.')
+                if action == 'dismiss':
+                    c.execute("UPDATE community_reports SET status='resolved',reviewer_uid=?,reviewed=? WHERE id=?", (uid, now, report_id))
+                elif action in ('remove', 'ban'):
+                    typ = report['target_type']
+                    if typ == 'community':
+                        if not _community_is_admin(c, uid):
+                            return err('Só a equipa do jogo pode fechar uma comunidade denunciada.')
+                        c.execute("UPDATE communities SET status='closed',updated=? WHERE id=?", (now, cid))
+                    elif typ == 'member' or action == 'ban':
+                        target_uid = int(report['target_uid'])
+                        row = community_row(c, cid)
+                        if row and int(row['owner_uid']) == target_uid:
+                            return err('O líder da comunidade não pode ser banido por esta ação.')
+                        c.execute("UPDATE community_members SET status='banned' WHERE community_id=? AND uid=?", (cid, target_uid))
+                        c.execute('DELETE FROM community_voice_presence WHERE community_id=? AND uid=?', (cid, target_uid))
+                        c.execute('DELETE FROM community_voice_signals WHERE community_id=? AND (from_uid=? OR to_uid=?)', (cid, target_uid, target_uid))
+                    elif typ == 'post':
+                        c.execute("UPDATE community_posts SET status='removed',updated=? WHERE id=? AND community_id=?", (now, report['target_id'], cid))
+                    elif typ == 'comment':
+                        c.execute("UPDATE community_comments SET status='removed' WHERE id=? AND community_id=?", (report['target_id'], cid))
+                    elif typ == 'message':
+                        c.execute("UPDATE community_messages SET status='removed' WHERE id=? AND community_id=?", (report['target_id'], cid))
+                    c.execute("UPDATE community_reports SET status='actioned',reviewer_uid=?,reviewed=? WHERE id=?", (uid, now, report_id))
+                else:
+                    return err('Ação de moderação inválida.')
+            return ok(moderated=True)
+
+        if op == 'email_prefs':
+            categories = data.get('categories')
+            if categories is None:
+                with db() as c:
+                    prefs = _community_email_preferences(c, uid)
+                return ok(categories=prefs, security_emails=True)
+            if not isinstance(categories, dict):
+                return err('Preferências inválidas.')
+            prefs = dict(COMMUNITY_EMAIL_DEFAULTS)
+            for key in prefs:
+                if key in categories:
+                    prefs[key] = categories[key] is True
+            with db() as c:
+                c.execute('INSERT INTO community_email_prefs(uid,categories,updated) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET categories=excluded.categories,updated=excluded.updated',
+                          (uid, json.dumps(prefs, separators=(',', ':')), now))
+            return ok(categories=prefs, security_emails=True)
+
+        if op in ('voice_join', 'voice_state', 'voice_leave', 'voice_signal'):
+            cid = cid_value()
+            try:
+                last_signal = int(_num(data.get('last_signal'), 0, 1e12))
+            except Exception:
+                last_signal = 0
+            if op == 'voice_signal' and not limited('voice-signal', 120, 60):
+                return err('A sala está a receber demasiados sinais de ligação. Tenta novamente daqui a pouco.')
+            with COMMUNITY_VOICE_LOCK:
+                with db() as c:
+                    row = community_row(c, cid)
+                    if not row or not active_member(c, cid):
+                        return err('Só membros ativos podem usar a sala de voz.')
+                    c.execute('DELETE FROM community_voice_presence WHERE community_id=? AND updated<?', (cid, now - 18))
+                    c.execute('DELETE FROM community_voice_signals WHERE created<?', (now - 600,))
+                    if op == 'voice_leave':
+                        c.execute('DELETE FROM community_voice_presence WHERE community_id=? AND uid=?', (cid, uid))
+                        c.execute('DELETE FROM community_voice_signals WHERE community_id=? AND (from_uid=? OR to_uid=?)', (cid, uid, uid))
+                        return ok(left=True)
+                    if op == 'voice_signal':
+                        current = c.execute('SELECT 1 FROM community_voice_presence WHERE community_id=? AND uid=? AND updated>=?',
+                                            (cid, uid, now - 18)).fetchone()
+                        if not current:
+                            return err('Entra novamente na sala de voz antes de iniciar uma ligação.')
+                        target_uid = int(_num(data.get('to_uid'), 1, 1e12))
+                        kind = str(data.get('kind') or '')
+                        payload = data.get('payload')
+                        if kind not in ('offer', 'answer', 'candidate') or not isinstance(payload, dict):
+                            return err('Sinal WebRTC inválido.')
+                        if not _community_member(c, cid, target_uid) or _community_member(c, cid, target_uid)['status'] != 'active':
+                            return err('Esse jogador já não é membro da comunidade.')
+                        online = c.execute('SELECT 1 FROM community_voice_presence WHERE community_id=? AND uid=? AND updated>=?',
+                                           (cid, target_uid, now - 18)).fetchone()
+                        if not online:
+                            return err('Esse jogador já saiu da sala de voz.')
+                        if kind in ('offer', 'answer'):
+                            sdp = str(payload.get('sdp') or '')
+                            desc_type = str(payload.get('type') or kind)
+                            if len(sdp) > 16000 or desc_type != kind or not sdp:
+                                return err('Descrição de ligação inválida ou demasiado grande.')
+                            clean_payload = {'type': kind, 'sdp': sdp}
+                        else:
+                            candidate = payload.get('candidate')
+                            if not isinstance(candidate, str) or len(candidate) > 2048:
+                                return err('Candidato de rede inválido.')
+                            clean_payload = {'candidate': candidate,
+                                             'sdpMid': str(payload.get('sdpMid') or '')[:64],
+                                             'sdpMLineIndex': int(_num(payload.get('sdpMLineIndex'), 0, 128))}
+                        encoded = json.dumps(clean_payload, ensure_ascii=False, separators=(',', ':'))
+                        if len(encoded) > 17000:
+                            return err('Sinal demasiado grande.')
+                        c.execute('INSERT INTO community_voice_signals(community_id,from_uid,to_uid,kind,payload,created) VALUES(?,?,?,?,?,?)',
+                                  (cid, uid, target_uid, kind, encoded, now))
+                        return ok(sent=True)
+                    if op == 'voice_join':
+                        current = c.execute('SELECT 1 FROM community_voice_presence WHERE community_id=? AND uid=? AND updated>=?',
+                                             (cid, uid, now - 18)).fetchone()
+                        count = c.execute('SELECT COUNT(*) FROM community_voice_presence WHERE community_id=? AND updated>=?',
+                                          (cid, now - 18)).fetchone()[0]
+                        if not current and count >= 4:
+                            return err('A sala chegou ao limite beta de 4 pessoas.')
+                        c.execute('INSERT INTO community_voice_presence(community_id,uid,joined,updated) VALUES(?,?,?,?) ON CONFLICT(community_id,uid) DO UPDATE SET joined=excluded.joined,updated=excluded.updated',
+                                  (cid, uid, now, now))
+                        c.execute('DELETE FROM community_voice_signals WHERE community_id=? AND to_uid=? AND created<?', (cid, uid, now - 600))
+                    else:
+                        current = c.execute('SELECT 1 FROM community_voice_presence WHERE community_id=? AND uid=? AND updated>=?',
+                                            (cid, uid, now - 18)).fetchone()
+                        if not current:
+                            return err('Entra novamente na sala de voz.')
+                        c.execute('UPDATE community_voice_presence SET updated=? WHERE community_id=? AND uid=?', (now, cid, uid))
+                    peer_rows = c.execute('SELECT p.uid,u.nome AS nickname FROM community_voice_presence p LEFT JOIN users u ON u.id=p.uid WHERE p.community_id=? AND p.uid<>? AND p.updated>=? ORDER BY p.joined ASC',
+                                          (cid, uid, now - 18)).fetchall()
+                    peers = [{'id': int(r['uid']), 'nick': str(r['nickname'] or f'Jogador{r["uid"]}')[:24]} for r in peer_rows]
+                    if op == 'voice_join':
+                        c.execute('DELETE FROM community_voice_signals WHERE community_id=? AND to_uid=?', (cid, uid))
+                    signals = []
+                    if op == 'voice_state':
+                        signal_rows = c.execute('SELECT id,from_uid,kind,payload FROM community_voice_signals WHERE community_id=? AND to_uid=? AND id>? ORDER BY id ASC LIMIT 60',
+                                                (cid, uid, last_signal)).fetchall()
+                        for r in signal_rows:
+                            try:
+                                payload = json.loads(r['payload'])
+                            except Exception:
+                                continue
+                            signals.append({'id': int(r['id']), 'from': int(r['from_uid']), 'kind': r['kind'], 'payload': payload})
+            return ok(me=uid, peers=peers, signals=signals)
+
+        return err('Operação de comunidade inválida.')
+    except pedb.DBError as exc:
+        print(f'[community] base de dados indisponível ({type(exc).__name__})', flush=True)
+        return handler.send_json(503, {'ok': False, 'erro': 'Comunidades temporariamente indisponíveis.'})
+    except Exception as exc:
+        print(f'[community] pedido falhou ({type(exc).__name__})', flush=True)
+        return handler.send_json(503, {'ok': False, 'erro': 'Não foi possível concluir o pedido. Tenta outra vez.'})
+
+
 def _cap_nova(c):
     a, b = secrets.randbelow(8) + 2, secrets.randbelow(8) + 2
     if a < b:
@@ -1626,7 +2415,7 @@ class H(SimpleHTTPRequestHandler):
         self.send_header('Referrer-Policy', 'no-referrer' if path == '/recuperar.html' else 'strict-origin-when-cross-origin')
         if path == '/recuperar.html':
             self.send_header('X-Robots-Tag', 'noindex, nofollow')
-        self.send_header('Permissions-Policy', 'microphone=(), camera=()')
+        self.send_header('Permissions-Policy', 'microphone=(self), camera=()')
         super().end_headers()
 
     # ---------- utilitários ----------
@@ -2847,6 +3636,15 @@ class H(SimpleHTTPRequestHandler):
             return _password_forgot(self, d)
         if p == '/api/password/reset':
             return _password_reset(self, d)
+        if p == '/api/community':
+            who = self.mp_uid()
+            if not who:
+                return self.send_json(401, {'ok': False, 'erro': 'Sessão inválida. Entra outra vez.'})
+            uid = int(who[0])
+            if KICK.get(uid, 0) > time.time():
+                return self.send_json(403, {'ok': False, 'erro': 'Foste temporariamente afastado(a) do jogo.'})
+            active_nick = NICKC.get(uid, (None, who[1]))[1]
+            return _community_api(self, d, uid, str(active_nick)[:24], time.time())
         if p == '/api/ads/view':   # 👁️ impressão de anúncio (placa/telemóvel/PC) — estatística para o anunciante
             aid = int(_num(d.get('id'), 0, 1e12))
             if not aid:
