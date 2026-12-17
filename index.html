@@ -1308,6 +1308,119 @@ body.v5photo #modal{z-index:70}
 body.v5cine>*:not(#stage):not(#v5cin){visibility:hidden!important}
 
 .mlh b,.mlon{white-space:nowrap}
+/* ===== AUTH REDESIGN · limpo, legível e responsivo ===== */
+#ovTitle{
+  grid-template-columns:minmax(0,1fr) minmax(360px,460px);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"top top" "hero side" "foot foot";
+  column-gap:clamp(32px,7vw,112px);
+  padding:clamp(22px,4vw,58px);
+  touch-action:pan-y;
+}
+#ovTitle .tvig{
+  background:
+    radial-gradient(ellipse at 17% 48%,rgba(210,18,46,.16),transparent 42%),
+    linear-gradient(90deg,rgba(5,6,10,.78) 0%,rgba(5,6,10,.48) 48%,rgba(5,6,10,.78) 100%),
+    linear-gradient(180deg,rgba(5,6,10,.52),transparent 28%,rgba(5,6,10,.72) 100%);
+}
+#ovTitle .ttop{width:100%;max-width:1440px;margin:0 auto}
+#ovTitle .tbrand{gap:12px;font-size:12px;letter-spacing:.1em;text-transform:none;color:#f3f4f7}
+#ovTitle .tbrand b{color:var(--yel)}
+#ovTitle .tstat{padding:8px 13px;background:rgba(12,14,20,.62);border-color:rgba(255,255,255,.13);color:#eceef2}
+#ovTitle .thero{align-self:center;margin:0;max-width:590px;pointer-events:none!important}
+#ovTitle .thero .emb.big{width:76px;height:76px;margin:0 0 20px;animation:none}
+#ovTitle .logo{align-items:flex-start;text-align:left;text-transform:none;line-height:1.03}
+#ovTitle .logo .l1{font-size:clamp(18px,2.1vw,25px);font-weight:650;letter-spacing:.07em;color:#f4f4f7;-webkit-text-fill-color:#f4f4f7;margin:0 0 7px .04em}
+#ovTitle .logo .l2{font-size:clamp(46px,5.4vw,76px);font-weight:850;letter-spacing:-.045em;line-height:1;background:none;color:var(--yel);-webkit-text-fill-color:var(--yel);filter:drop-shadow(0 6px 24px rgba(210,18,46,.22));padding:0;margin:0}
+#ovTitle .tagline{gap:10px;margin-top:20px;font-size:13px;letter-spacing:.08em;text-transform:none;color:#d8d9df}
+#ovTitle .tagline i{width:24px;height:1px}
+#ovTitle .tfeat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:30px;max-width:550px}
+#ovTitle .tfeat li{gap:10px;padding:12px 13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:14px;backdrop-filter:blur(10px)}
+#ovTitle .tfeat svg{width:30px;height:30px;padding:6px;border-radius:9px;color:var(--yel);background:rgba(255,203,0,.08);border:1px solid rgba(255,203,0,.15)}
+#ovTitle .tfeat b{font-size:12px;line-height:1.3}
+#ovTitle .tfeat span{font-size:10.5px;color:#aeb1bc;line-height:1.35}
+#ovTitle .tside{align-self:center;justify-content:flex-end;width:100%}
+#ovTitle .authcard,#ovTitle .menucard{
+  width:100%;max-width:460px;max-height:calc(100vh - 104px);max-height:calc(100dvh - 104px);overflow-y:auto;touch-action:pan-y;
+  padding:30px;background:linear-gradient(155deg,rgba(21,23,31,.97),rgba(10,12,17,.97));
+  border:1px solid rgba(255,255,255,.13);border-radius:24px;
+  box-shadow:0 32px 90px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(20px);scrollbar-width:thin;scrollbar-color:rgba(255,203,0,.42) transparent;
+}
+#ovTitle .authcard::before,#ovTitle .menucard::before{left:30px;right:30px;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),var(--yel),transparent)}
+#ovTitle .ahead h2{font-size:24px;line-height:1.2;letter-spacing:-.025em;color:#fff}
+#ovTitle .ahead p{font-size:13.5px;line-height:1.5;color:#a8abb5;margin:6px 0 20px}
+#ovTitle .atabs{padding:4px;margin-bottom:20px;border-radius:13px;background:rgba(5,7,11,.72);border:1px solid rgba(255,255,255,.08)}
+#ovTitle .atabs button{padding:11px 10px;font-size:13px;color:#a7a9b3}
+#ovTitle .atabs button.on{color:#17130a;font-weight:900}
+#ovTitle .atabsel{background:linear-gradient(135deg,#ffe27a,#ffcb00);box-shadow:0 4px 14px rgba(255,203,0,.2)}
+#ovTitle .fld{gap:6px;margin-bottom:14px}
+#ovTitle .fld label{font-size:12px;font-weight:650;letter-spacing:.02em;text-transform:none;color:#c5c7d0}
+#ovTitle .inp>svg{left:15px;width:19px;height:19px;color:#858a97}
+#ovTitle .fld input{height:52px;width:100%;padding:0 46px 0 45px;border-radius:14px;background:rgba(7,9,14,.84);border:1px solid #343843;color:#f7f7f9;font-size:15px;transition:border-color .18s,box-shadow .18s,background .18s}
+#ovTitle .fld input::placeholder{color:#777c89;opacity:1}
+#ovTitle .fld input:focus{background:#0a0c12;border-color:var(--yel);box-shadow:0 0 0 3px rgba(255,203,0,.13)}
+#ovTitle .eye{right:7px;width:36px;height:36px;border-radius:10px;color:#9296a2}
+#ovTitle .eye:hover,#ovTitle .eye.on{color:var(--yel);background:rgba(255,203,0,.08)}
+#ovTitle .frow{gap:12px}
+#ovTitle .chk{align-items:flex-start;gap:11px;margin:8px 0 14px;padding:12px 13px;border-radius:14px;background:rgba(255,203,0,.045);border:1px solid rgba(255,203,0,.16);color:#d1d2d8;font-size:12px;line-height:1.5}
+#ovTitle .chk b{color:#fff}
+#ovTitle .capbox{margin:2px 0 9px;border:1px solid rgba(255,203,0,.24);border-radius:13px;background:rgba(255,203,0,.055)}
+#ovTitle .capq{font-size:13.5px;color:#f0d98f}
+#ovTitle .aerr{min-height:0;margin:6px 0 10px;text-align:left;line-height:1.45}
+#ovTitle .aerr:not(:empty){padding:10px 12px;border-radius:12px;background:rgba(210,18,46,.12);border:1px solid rgba(255,90,112,.28)}
+#ovTitle .abtn{min-height:54px;padding:15px 18px!important;border-radius:14px;text-transform:none;letter-spacing:.02em;font-size:15px;box-shadow:0 10px 26px rgba(210,18,46,.22);transition:transform .15s,filter .15s,box-shadow .15s}
+#ovTitle .abtn:hover{filter:brightness(1.08);box-shadow:0 12px 30px rgba(210,18,46,.3)}
+#ovTitle .abtn:active{transform:translateY(1px) scale(.99)}
+#ovTitle .aalt{margin-top:15px;color:#a5a8b2;font-size:13px;line-height:1.5}
+#ovTitle .aalt a{color:#ffda55;text-decoration:none}
+#ovTitle .aalt a:hover{text-decoration:underline;text-underline-offset:3px}
+#ovTitle .amode{margin-top:16px;padding-top:14px;border-color:rgba(255,255,255,.09);color:#9ea2ad}
+#ovTitle .tfoot{font-size:10px;letter-spacing:.14em;color:#a1a3ac}
+#ovTitle button:focus-visible,#ovTitle a:focus-visible,#ovTitle input:focus-visible{outline:2px solid var(--yel);outline-offset:3px}
+@media(max-width:900px){
+  #ovTitle{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "hero" "side" "foot";row-gap:0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;align-content:start}
+  #ovTitle .tvig{background:radial-gradient(ellipse at 50% 8%,rgba(210,18,46,.18),transparent 45%),linear-gradient(180deg,rgba(5,6,10,.56),rgba(5,6,10,.42) 30%,rgba(5,6,10,.9) 100%)}
+  #ovTitle .tbrand span{display:inline;font-size:10px;letter-spacing:.07em}
+  #ovTitle .tstat{font-size:10px;padding:6px 10px}
+  #ovTitle .thero{align-self:center;max-width:100%;margin:10px auto 0;display:flex;flex-direction:column;align-items:center;text-align:center}
+  #ovTitle .thero .emb.big{display:block;width:44px;height:44px;margin:0 0 6px}
+  #ovTitle .logo{align-items:center;text-align:center}
+  #ovTitle .logo .l1{font-size:13px;letter-spacing:.12em;margin:0 0 4px}
+  #ovTitle .logo .l2{font-size:clamp(36px,8.5vw,52px)}
+  #ovTitle .tagline{justify-content:center;margin-top:8px;font-size:10px;letter-spacing:.06em}
+  #ovTitle .tagline i{width:18px}
+  #ovTitle .tfeat,#ovTitle .tfoot{display:none}
+  #ovTitle .tside{align-self:center;justify-content:center;margin:clamp(14px,3vh,26px) 0 0}
+  #ovTitle .authcard,#ovTitle .menucard{width:min(100%,480px);max-height:none;padding:clamp(22px,5vw,30px);border-radius:22px}
+  #ovTitle .ahead h2{font-size:22px}
+}
+@media(max-width:440px){
+  #ovTitle{padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+  #ovTitle .ttop{gap:8px}
+  #ovTitle .tbrand{gap:8px;font-size:10px}
+  #ovTitle .tbrand .emb{width:30px;height:30px}
+  #ovTitle .thero{margin-top:6px}
+  #ovTitle .thero .emb.big{display:none}
+  #ovTitle .logo .l2{font-size:clamp(33px,9.5vw,44px)}
+  #ovTitle .tagline{font-size:9px;letter-spacing:.035em}
+  #ovTitle .tside{margin-top:10px}
+  #ovTitle .authcard,#ovTitle .menucard{padding:21px 17px;border-radius:19px}
+  #ovTitle .ahead h2{font-size:21px}
+  #ovTitle .ahead p{margin-bottom:16px}
+  #ovTitle .fld input{height:50px}
+  #ovTitle .frow{grid-template-columns:1fr;gap:0}
+}
+@media(max-height:700px) and (max-width:900px){
+  #ovTitle{padding-top:8px;grid-template-rows:auto auto auto auto}
+  #ovTitle .thero{margin-top:0}
+  #ovTitle .thero .emb.big{display:none}
+  #ovTitle .tside{align-self:start;margin-top:8px}
+  #ovTitle .authcard,#ovTitle .menucard{max-height:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #ovTitle *,#ovTitle *::before,#ovTitle *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
